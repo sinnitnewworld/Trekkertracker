@@ -1,7 +1,7 @@
 One alert with its drone photo and the four things an operator can do: Acknowledge, Look again (send the drone back), Dismiss, and Escalate. Escalate is the only way to call the ground team. On phones the buttons stack and Escalate sits apart at the bottom.
 
 ## Props
-- `alert`: `{ id, title, rule, zone, severity, confidence, ageMin, coords?, context?, status }`
+- `alert`: `{ id, title, rule, zone, severity, confidence?, ageMin, coords?, context?, status }`. Leave `confidence` out for alerts from GPS or scans; the AI confidence bar only shows when it is set.
 - `evidence`: the drone photo or clip
 - `threshold`: the site's alert threshold
 - `onAcknowledge`, `onReinspect`, `onDismiss`, `onEscalate`

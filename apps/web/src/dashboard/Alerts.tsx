@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { AlertCard, type AlertSummary, Button, Card, EmptyState } from '@trekker-tracker/ui';
+import { ApiError, api, siteUrl } from '../shared/api';
+import { minutesSince, usePoll } from '../shared/hooks';
+import type { AlertDto, IncidentDto } from '../shared/types';
+import { RULE_LABEL } from '../shared/types';
+import { Updated } from '../shared/Updated';
+
+export function alertSummary(a: AlertDto): AlertSummary {
+  const lm = a.location?.landmark;
+  return {
+    id: a.id,
+    title: a.title || RULE_LABEL[a.rule] || a.rule,
+    rule: RULE_LABEL[a.rule] ?? a.rule,
+    zone: lm ? `About ${Math.round(lm.distance_m / 10) * 10} m ${lm.direction} of ${lm.label}` : 'Location from last check-in or scan',
+    severity: a.severity,
+    confidence: a.confidence,
+    ageMin: minutesSince(a.first_seen),
+    coords: a.location?.coords,
+    status: a.status === 'acknowledged' ? 'acknowledged' : 'open',
+  };
+}
+
+const REASONS = [
+  { id: 'false_positive', label: 'Not a real problem (false alarm)' },
+  { id: 'legitimate', label: 'Expected: the group is fine' },
+  { id: 'duplicate', label: 'Same as another alert' },
+  { id: 'other', label: 'Other reason' },
+] as const;
+
+function DismissForm({ onSubmit, onCancel }: { onSubmit: (reason: string, note: string) => Promise<void>; onCancel: () => void }) {
+  const [reason, setReason] = useState<string>('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onSubmit(reason, note); setBusy(false); }}>
+      <fieldset className="stack">
+        <legend className="field-label">Why are you dismissing this alert?</legend>
+        {REASONS.map((r) => (
+          <label key={r.id} className="check">
+            <input type="radio" name="reason" value={r.id} checked={reason === r.id} onChange={() => setReason(r.id)} required />
+            {r.label}
+          </label>
+        ))}
+      </fieldset>
+      <label className="field-label" htmlFor="dismiss-note">Note (optional)</label>
+      <textarea id="dismiss-note" className="textarea" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="row">
+        <Button type="submit" variant="primary" loading={busy} disabled={!reason}>Dismiss alert</Button>
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (n: number) => void; go: (to: string) => void }) {
+  const list = usePoll<AlertDto[]>(siteUrl(siteId, '/alerts'));
+  const [dismissing, setDismissing] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const alerts = list.data ?? [];
+  useEffect(() => onCount(alerts.length), [alerts.length, onCount]);
+
+  async function act(a: AlertDto, path: string, json?: unknown, done?: string) {
+    setMessage(null);
+    try {
+      const out = await api<unknown>(siteUrl(siteId, `/alerts/${a.id}/${path}`), { method: 'POST', json });
+      if (path === 'escalate') {
+        go(`incidents/${(out as IncidentDto).id}`);
+        return;
+      }
+      if (done) setMessage({ ok: true, text: done });
+      setDismissing(null);
+      await list.reload();
+    } catch (e) {
+      setMessage({ ok: false, text: (e as ApiError).problem.title });
+    }
+  }
+
+  async function decide(id: string, decision: 'approve' | 'refuse') {
+    setMessage(null);
+    try {
+      await api(siteUrl(siteId, `/turn-backs/${id}/${decision}`), { method: 'POST' });
+      setMessage({ ok: true, text: decision === 'approve' ? 'Turn back approved. Tell the guide by radio.' : 'Turn back refused. Tell the guide by radio to wait for an escort.' });
+      await list.reload();
+    } catch (e) {
+      setMessage({ ok: false, text: (e as ApiError).problem.title });
+    }
+  }
+
+  return (
+    <div className="stack-lg">
+      <div className="row-between">
+        <h1 className="text-title">Alerts</h1>
+        <Updated at={list.updatedAt} error={list.error} />
+      </div>
+      {message && <p className={`notice ${message.ok ? 'is-ok' : 'is-error'}`} role="status">{message.text}</p>}
+      {!list.data && <Card loading loadingHeight={160} />}
+      {list.data && alerts.length === 0 && (
+        <Card><EmptyState icon="check" title="No open alerts" text="Late groups, people off the trail and people in restricted areas show up here." /></Card>
+      )}
+      {alerts.map((a) => (
+        <div key={a.id} className="stack">
+          <AlertCard
+            alert={alertSummary(a)}
+            onAcknowledge={a.status === 'open' ? () => act(a, 'ack') : undefined}
+            onDismiss={() => setDismissing(a.id)}
+            onReinspect={() => act(a, 'reinspect', undefined, 'Asked for another drone look. The pilot sees it at the top of the patrol list.')}
+            onEscalate={() => act(a, 'escalate')}
+          />
+          {a.turn_back_id && (
+            <Card title="Turn back without an escort">
+              <div className="stack">
+                <p>Approve only if the people turning back can safely reach the exit on their own.</p>
+                <div className="row">
+                  <Button variant="primary" onClick={() => decide(a.turn_back_id!, 'approve')}>Approve turn back</Button>
+                  <Button onClick={() => decide(a.turn_back_id!, 'refuse')}>Refuse: they wait for an escort</Button>
+                </div>
+              </div>
+            </Card>
+          )}
+          {dismissing === a.id && (
+            <Card title="Dismiss alert">
+              <DismissForm onCancel={() => setDismissing(null)}
+                onSubmit={(reason, note) => act(a, 'dismiss', { reason, note: note || null }, 'Alert dismissed.')} />
+            </Card>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

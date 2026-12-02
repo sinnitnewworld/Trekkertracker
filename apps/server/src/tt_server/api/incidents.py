@@ -64,7 +64,9 @@ def _incident(db: Session, site_id: uuid.UUID, inc_id: uuid.UUID) -> Incident:
 def _alert_out(db: Session, a: Alert) -> dict:
     return {"id": a.id, "rule": a.rule, "title": a.title, "severity": a.severity, "status": a.status,
             "group_ids": a.group_ids, "confidence": a.confidence, "first_seen": a.first_seen, "last_seen": a.last_seen,
-            "location": location(db, a), "version": a.version}
+            "location": location(db, a), "version": a.version,
+            # Lets the dashboard approve or refuse a turn back without an escort from the alert (D51).
+            "turn_back_id": a.dedup_key.split(":", 1)[1] if a.dedup_key.startswith("turnback_approval:") else None}
 
 
 def _act(db: Session, a: Alert, p: Principal, action: str, reason: str | None = None, note: str | None = None):

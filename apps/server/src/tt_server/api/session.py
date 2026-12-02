@@ -135,3 +135,13 @@ def _me(db: Session, user: User) -> MeOut:
                 "operator_account_id": g.operator_account_id} for g in p.grants],
         permissions_platform=sorted(p.permissions(None)),
     )
+
+
+@router.get("/sites")
+def my_sites(p: Principal = Depends(current_principal), db: Session = Depends(get_session)):
+    """Sites this user can open, for the site picker."""
+    from ..models.platform import Site
+
+    ids = p.site_ids()
+    q = select(Site) if ids is None else select(Site).where(Site.id.in_(ids))
+    return [{"id": s.id, "name": s.name, "timezone": s.timezone} for s in db.scalars(q.order_by(Site.name)).all()]

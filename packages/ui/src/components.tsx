@@ -464,7 +464,8 @@ export interface AlertSummary {
   rule: string;
   zone: string;
   severity: Severity;
-  confidence: number;
+  /** AI confidence 0–1. Omit for alerts from GPS or scans, which have no confidence score. */
+  confidence?: number | null;
   ageMin: number;
   coords?: string;
   context?: string;
@@ -502,7 +503,7 @@ export function AlertCard({ alert, evidence, threshold, onAcknowledge, onDismiss
           </p>
           {alert.context && <p className="text-body tt-muted">{alert.context}</p>}
           {alert.coords && <p className="text-data tt-muted">{alert.coords}</p>}
-          <ConfidenceMeter value={alert.confidence} threshold={threshold} />
+          {alert.confidence != null && <ConfidenceMeter value={alert.confidence} threshold={threshold} />}
         </div>
       </div>
       <footer className="tt-alert__actions">

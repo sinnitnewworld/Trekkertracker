@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppShell, Button, Card, EmptyState, Skeleton } from '@trekker-tracker/ui';
+import { api } from '../shared/api';
+import { useStored } from '../shared/hooks';
+import { Login } from '../shared/Login';
+import type { Me, SiteRef } from '../shared/types';
+import { AlertsPage } from './Alerts';
+import { IncidentPage, IncidentsPage } from './Incidents';
+import { OverviewPage } from './Overview';
+import { TreksPage } from './Treks';
+
+function useHashRoute(): [string[], (to: string) => void] {
+  const read = () => (window.location.hash.replace(/^#\/?/, '') || 'overview').split('/');
+  const [route, setRoute] = useState(read);
+  useEffect(() => {
+    const on = () => setRoute(read());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return [route, (to: string) => { window.location.hash = `/${to}`; }];
+}
+
+export function App() {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [sites, setSites] = useState<SiteRef[] | null>(null);
+  const [siteId, setSiteId] = useStored<string | null>('tt.site', null);
+  const [route, go] = useHashRoute();
+  const [alertCount, setAlertCount] = useState(0);
+
+  const loadMe = useCallback(async () => {
+    try {
+      setMe(await api<Me>('/app/v1/session/me'));
+      setSites(await api<SiteRef[]>('/app/v1/session/sites'));
+    } catch {
+      setMe(null);
+    }
+  }, []);
+  useEffect(() => void loadMe(), [loadMe]);
+
+  if (me === undefined) return <div className="center-page"><div className="narrow"><Skeleton lines={4} /></div></div>;
+  if (me === null) return <Login onDone={() => void loadMe()} />;
+  if (!sites) return null;
+
+  const site = sites.find((s) => s.id === siteId) ?? (sites.length === 1 ? sites[0] : undefined);
+  if (!site) {
+    return (
+      <div className="center-page">
+        <div className="narrow stack-lg">
+          <h1 className="text-title">Choose a site</h1>
+          {sites.length === 0 ? (
+            <Card><EmptyState title="No sites yet" text="Ask your platform admin to give you a role at a site." /></Card>
+          ) : (
+            <div className="stack">
+              {sites.map((s) => <Button key={s.id} block onClick={() => setSiteId(s.id)}>{s.name}</Button>)}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const [page, arg] = route;
+  const logout = async () => {
+    await api('/app/v1/session/logout', { method: 'POST' }).catch(() => undefined);
+    setMe(null);
+  };
+
+  return (
+    <AppShell
+      site={site.name}
+      activeId={page}
+      onNavigate={(id) => go(id)}
+      nav={[
+        { id: 'overview', label: 'Overview', icon: 'dashboard' },
+        { id: 'alerts', label: 'Alerts', icon: 'bell', count: alertCount },
+        { id: 'incidents', label: 'Incidents', icon: 'siren' },
+        { id: 'treks', label: 'Treks', icon: 'users' },
+      ]}
+      actions={
+        <div className="row">
+          {sites.length > 1 && <Button variant="ghost" onClick={() => setSiteId(null)}>Switch site</Button>}
+          <Button variant="ghost" onClick={logout}>Log out</Button>
+        </div>
+      }
+    >
+      {page === 'alerts' && <AlertsPage siteId={site.id} onCount={setAlertCount} go={go} />}
+      {page === 'incidents' && !arg && <IncidentsPage siteId={site.id} go={go} />}
+      {page === 'incidents' && arg && <IncidentPage siteId={site.id} incidentId={arg} go={go} />}
+      {page === 'treks' && <TreksPage siteId={site.id} />}
+      {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}
+    </AppShell>
+  );
+}

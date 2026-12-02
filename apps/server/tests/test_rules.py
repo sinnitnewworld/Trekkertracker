@@ -114,8 +114,13 @@ def test_turn_back_without_escort_needs_approval_and_health_alert(client, make, 
     assert {"turn_back_no_escort", "turn_back_health"} <= set(a)
     assert client.post(f"/app/v1/sites/{site.id}/turn-backs/{r.json()['turn_back_id']}/approve").status_code == 403
     login_as(client, make, "operator", site)
+    listed = {x["rule"]: x for x in client.get(f"/app/v1/sites/{site.id}/alerts").json()}
+    assert listed["turn_back_no_escort"]["turn_back_id"] == r.json()["turn_back_id"]
     assert client.post(f"/app/v1/sites/{site.id}/turn-backs/{r.json()['turn_back_id']}/approve").json()["approval"] \
         == "approved"
+    # The decision answers the approval alert; the health alert stays for the operator.
+    still_open = {x["rule"] for x in client.get(f"/app/v1/sites/{site.id}/alerts").json()}
+    assert "turn_back_no_escort" not in still_open and "turn_back_health" in still_open
 
 
 def test_turn_back_with_escort_and_return_leg_overdue(client, make, db):

@@ -13,7 +13,7 @@ from .. import audit
 from ..auth.principal import Principal
 from ..codes import next_group_code
 from ..db import get_session
-from ..models.operations import Alert, BillingCount, Incident
+from ..models.operations import Alert, AlertAction, BillingCount, Incident
 from ..models.people import Registration, ScanEvent, Trek, TrekGroup, Trekker, TurnBack
 from ..models.platform import Site
 from ..models.site_config import RoutePoint
@@ -117,6 +117,14 @@ def decide_turn_back(site_id: uuid.UUID, tb_id: uuid.UUID, decision: Literal["ap
     if tb.approval != "pending":
         raise problem(409, "conflict", f"Already {tb.approval}")
     tb.approval, tb.approved_by = ("approved" if decision == "approve" else "refused"), p.user_id
+    # The decision answers the "approve or refuse" alert, so it leaves the open list.
+    for a in db.scalars(select(Alert).where(Alert.site_id == site_id, Alert.dedup_key == f"turnback_approval:{tb.id}",
+                                            Alert.status.in_(["open", "acknowledged"]))).all():
+        a.status = "dismissed"
+        a.version += 1
+        db.add(AlertAction(alert_id=a.id, user_id=p.user_id, action="dismiss", reason="other",
+                           note=f"Turn back {tb.approval}"))
+        emit(db, a)
     audit.record(db, action=f"turn_back.{decision}", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
                  entity="turn_back", entity_id=str(tb.id))
     db.commit()

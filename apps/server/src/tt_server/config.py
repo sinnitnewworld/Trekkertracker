@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     stepup_minutes: int = 10
     # Guide PIN lock-out (T-ROLE-5).
     pin_max_attempts: int = 5
+    # Folder with the built screens (apps/web/dist) to serve at "/"; empty to disable.
+    web_dist: str = ""
 
 
 @lru_cache
