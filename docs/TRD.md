@@ -391,7 +391,7 @@ class DeviceReading:
 | T-DEV-2 | Binding happens at check-in by scanning the device's code or entering its id. Readings from an unbound device are kept for 24 h and then discarded. | P0 |
 | T-DEV-3 | Ships with the `tracker-app` adapter (C5) and a documented `generic-json` adapter. A vendor-specific adapter is added once O2 is decided. | P0 |
 | T-DEV-4 | The dashboard shows each device's last-seen time and battery. | P0 |
-| T-TRK-1 | **Tracker App:** no account and no personal fields. A session is created by scanning the group's QR. It records GPS every 30 s (configurable), buffers points while offline, and uploads in bursts to whichever of the field station or cloud it can reach. Shows a clear "sharing location" indicator and a stop button. | P0 |
+| T-TRK-1 | **Tracker App:** no account and no personal fields. A session is created by scanning any group member's wristband QR and is scoped to that group. It records GPS every 30 s (configurable), buffers points while offline, and uploads in bursts to whichever of the field station or cloud it can reach. Shows a clear "sharing location" indicator and a stop button. | P0 |
 
 ---
 

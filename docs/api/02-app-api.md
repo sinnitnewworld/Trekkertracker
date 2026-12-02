@@ -13,7 +13,7 @@ Conventions: [README §2](README.md#2-common-conventions). The **Perm** column u
 | POST | `/session/login` | — | `{username, password, totp}` → session cookie (HttpOnly, SameSite=Strict). Works offline against cached verifiers (TRD T-SEC-1). |
 | POST | `/session/logout` | any | End session |
 | GET | `/session/me` | any | User, site, permissions, active shift |
-| POST | `/session/supervisor-check` | `checkin` | `{supervisor_user_id, pin}` → short-lived override token (D28). Verified offline. |
+| POST | `/session/supervisor-check` | `checkin` | `{username, pin}` of a site lead → override token valid 10 min (D28). Verified on the station. Pass it as `override_token` in `/checkin/batch`. |
 | POST | `/devices/enrol` | — | `{enrolment_code, kind: checkpoint|replica|pilot}` → device token (TRD T-SEC-3) |
 
 ## 2.2 Site configuration (DF-01) — F-MAP-*
@@ -49,7 +49,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | POST | `/treks/{id}/start` | `ops` | Starts the trek. `423 trek_start_blocked` with the failing items if readiness fails. If there's no reference time: `{manual_time_confirmed: true}` (audited). |
 | GET | `/treks/{id}/paper-pack` | `ops` | PDF: route map + zones, expected groups with QR codes, radio log, incident forms (D37) |
 | GET | `/treks/{id}/reconciliation` | `ops` | Unresolved trekkers, open incidents, provisional registrations, cancellations after check-in, override extras |
-| POST | `/treks/{id}/trekkers/{trekker_id}/close-manual` | `ops` | `{reason: confirmed_by_leader|confirmed_by_guide|left_by_other_route|other, note}` (D31) |
+| POST | `/treks/{id}/trekkers/{trekker_id}/close-manual` | `ops.supervisor` | `{reason: confirmed_by_leader|confirmed_by_guide|left_by_other_route|evacuated|other, note}` (D31, E-MD-5) |
 | POST | `/treks/{id}/close` | `ops` | `409 close_blocked` with `{unresolved_trekkers[], open_incidents[]}` until everything is resolved (D31) |
 
 ## 2.4 Check-in (Checkpoint App at base) — DF-05
@@ -77,7 +77,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 |---|---|---|---|
 | POST | `/groups/{group_id}/turn-back` | `checkin`, `ops` | `{id, trekker_ids[], reason, escort_trekker_id?, exit_point_id?}`. No escort → `202 approval_required` and an approval request on the dashboard (D51). Returns the new group code (e.g. `G-12-R`). |
 | POST | `/turn-backs/{id}/approve` · `/refuse` | `ops` | Operator decision on a turn back without escort (audited) |
-| POST | `/camps/{point_id}/roll-call` | `checkin` | `{kind: camp_in|camp_out, scans[]}` (D54). Missing people become overdue after the window. |
+| POST | `/checkpoint/batch` with `kind: camp_in|camp_out` and the camp's `point_id` | `checkin` | Camp roll calls use the checkpoint scan batch (D54). Missing people become overdue after the arrival window (R3). |
 | GET | `/treks/{id}/stages?group_id=` | `ops` | Itinerary (per group) with planned and actual times |
 | POST | `/treks/{id}/stages/{seq}/shift` | `ops` | `{group_ids[] | all, new_depart, new_arrive, reason}` weather hold or early stop (audited) |
 | GET | `/control-points` | `ops` | Base and camp kits: zones covered, last heard, groups present, open alerts (D55) |
@@ -95,7 +95,7 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
-| POST | `/tracker/sessions` | — | `{group_qr_token}` → session token scoped to that group, expires at check-out. No account and no personal fields (TRD T-TRK-1). |
+| POST | `/tracker/sessions` | — | `{credential_token}`: scan any group member's wristband QR → session token scoped to that group; ends when the whole group has checked out. No account and no personal fields (TRD T-TRK-1). |
 | POST | `/tracker/fixes` | `tracker` | Batch `fixes[{id, t, lon, lat, accuracy_m, battery_pct}]` ≤ 500. Idempotent by `id`. |
 | DELETE | `/tracker/sessions/current` | `tracker` | Stop sharing |
 
@@ -132,6 +132,14 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | GET | `/groups/{id}/presence` | `ops` | Expected vs actual for a group (TRD T-RULE-1) |
 | POST | `/observations/{id}/feedback` | `ops` | `{verdict: correct|incorrect, label?}` (TRD T-AI-6) |
 | GET | `/evidence/{id}` | `ops` | Signed short-lived URL to a frame or clip |
+
+## 2.9b Treks and rules (as built in R1)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/treks` | `ops` (`config.edit`) | `{route_id (stable), start_date, start_time, expected_duration_min, end_date?}` schedules a trek on the published route |
+| GET | `/treks?date=` | `ops` | Treks on a date |
+| POST | `/rules/run` | `ops` (`alert.handle`) | Runs the GPS and scan rules now (a background worker calls the same function on the field station) |
 
 ## 2.10 Alerts — DF-12, DF-13
 

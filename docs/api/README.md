@@ -89,7 +89,7 @@ Mutable resources (incidents, configuration drafts, site settings) return an `ET
 Cursor-based: `?limit=…&cursor=…`. The response has `{ "items": [...], "next_cursor": "…" | null }`. Default limit 50, maximum 500. List endpoints that serve event tables also accept `since` (time) or `after_id` (UUIDv7).
 
 ### 2.6 Site scoping
-- App API paths are site-implicit on the field station (one site per station) and site-explicit in the cloud: `/app/v1/sites/{site_id}/…`. The spec writes paths in the field form. In the cloud, prefix them with `/sites/{site_id}`.
+- **As built (R1):** App API paths are **site-explicit everywhere**, on the field station and in the cloud: `/app/v1/sites/{site_id}/…`. The endpoint tables write paths without that prefix for brevity; add `/sites/{site_id}` after `/app/v1`. Exceptions: `/app/v1/session/*` (login) and `/app/v1/tracker/*` (Tracker App, scoped by its session).
 - Every request is checked against the caller's site scope (staff `site_ids`, device enrolment, node certificate, partner's allowed sites).
 
 ### 2.7 Versioning
