@@ -115,3 +115,62 @@ def totp_now(secret: str) -> str:
 
 def past(minutes: int) -> datetime:
     return datetime.now(UTC) - timedelta(minutes=minutes)
+
+
+def login_as(client, make, role: str, site=None, scope="site", account=None):
+    """Create a user with one role and log the test client in as them."""
+    from fastapi.testclient import TestClient  # noqa: F401
+
+    u, secret = make.user()
+    make.grant(u, role, scope, site, account=account)
+    r = client.post("/app/v1/session/login", json={"username": u.username, "password": "correct horse",
+                                                   "totp": totp_now(secret)})
+    assert r.status_code == 200, r.text
+    return u
+
+
+# A sample trail: about 3.2 km running east (generic test coordinates).
+ROUTE = {"type": "LineString", "coordinates": [[75.700, 13.200], [75.715, 13.2005], [75.730, 13.200]]}
+
+
+def square(lon, lat, d=0.0004):
+    return {"type": "Polygon", "coordinates": [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d],
+                                                [lon - d, lat + d], [lon - d, lat - d]]]}
+
+
+def point(lon, lat):
+    return {"type": "Point", "coordinates": [lon, lat]}
+
+
+def build_published_site(client, site_id, *, zone_length=1000):
+    """Draft → route → auto zones → entry/exit/checkpoints/areas → publish. Returns the published config."""
+    import uuid as _u
+
+    base = f"/app/v1/sites/{site_id}/config"
+    draft = client.post(f"{base}/drafts").json()["draft_id"]
+    rid = str(_u.uuid4())
+    assert client.put(f"{base}/drafts/{draft}/routes/{rid}", json={"name": "Route A", "geometry": ROUTE,
+                                                                  "corridor_width_m": 30}).status_code == 200
+    split = client.post(f"{base}/drafts/{draft}/zones/auto-split", json={"route_id": rid, "zone_length_m": zone_length})
+    assert split.status_code == 201, split.text
+    ids = {}
+    for kind, lon in (("entry", 75.700), ("exit", 75.730)):
+        ids[kind] = str(_u.uuid4())
+        client.put(f"{base}/drafts/{draft}/routes/{rid}/points/{ids[kind]}",
+                   json={"kind": kind, "label": kind.title(), "geometry": point(lon, 13.200)})
+    for seq, (lon, off) in enumerate(((75.710, 40), (75.720, 80)), start=1):
+        ids[f"cp{seq}"] = str(_u.uuid4())
+        client.put(f"{base}/drafts/{draft}/routes/{rid}/checkpoints/{ids[f'cp{seq}']}",
+                   json={"seq": seq, "label": f"Checkpoint {seq}", "geometry": point(lon, 13.2003),
+                         "expected_offset_min": off, "tolerance_min": 15})
+    ids["restricted"] = str(_u.uuid4())
+    client.put(f"{base}/drafts/{draft}/areas/{ids['restricted']}",
+               json={"kind": "restricted", "label": "Cliff edge", "geometry": square(75.716, 13.203)})
+    ids["viewpoint"] = str(_u.uuid4())
+    client.put(f"{base}/drafts/{draft}/areas/{ids['viewpoint']}",
+               json={"kind": "allowed", "label": "Viewpoint", "geometry": square(75.724, 13.2015), "max_dwell_min": 20})
+    pub = client.post(f"{base}/drafts/{draft}/publish")
+    assert pub.status_code == 200, pub.text
+    cfg = client.get(base).json()
+    cfg["_ids"] = ids
+    return cfg

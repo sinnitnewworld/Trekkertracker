@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import get_settings
-from . import session
+from . import config, session
 
 
 def create_app() -> FastAPI:
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "role": get_settings().role, "version": __version__}
 
     app.include_router(session.router)
+    app.include_router(config.router)
     return app
 
 
