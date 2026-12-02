@@ -1,0 +1,464 @@
+# Trekker Tracker — Product Requirements Document
+
+| | |
+|---|---|
+| **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
+| **Document** | Product Requirements Document (PRD), v0.1 draft |
+| **Date** | 2 December 2026 |
+| **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
+| **Status** | Draft. Decisions D1–D13 below are confirmed. Section 14 lists what is still open. |
+
+---
+
+## 1. Summary
+
+Trekker Tracker is an **integrated trekking safety platform**. It combines trek registrations, GPS and checkpoint data, and AI analysis of drone video. Its job is to answer one question continuously for a trekking route:
+
+> **"Are the people where they're supposed to be, and are they safe?"**
+
+Today, drones on trekking and pilgrimage routes are mostly used **after** something has gone wrong (someone is reported missing, then a drone searches). Trekker Tracker is **proactive**. It patrols a known route, compares what it sees with what it expects, and flags problems (someone off-route, someone not moving, a group that has split up, a trekker overdue at a checkpoint) **before** they turn into a rescue.
+
+The platform does **not depend on any particular drone**. A trekking operator should be able to start with a consumer drone they already own (for example a DJI Mini 3) and get real value. More capable hardware (SDK-controllable drones, thermal cameras, enterprise drones with docks) unlocks more automation, but none of it is required.
+
+**Positioning:** *"Turn the drone you already own into a trekking safety system."*
+
+---
+
+## 2. Problem and opportunity
+
+### 2.1 Problem
+- Trekkers get lost, separated from their groups, injured, or stranded on forest and mountain trails, often in areas with no mobile coverage.
+- Authorities usually find out only when someone is reported missing or overdue, and by then the search area is large.
+- In Karnataka, recent incidents led the Forest Department to require permits, guides and GPS-based monitoring on notified trails, and to start drone surveillance of pilgrim routes (MM Hills). The need is real and is already being acted on locally, but with ad-hoc tools.
+
+### 2.2 What exists today
+| Product | What it mainly does | Gap relative to Trekker Tracker |
+|---|---|---|
+| Eagle Eyes Pilot | Real-time computer vision for drone search and rescue, on DJI/Android | Reactive (finds missing people); no route, registration or checkpoint model |
+| DroneSAR | Automated aerial search patterns for first responders | Incident response, not continuous monitoring |
+| TEXSAR ADIAT | AI analysis of UAV imagery and live streams | Analysis tool only; no operations workflow |
+| ClearSpot | AI inspection and object detection with DJI | General inspection, not trekking-specific |
+| DroneSense, DJI FlightHub 2, Skydio | Enterprise public-safety and fleet platforms | Expensive, enterprise-hardware focused |
+
+**The gap:** Detecting a person from a drone is a solved problem. What is missing is the **operational workflow around a trekking route** (registered trekkers, expected positions, zones, checkpoints, patrols, alerts, escalation), delivered on **affordable consumer hardware**.
+
+---
+
+## 3. Goals and non-goals
+
+### 3.1 Goals (Phase 1)
+1. Let an operator define a trekking route, its corridor, zones, checkpoints and restricted areas on a map.
+2. Import trek registrations from booking platforms **without personal data**.
+3. Combine GPS, checkpoint scans, group information and drone detections into one live picture of each trek.
+4. Analyse drone video (live and recorded) to detect people and the safety conditions listed in Section 7.
+5. Raise alerts with evidence and confidence, and support a human-approved escalation workflow.
+6. Keep working with no internet connection, and sync automatically when a connection comes back.
+7. Work with consumer drones from day one, with deeper integration where the hardware allows.
+
+### 3.2 Non-goals (Phase 1)
+- Building or selling drone hardware.
+- Facial recognition or any biometric identification of individuals.
+- Storing names, phone numbers, email addresses or other personal data of trekkers.
+- Fully autonomous emergency escalation. A human always approves escalation.
+- Separate role-specific apps (ground team app, trekker app, government portal). Phase 1 has one dashboard.
+- Guaranteeing autonomous or continuous flight on hardware that cannot support it.
+
+---
+
+## 4. Confirmed product decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| D1 | What the product is | **Integrated trekking intelligence platform**: registration, GPS, drones, AI, ground teams, emergency response and analytics in one system |
+| D2 | Who uses it | **One shared dashboard in Phase 1** (no per-role dashboards yet) |
+| D3 | How trekkers are tracked | **GPS plus drone visual detection**; not every trekker has to install an app |
+| D4 | Drone role | **All operating models**: manual periodic patrols, scheduled autonomous waypoint patrols, and continuous surveillance, depending on the drone and budget |
+| D5 | Drone compatibility | **Tiered**: basic video compatibility for many drones, deeper SDK integration where available, full autonomy for enterprise drones |
+| D6 | Thermal imaging | **Optional**, used when the connected drone has a thermal camera |
+| D7 | AI detections | **All 12 capabilities** in Section 7, each with a confidence score and human verification |
+| D8 | Video analysis | **Both live and periodic** (recorded clips and images) |
+| D9 | Connectivity | **Offline-first with automatic sync** |
+| D10 | Emergency response | **Alert operator, optionally re-inspect with the drone, notify ground team**, all with **human confirmation before escalation** |
+| D11 | Trekker identification | **Hybrid**: phone GPS, QR/NFC at checkpoints, optional wearables, group/leader tracking, and drone visual detection. No facial recognition. |
+| D12 | Registration | **Imported from existing booking platforms, with no personal data** |
+| D13 | Dashboard layout | **All-in-one command centre** with configurable panels |
+
+---
+
+## 5. Users (Phase 1)
+
+All of these people use the **same dashboard** in Phase 1 (D2). They are listed so the design serves each of their tasks, and so roles can be split out later.
+
+| User | What they need from the system |
+|---|---|
+| **Control-room operator** (primary) | One screen showing the route, the drones, the trekkers and the alerts; review evidence and decide what to do |
+| **Drone pilot** | Which zone to patrol next, at what altitude and camera angle; live feedback on what the AI sees |
+| **Trekking operator / company** | Status of each trek and group, overdue groups, end-of-day report |
+| **Forest department / authority** | Restricted-zone breaches, wildlife and hazard sightings, incident logs |
+| **Rescue / ground team** | Exact location, evidence and status of an incident they have been asked to respond to |
+
+Trekkers themselves are **not** dashboard users in Phase 1. They take part through the optional GPS app or web page, QR/NFC wristbands, wearables, or their group leader.
+
+---
+
+## 6. Core concepts and data model
+
+| Entity | Description |
+|---|---|
+| **Site** | A trekking destination with its own control room, routes and staff |
+| **Route** | A trail polyline plus an allowed **corridor** (buffer width in metres, configurable per segment) |
+| **Zone** | A section of the route used for patrol and status (for example Zone 1 to Zone 12) |
+| **Checkpoint** | A point on the route where QR/NFC scans happen, with expected arrival windows |
+| **Restricted area** | A polygon trekkers must not enter (cliff edges, closed areas, wildlife core zones) |
+| **Trek** | A dated instance of a route (date, start time, expected duration) |
+| **Registration** | An imported booking reference (anonymised ID, route, date, participant count, group size, check-in status) |
+| **Group** | A set of trekkers who travel together, optionally with a leader device |
+| **Trekker ID** | An anonymous identifier the platform generates. Links GPS, QR/NFC and wearable data without personal details |
+| **Device** | A phone, wearable or leader tracker linked to a Trekker ID or Group |
+| **Drone** | A registered aircraft with a **capability profile** (Section 8) |
+| **Patrol** | A planned or completed sweep of one or more zones by a drone |
+| **Observation** | One AI detection from video, with timestamp, location on the ground, class, confidence and evidence frame |
+| **Alert** | A rule or AI finding that needs operator attention |
+| **Incident** | An alert the operator has escalated; tracked until it is resolved |
+| **Audit log** | An append-only record of every action, alert, decision and data sync |
+
+### 6.1 How identity works without personal data (D11, D12)
+- The booking integration supplies only an **anonymised booking reference**, route, date and head count.
+- At check-in, the platform creates **Trekker IDs** (and a Group ID) for that booking and links a QR/NFC wristband, a phone session or a wearable to them.
+- Drone detections are **never** linked to a person by appearance. They are linked to **expected presence**: "Group G-12 (6 people) should be in Zone 4 between 10:50 and 11:10; the drone saw 6 people in Zone 4 at 11:02, so this is consistent."
+- Personal contact (for example calling a lost trekker) is handled by the booking operator or guide, outside the platform, using the booking reference.
+
+---
+
+## 7. AI detection requirements (D7)
+
+Every detection produces an **Observation** with a confidence score. Alerts above a configurable threshold go to the operator for **human verification**. Nothing is treated as certain.
+
+| # | Capability | How it is derived | Inputs | Default alert example |
+|---|---|---|---|---|
+| A1 | **Person detection and counting** | Object detection on video frames, with tracking to avoid double counting | RGB, or thermal | "Zone 4: 11 people detected" |
+| A2 | **Trekker outside designated route** | A1 detections projected onto the map and checked against the route corridor; also GPS positions vs corridor | Video + drone telemetry, GPS | "Person 68 m outside trail, Zone 3" |
+| A3 | **Person stationary for unusually long** | Tracked position unchanged across observations or GPS points beyond a threshold | Video over time, GPS | "2 people stationary for 14 min" |
+| A4 | **Possible fall / person lying down** | Pose or posture classification of a detected person | RGB, thermal | "Possible fall, Zone 6 (confidence 0.71)" |
+| A5 | **Group separation** | Group's GPS/checkpoint spread, or a visual count in a zone lower than the group's expected size | GPS, checkpoints, A1 | "Group G-12: 6 entered Zone 4, 5 exited" |
+| A6 | **Missing / unaccounted-for trekkers** | Expected vs observed: overdue at checkpoint, no GPS, and not seen by drone in the expected zone | Registrations, checkpoints, GPS, A1 | "Trekker T-1847 overdue by 18 min" |
+| A7 | **Entering restricted zones** | Detections or GPS inside a restricted polygon | Video + telemetry, GPS | "Person inside restricted area R-2" |
+| A8 | **Wildlife detection** | Animal detection classes (e.g. leopard, elephant, bison, dog) | RGB, thermal | "Large animal 120 m from trail, Zone 5" |
+| A9 | **Fire, smoke, environmental hazards** | Fire/smoke detection; thermal hot spots | RGB, thermal | "Possible smoke, Zone 9" |
+| A10 | **Trail obstruction / landslide** | Change detection against reference imagery of the same zone; obstruction classifier | RGB, reference imagery | "Trail blocked, Zone 7" |
+| A11 | **Crowding and congestion** | Density of detections per corridor length, compared with a threshold | A1 | "Heavy crowding, Zone 5" |
+| A12 | **Night-time human detection** | A1 run on thermal video | Thermal only | Same as A1, at night |
+
+**Zone confidence:** In addition, each zone has a **"last visually confirmed"** timer. If a zone has not been checked within its patrol interval, the dashboard shows it red ("Zone 4: no visual confirmation for 8 min").
+
+**Accuracy notes for the build:**
+- A2, A7 and A10 depend on knowing where the camera is looking. This needs drone GPS, altitude, heading and gimbal angle (telemetry). Without telemetry (Tier 1 manual video), the operator tags the zone by hand and only counts and visual classes are available.
+- Small people at high altitude, tree cover and low light reduce RGB accuracy. Thermal (A12) helps at night and through partial foliage.
+- Models must be evaluated on real aerial footage of Indian forest trails before thresholds are set.
+
+---
+
+## 8. Drone compatibility (D4, D5, D6)
+
+The platform works through **capability profiles**. The software looks at what a drone can provide and turns features on or off.
+
+| Tier | Example hardware | What the platform gets | Features |
+|---|---|---|---|
+| **Tier 1: Video only** | Any drone that can output video: unsupported DJI models (e.g. Air 3S, Mini 5 Pro), Potensic, Autel consumer, FPV, even a body camera | Live stream (RTMP/RTSP, HDMI capture or screen capture) or uploaded recordings | Operator flies. AI counts and classifies. Operator tags zone. |
+| **Tier 2: Video + telemetry** | Drones whose flight logs or stream carry GPS/altitude/heading, or that can be paired with a log file | Video plus position and camera pose | Detections placed on the map; off-route, restricted-zone and obstruction alerts |
+| **Tier 3: SDK-integrated consumer** | DJI drones supported by the DJI Mobile SDK (Mini 3, Mini 3 Pro, Mini 4 Pro, Air 2S, per DJI's current list) | Live video, telemetry, battery, gimbal control, waypoint missions | **Assisted** and **semi-autonomous** patrols: app guides or flies the patrol, returns home, battery planning |
+| **Tier 4: Enterprise / thermal** | Mavic 3T, Matrice 4T/30T, Autel EVO II 640T / EVO Max 4T, Skydio X10 | Everything above plus thermal and zoom | Night detection (A12), thermal hazards (A9), long-range inspection |
+| **Tier 5: Docked / continuous** | Matrice 4TD + DJI Dock 3, other drone-in-a-box systems, long-endurance aircraft | Scheduled autonomous launches, automatic charging | Continuous or scheduled patrols with minimal staff (subject to BVLOS approval) |
+
+### 8.1 Operating modes
+| Mode | Who flies | Software role |
+|---|---|---|
+| **Consumer (manual)** | Pilot | Watches, analyses and alerts |
+| **Assisted** | Pilot | Tells the pilot which zone to fly next, altitude, camera angle and scan time; tracks coverage |
+| **Autonomous** | Software (Tier 3+) | Runs waypoint patrols, returns, reports |
+| **Enterprise / continuous** | Software + dock (Tier 5) | Multi-drone scheduling, docks, thermal, BVLOS |
+
+**Patrol instruction example (assisted mode):**
+> PATROL ZONE 4 · Fly to marked area · Altitude 40 m · Camera trail-facing, −60° · Scan 30 s · Expected: Group G-12 (6), Group G-15 (4)
+
+### 8.2 Reference hardware for the prototype
+The **DJI Mini 3 with RC-N1 controller and an Android phone** is the Phase 1 reference rig. It is low cost, already owned, and on DJI's Mobile SDK support list, so it can exercise Tiers 1 to 3.
+
+---
+
+## 9. Functional requirements
+
+Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core works. **P2** = later.
+
+### 9.1 Site, route and map setup
+| ID | Requirement | Priority |
+|---|---|---|
+| F-MAP-1 | Draw or import a route (GPX/KML/GeoJSON) and set a corridor width | P0 |
+| F-MAP-2 | Split the route into zones automatically (by length) or by hand | P0 |
+| F-MAP-3 | Place checkpoints with expected travel times between them | P0 |
+| F-MAP-4 | Draw restricted areas and hazard areas | P0 |
+| F-MAP-5 | Download map tiles and terrain for offline use | P0 |
+| F-MAP-6 | Store reference imagery per zone for change detection (A10) | P1 |
+| F-MAP-7 | Support multiple routes per site | P1 |
+
+### 9.2 Registration integration (D12)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-REG-1 | Import bookings by CSV upload with a fixed, personal-data-free schema | P0 |
+| F-REG-2 | Reject or strip any column that looks like personal data (name, phone, email, ID numbers) | P0 |
+| F-REG-3 | Generic webhook/REST endpoint for booking platforms to push registrations | P1 |
+| F-REG-4 | Connectors for specific booking platforms (to be named) | P2 |
+| F-REG-5 | Generate anonymous Trekker IDs and Group IDs at check-in | P0 |
+| F-REG-6 | Print or display QR codes for wristbands; register NFC tags | P0 |
+
+### 9.3 Trekker tracking (D3, D11)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-TRK-1 | QR/NFC scan at checkpoints from a phone or tablet, working offline | P0 |
+| F-TRK-2 | Optional lightweight GPS sharing for trekkers or group leaders (installable web app; no account, no personal data) | P0 |
+| F-TRK-3 | Ingest GPS from wearables / leader trackers through a device adapter | P1 |
+| F-TRK-4 | Compute each trekker's or group's expected position and arrival window | P0 |
+| F-TRK-5 | Flag overdue at checkpoint, no GPS update, off-corridor GPS | P0 |
+| F-TRK-6 | Reconcile counts: registered vs checked in vs seen vs checked out | P0 |
+
+### 9.4 Drone integration and patrols (D4, D5)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-DRN-1 | Register drones with a capability profile (Section 8) | P0 |
+| F-DRN-2 | Ingest live video over RTMP/RTSP | P0 |
+| F-DRN-3 | Upload recorded video/images and flight logs for periodic analysis | P0 |
+| F-DRN-4 | Patrol planner: zone order, interval (e.g. every 3–5 min), altitude, camera angle, scan duration | P0 |
+| F-DRN-5 | Assisted mode: next-zone instructions and coverage tracking for the pilot | P0 |
+| F-DRN-6 | Android companion app using DJI Mobile SDK for Tier 3 drones (telemetry, video, waypoint patrols) | P1 |
+| F-DRN-7 | Battery and flight-time planning per patrol | P1 |
+| F-DRN-8 | Drone speaker / spotlight control where hardware supports it | P2 |
+| F-DRN-9 | Enterprise and dock integrations (e.g. DJI Cloud API / FlightHub, Skydio) | P2 |
+| F-DRN-10 | Multiple drones on one site | P1 |
+
+### 9.5 AI analysis (D7, D8)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-AI-1 | Live analysis of incoming video at a configurable frame rate | P0 |
+| F-AI-2 | Periodic analysis of uploaded clips and images, queued | P0 |
+| F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | P0 |
+| F-AI-4 | Detections A4, A5, A8 | P1 |
+| F-AI-5 | Detections A9, A10, A12 | P1 |
+| F-AI-6 | Project detections to map coordinates using telemetry and terrain | P0 (Tier 2+) |
+| F-AI-7 | Each observation stores class, confidence, location, timestamp, evidence frame and model version | P0 |
+| F-AI-8 | Run on a local field machine without internet (Section 10) | P0 |
+| F-AI-9 | Operators can mark detections as correct/incorrect to build an evaluation set | P1 |
+
+### 9.6 Alerts, incidents and escalation (D10)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-ALT-1 | Alert rules with thresholds per site (e.g. off-route distance, stationary minutes) | P0 |
+| F-ALT-2 | Each alert shows location, evidence clip or frame, confidence, related trek or group | P0 |
+| F-ALT-3 | Operator actions: dismiss (with reason), request closer drone inspection, escalate to incident | P0 |
+| F-ALT-4 | **No escalation to ground or rescue teams without an operator's confirmation** | P0 |
+| F-ALT-5 | Incident lifecycle: Open → Team notified → Team en route → On scene → Resolved / False alarm | P0 |
+| F-ALT-6 | Notify ground teams through available channels (SMS, push, radio prompt for operator, satellite messenger where configured) | P1 |
+| F-ALT-7 | Automatic re-inspection request: when an alert fires, the patrol planner puts that zone next | P1 |
+| F-ALT-8 | Alert de-duplication so the same person does not create repeated alerts | P0 |
+
+### 9.7 Command-centre dashboard (D2, D13)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |
+| F-UI-2 | **Map panel**: route, corridor, zones coloured by status, checkpoints, restricted areas, drones, detections, GPS points, alerts | P0 |
+| F-UI-3 | **Live video panel** with AI overlays (boxes, labels, confidence) | P0 |
+| F-UI-4 | **Zone status panel**: per zone, people seen, last confirmed time, status (Clear / Warning / No confirmation) | P0 |
+| F-UI-5 | **Trek and group panel**: expected vs actual, overdue, counts | P0 |
+| F-UI-6 | **Alerts and incidents panel** with the actions in 9.6 | P0 |
+| F-UI-7 | **Drone panel**: connection, battery, mode, current patrol | P0 |
+| F-UI-8 | Sync status indicator (online / offline / items waiting to sync) | P0 |
+| F-UI-9 | Daily and per-trek reports (export PDF/CSV) | P1 |
+| F-UI-10 | Works on a laptop in the control room; usable on a tablet in the field | P0 |
+
+---
+
+## 10. Offline-first architecture (D9)
+
+Trekking routes often have no mobile coverage, so the system is split into a **field station** that works fully on its own and a **cloud hub** that it syncs with.
+
+```
+ Drone ──video/telemetry──► Pilot phone / controller
+                                   │ (Wi-Fi hotspot / LAN)
+                                   ▼
+ ┌─────────────────────── FIELD STATION (laptop / mini-PC + GPU) ───────────────────────┐
+ │  Video ingest (RTMP/RTSP, uploads)                                                    │
+ │  AI inference (detection, tracking, classification)                                   │
+ │  Rules engine (route, zones, expected positions, alerts)                              │
+ │  Local database + evidence storage + offline map tiles                                │
+ │  Command-centre dashboard (served locally)                                            │
+ │  Sync queue                                                                           │
+ └──────────────────────────────────┬────────────────────────────────────────────────────┘
+                                    │ when any link is available
+                                    │ (mobile data, satellite, Wi-Fi)
+                                    ▼
+                       CLOUD HUB (multi-site, reports, backups,
+                       booking integrations, remote viewing)
+
+ Checkpoint phones/tablets ──(LAN or later sync)──► Field station
+ Trekker/leader GPS ──(when signal)──► Cloud hub ──► Field station
+```
+
+Requirements:
+- Everything in Section 9 marked P0 must work with **no internet**.
+- Routes, maps, registrations and models are pre-loaded on the field station before a trek.
+- Observations, alerts, incidents, scans and audit logs are queued locally and synced automatically, with conflict-free merge (records are append-only or last-writer-wins with full history).
+- Checkpoint devices store scans offline and forward them when they reach the field station network or the internet.
+- GPS from trekker phones only arrives when the phone has signal; the app should buffer points and upload in bursts.
+- Getting an alert **out** of a site with no signal is a communications problem, not a software one. The platform supports it through radio procedures, satellite messengers and SMS gateways where available (see open question Q8).
+
+---
+
+## 11. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| **Privacy** | No personal data stored. No facial recognition. Evidence frames kept only as long as configured (default proposal: 30 days, longer for incidents). Designed to be compliant with India's Digital Personal Data Protection Act 2023. |
+| **Safety** | Human-in-the-loop for every escalation. AI output is always labelled as a suggestion with confidence. |
+| **Regulation** | Supports, but does not replace, drone regulations. In India, drone operations fall under the Drone Rules 2021 and Digital Sky (registration, remote pilot certificate, airspace zones). BVLOS and continuous/docked operations need specific permissions. Forest and protected areas need the land authority's permission. The platform should record pilot, drone and permission details per patrol. |
+| **Performance** | Live AI overlay latency under ~1 s on the field station; alert raised within 5 s of detection. |
+| **Reliability** | Field station keeps running if the cloud, drone link or a checkpoint device drops. No data loss on power cut (write-ahead, durable queue). |
+| **Hardware** | Field station runs on a laptop or mini-PC; a modest NVIDIA GPU or edge AI device recommended for live analysis. CPU-only mode supported at lower frame rates. |
+| **Security** | Encrypted sync, signed device enrolment, role-ready permission model (even though Phase 1 has one dashboard), full audit log. |
+| **Multi-site readiness** | Data model keyed by Site from day one (see Q1). |
+| **Localisation** | English first; UI text externalised for Kannada, Hindi and others. |
+
+---
+
+## 12. Example end-to-end scenario
+
+1. A booking platform sends 100 registrations for "Route A", 08:00 start, in 18 groups. No names or numbers arrive.
+2. At the base, guides scan each group in. Each person gets a QR wristband linked to an anonymous Trekker ID. Group leaders open the GPS web app.
+3. The route has 12 zones and 4 checkpoints. The patrol planner tells the pilot to sweep zones 1–4 every 5 minutes with the Mini 3.
+4. 10:58 – Zone 4 sweep: AI counts 14 people; 13 inside the corridor, 1 person 82 m outside. GPS shows Group G-12 nearby.
+5. 11:09 – Next sweep: the same person has not moved. Alert: *"Possible lost/injured trekker, 82 m off-route, stationary 11 min (confidence 0.78)."*
+6. The operator watches the evidence clip and requests a closer inspection. The pilot flies to the location; the AI flags *"possible person lying down."*
+7. The operator escalates. The ground team is notified with coordinates and the evidence frame. The incident is tracked until the trekker is reached and marked resolved.
+8. At 17:00, check-out shows 100 of 100 returned. The day's report and all evidence sync to the cloud when the field station gets signal.
+
+---
+
+## 13. Phasing and roadmap
+
+### Phase 1a — Core MVP (pilot on one route)
+- Route, corridor, zones, checkpoints, restricted areas; offline maps
+- CSV registration import (no personal data), anonymous IDs, QR check-in/out
+- Leader GPS web app
+- Video ingest (RTMP + upload); live and periodic AI for A1, A2, A3, A6, A7, A11
+- Assisted patrol mode for any drone; Tier 1 and Tier 2
+- Alerts, human-approved incidents, audit log
+- All-in-one dashboard; field station working fully offline; basic cloud sync
+
+### Phase 1b — Deeper integration
+- DJI Mobile SDK Android app (Mini 3 / Mini 3 Pro / Mini 4 Pro): telemetry, waypoint patrols
+- A4, A5, A8 detections; thermal support and A9, A12; A10 change detection
+- NFC and wearable adapters; booking-platform webhook
+- Ground-team notifications; reports; multiple drones
+
+### Phase 2 — Scale
+- Multi-site cloud hub and central monitoring
+- Role-specific dashboards and permissions (operator, pilot, forest dept, rescue, trekking company)
+- Enterprise and dock integrations; scheduled autonomous patrols; BVLOS workflows
+- Ground-team mobile app; analytics across seasons
+
+---
+
+## 14. Open questions (not yet decided)
+
+These came up in the conversation but were **not answered**. They should be resolved before or during the build. Recommendations shown are suggestions only.
+
+| # | Question | Suggested default |
+|---|---|---|
+| Q1 | **How many locations?** Single site, multiple sites, national platform, or start with one but design for many? (asked, not answered) | Start with one, design for many |
+| Q2 | **Pilot location and route** for the first deployment | — |
+| Q3 | **Commercial model**: subscription per site, per drone, per trekker, or government contract? Pricing? | — |
+| Q4 | **Which booking platforms** to integrate first, and what fields they can supply | Start with CSV |
+| Q5 | **Field station hardware budget** (laptop with GPU vs edge device vs CPU-only) | — |
+| Q6 | **Cloud provider and hosting region** (data residency in India?) | — |
+| Q7 | **Evidence retention period** for video and frames | 30 days; incidents longer |
+| Q8 | **Off-grid communications**: radio, satellite messenger, or SMS gateway for reaching rescue teams | — |
+| Q9 | **Wearables**: which devices (if any) in Phase 1 | Defer to 1b |
+| Q10 | **Continuous surveillance hardware**: earlier notes mention long-endurance (4–8 h, solar-assisted) drones; is this in scope, and which aircraft? | Phase 2 |
+| Q11 | **Who owns operations**: the trekking company, the forest department, or a Trekker Tracker service team? | — |
+| Q12 | **Regulatory pathway**: who obtains drone and forest-area permissions for the pilot? | — |
+| Q13 | **AI model licensing**: some popular detection models (e.g. Ultralytics YOLO) are AGPL-licensed; choose a model whose licence fits a commercial product, or buy a licence | Decide before Phase 1a model work |
+| Q14 | Final **product name**: "Trekker Tracker" or "Trekking Tracker"? | — |
+
+---
+
+## 15. Success metrics (proposed)
+
+| Metric | Target for pilot |
+|---|---|
+| Zones visually confirmed within their patrol interval | ≥ 90% of the time during trek hours |
+| Person detection recall on evaluation footage (daylight, open trail) | ≥ 90% |
+| Time from detection to operator alert | < 10 s |
+| Overdue/missing trekkers flagged before a manual report | 100% of cases in the pilot |
+| False alerts per operator hour | Tracked; target set after first week of data |
+| Data loss during offline periods | Zero |
+| Personal data stored | Zero |
+
+---
+
+## 16. Building it with Claude — suggested approach
+
+This is a recommendation for how to split the work so Claude (Claude Code) can build it in steps. It is not a confirmed decision.
+
+**Suggested stack**
+| Layer | Suggestion | Why |
+|---|---|---|
+| Field station backend | Python (FastAPI) | Same language as the AI and video tooling |
+| AI | PyTorch / ONNX Runtime person and object detection + tracking; OpenCV; GStreamer/FFmpeg for RTMP/RTSP | Runs on GPU or CPU, works offline |
+| Local database | PostgreSQL + PostGIS (or SQLite + SpatiaLite for very light setups) | Spatial queries for corridors, zones, polygons |
+| Dashboard | React + TypeScript, MapLibre GL with offline tiles | Configurable panels, works without internet |
+| Sync | Append-only event log with an outbox queue to the cloud hub | Simple, reliable offline sync |
+| Checkpoint & GPS apps | Installable web app (PWA) with offline storage | No app-store install needed for trekkers |
+| DJI integration (1b) | Native Android (Kotlin) with DJI Mobile SDK v5 | Required by DJI for Tier 3 drones |
+| Packaging | Docker Compose for the field station | One-command install on a laptop |
+
+**Suggested build order**
+1. Repository skeleton, data model (Section 6) and database migrations.
+2. Route/zone/checkpoint editor and offline map.
+3. CSV registration import with personal-data rejection; anonymous IDs; QR check-in/out.
+4. Rules engine: expected positions, overdue, off-corridor, restricted zones (using GPS and scans first, no drone yet).
+5. Video ingest + person detection + live overlay.
+6. Projecting detections onto the map with telemetry; zone status and patrol planner.
+7. Alerts, incidents and human-approved escalation; audit log.
+8. Sync to cloud hub.
+9. Then Phase 1b items, one at a time.
+
+Each step should come with automated tests and sample data (a sample route, a sample registration CSV and short sample drone clips) so progress can be checked without flying.
+
+---
+
+## Appendix A — Hardware price reference (US, Aug 2026, approximate)
+
+Collected during discovery. Prices vary by bundle and dealer.
+
+| Item | Type | Approx. US price |
+|---|---|---|
+| DJI Mavic 3T | Thermal drone | ~$6,800+ |
+| DJI Matrice 4T | Thermal enterprise drone | ~$7,000–8,000 |
+| DJI Matrice 4TD | Dock-ready thermal drone | ~$9,800 |
+| DJI Dock 3 + Matrice 4TD | Docked system | ~$23,400 before installation |
+| DJI Matrice 30T | Thermal enterprise drone | ~$9,600–12,600 |
+| DJI Mavic 2 Enterprise Advanced | Thermal drone (legacy) | ~$6,500–7,000 new; mostly used now |
+| DJI Zenmuse H20T / H30T | Thermal payload (not a drone) | ~$10–11k / ~$11–13k |
+| DJI Zenmuse XT2 / XTR / XTS | Thermal payloads (older) | ~$4k–10k+ |
+| Autel EVO II Dual 640T V3 | Thermal drone | ~$3,700–4,800 |
+| Autel EVO Max 4T | Thermal enterprise drone | ~$5,700–9,000 |
+| Skydio X10 | Autonomous thermal drone | ~$15,000; $20–25k+ with dock/software |
+| FLIR AX8 / B60 / E40 / T650sc | Fixed or handheld thermal cameras (not drone payloads) | ~$1,250 / ~$8k / ~$4k / ~$22.5k |
+
+**Hardware progression for customers:** consumer RGB drone (₹30–80k, daylight) → Autel 640T (~$3.7k, thermal) → Mavic 3T (~$6.8k) → Matrice 4T (~$7–8k) → Skydio X10 (~$15k) → docked system ($20k+, 24/7). Same platform throughout; more hardware unlocks more features.
+
+## Appendix B — References from discovery
+- ABC News (June 2026): AI thermal drone finds hikers 500 m off-track in Kosciuszko National Park.
+- Times of India: drone monitoring of pilgrim route at MM Hills after leopard attack.
+- Indian Express: Karnataka Forest Department SOP on trail access, permits, guides and GPS monitoring.
+- DJI Mobile SDK documentation and product compatibility list.
+- Eagle Eyes Search, DroneSAR, TEXSAR ADIAT, ClearSpot, DroneSense, DJI FlightHub 2, Skydio X10 product pages.
+- U.S. National Park Service guidance on uncrewed aircraft.
