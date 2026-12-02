@@ -126,7 +126,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 ### ADR-023 — 360° video analysed as virtual perspective views
 - **Status:** Accepted (D65), conversion pending TQ8
 - **Decision:** 360° frames are cut into several ordinary views and run through the same detector, instead of training a 360° model.
-- **Consequences:** No extra model or licence. More compute per frame, which is fine because 360° analysis runs after landing, not live.
+- **Consequences:** No extra model or licence. More compute per frame, which is fine because 360° analysis runs after landing, not live. 360° footage is **not** treated as complete coverage: detail per direction is low and terrain blocks the view, so coverage is computed per zone from line of sight and measured detection range.
 
 ## Seams for open items
 

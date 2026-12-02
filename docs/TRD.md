@@ -5,7 +5,7 @@
 | **Product** | Trekker Tracker |
 | **Document** | Technical Requirements Document (TRD), v0.7 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.8](PRD.md) (decisions D1–D65, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.9](PRD.md) (decisions D1–D66, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -14,7 +14,7 @@
 
 - **PRD references.** Every technical requirement points back to the PRD: decisions (`D14`), functional requirements (`F-AI-3`), AI capabilities (`A2`) and open items (`O3`).
 - **Technical requirement IDs.** These have the form `T-<AREA>-<n>`. Each one is a "must" unless it is marked *(should)*.
-- **Priority.** Each requirement inherits its PRD priority: **P0** for Phase 1a (first pilot), **P1** for Phase 1b, **P2** for Phase 2.
+- **Priority and release.** Each requirement inherits its PRD priority (**P0** Phase 1a, **P1** Phase 1b, **P2** Phase 2) and is delivered in the release shown in PRD §13 (R1–R4, D66).
 - **Baseline stack.** The technology choices in Section 3 adopt the stack the PRD *suggested* in §16. PRD §16 is a recommendation, not a decision, so these choices are marked **baseline**. Changing one only affects the component it belongs to.
 - **No new product scope.** If a technical gap would need a new product decision, it is listed in Section 20 rather than decided here.
 
@@ -491,7 +491,7 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 | T-TD-10 | **Pilot web page** (part of C3, permission `pilot`): next instruction, expected groups, Start scan, I'm elsewhere, battery level entry; works on phone, tablet or laptop over the site Wi-Fi; large touch targets. The same `scan.start` is available to operators on the dashboard. | P0 |
 | T-TD-11 | Fallback: if testing (V2) finds no relay app that works with a drone app, a custom relay app is scoped then. Not in the Phase 1 build. | — |
 | T-TD-4 | Avata 360 live RTMP carries no telemetry: live detections use T-TD-3; when the `.SRT` and recording are uploaded, observations are re-placed (`geo_quality = fine` where the SRT allows) and zone checks updated, keeping the originals in history. | P0 |
-| T-TD-5 | **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtual perspective views, run the standard detector, merge detections across views and frames, georeference each view's ray with the `.SRT` attitude. Zone checks from 360° uploads get `coverage_fraction = 1` for zones within range and use the capture time. Until TQ8 is solved, the Avata 360 patrols in single-lens mode. | P1 |
+| T-TD-5 | **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtual perspective views, run the standard detector, merge detections across views and frames, and georeference each view's ray with the `.SRT` attitude. **Coverage is never assumed complete:** for each zone, `coverage_fraction` = the share of the zone that was in line of sight (checked against the DEM) **and** within the effective detection range for that footage (from pixels per degree and altitude, measured on test footage, V5). Zone checks use the capture time. Until TQ8 is solved, the Avata 360 patrols in single-lens mode. | P1 |
 | T-TD-6 | Per-drone lens profiles (field of view, distortion) are used for georeferencing; wide-angle Avata single-lens footage is undistorted first. | P0 |
 | T-TD-7 | No live battery feed from either drone: the pilot enters the battery level at patrol start; the planner estimates the rest from the profile's flight time (T-PAT-4, T-WX-2). | P0 |
 | T-TD-8 | Patrol readiness for the Avata 360 flown with goggles requires a named visual observer; for micro-class drones it requires a valid registration (UIN) and remote pilot certificate (T-DRN-7). | P0 |
@@ -608,24 +608,25 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 
 ---
 
-## 18. Build plan
+## 18. Build plan (by release, D66)
 
-Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sample data, so it can be checked without flying.
+Each step ships with tests and sample data, so it can be checked without flying. A release's exit test (PRD §13) must pass before the next release starts.
 
-| Step | Deliverable | Covers | Done when |
-|---|---|---|---|
-| 1 | Repo skeleton, CI, **full data model** to D61 (site-level zones, route points, camps and stages, staff roles, turn backs, role assignments, agencies, minors flags), migrations | §4, §10.4–10.8, T-PRV-1 | Migrations apply; schema and scope tests pass |
-| 2 | Map editor: site zones, routes, entry/exit/turnaround points, checkpoints, camps, restricted/allowed/populated areas; offline pack; map panel | T-UI-3/5/6, T-SITE-1/3/8 | Sample site with two routes sharing zones works offline |
-| 3 | Roles and login: role assignments, scopes in the data layer, step-up, guide PINs, offline verifiers | §10.8, T-SEC-1–5 | Scope tests: every role reads only its slice |
-| 4 | Booking API (minors, consent), PII screen, on-site and provisional registration, check-in PWA with staff, credentials, device gateway, billing per site policy | §10.1–10.3, T-SITE-4/9/10/11, T-MIN-1 | Two companies' bookings on one trek → checked in offline → billing correct per payer |
-| 5 | Expected-presence engine (per group, summed per zone, stages, return legs); GPS and scan rules A2, A3, A6, A7; open/closed trails; roll calls; turn back; trek close | §7.3, T-SITE-2, T-MD-1–4, T-TB-1–4, T-EDGE-4 | Scripted multi-day trek with a turn back raises exactly the expected alerts |
-| 6 | Media server (RTMP/RTSP/SRT + window capture, crop masks), video pipeline, **relay-app tests (V2) and pilot web page**, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models on **Atom 2 and Avata 360 footage**; device checks V1–V7 | §6.2, §7.1, T-AI-1–4, T-OPS-3, T-TD-1/2/9/10 | Live boxes ≤ 1 s behind frame arrival from both test drones; model chosen |
-| 7 | Avata 360 `.SRT` telemetry, georeferencing with lens profiles, instruction-anchored placement (Atom 2 and Avata live), zone checks, count mismatch, populated-area exclusion, patrol planner, weather limits, night rule | §6.1, §7.2, §8, T-TD-3/4/6/7, T-WX-1/2/4, T-MD-9 | Avata clip + SRT places detections within the error radius; Atom 2 scans place them approximately |
-| 8 | Alerts, dedup, incidents, radio script, briefing, SMS queue, agency handover, attention paging, shift handover, no-fly, readiness, paper pack | §9, T-EDGE-*, T-RES-1–3 | PRD §12 scenario passes offline |
-| 9 | Company view and incident notices, authority view, reports | T-SITE-6/7, T-ROLE-7 | Company A never sees Company B's data (automated test) |
-| 10 | Camp kits: control points, zone ownership, handover, pre-trek dataset, camp status on the base dashboard | T-MD-5/6/10 | Base + two camp kits run a 3-day sample trek offline and merge cleanly |
-| 11 | Sync push/pull (base ↔ cloud, camp ↔ base), conflict rules, evidence upload, retention job, minors retention | §5, §12, T-MIN-2 | Round trip after 24 h offline with no loss |
-| 12+ | Phase 1b items (PRD §13) | P1 | Per item |
+| Release | Step | Deliverable | Covers | Done when |
+|---|---|---|---|---|
+| **R0** | 1 | Device checks V1–V7 on both drones; approved relay-app list; footage collected and labelled | T-TD-9, TQ4, TQ8 | Both drones stream into a test field station; V1–V7 results recorded |
+| R0 | 2 | Repo, CI, **full data model** to D66, migrations; roles and login core (scopes, step-up, guide PINs, offline verifiers) | §4, §10.4–10.9, T-ROLE-1–5, T-PRV-1 | Migrations apply; schema and scope tests pass |
+| R0 | 3 | Detection model benchmark (2–3 permissive models) on Atom 2 and Avata 360 footage | T-AI-1–3, T-AI-7, T-OPS-3 | Model chosen; recall target met on test footage |
+| **R1** | 4 | Map editor: site zones, routes with entry/exit/turnaround, checkpoints, restricted/allowed/populated areas; offline pack; map panel | T-UI-3/5/6, T-SITE-1/3/8 | Sample site with two routes sharing zones works offline |
+| R1 | 5 | Booking API (minors, consent), PII screen, on-site and provisional registration, check-in PWA with staff, credentials, device gateway, billing counts | §10.1–10.3, T-SITE-4/9/11, T-MIN-1 | Bookings pushed → synced → checked in offline |
+| R1 | 6 | Expected presence; GPS and scan rules A2, A3, A6, A7; turn back; trek close | §7.3, T-TB-1–4, T-EDGE-4 | Scripted day trek with a turn back raises exactly the expected alerts |
+| R1 | 7 | Media server (RTMP/RTSP/SRT, window capture, crop masks), video pipeline, live overlay, pilot web page, approximate placement, Avata `.SRT` uploads, georeferencing, zone checks, count mismatch, planner, weather limits, night rule | §6, §7.2, §8, T-TD-1–4/6/7/10, T-WX-1/2/4, T-MD-9 | Live boxes ≤ 1 s behind frame arrival from both drones; Avata uploads re-place detections |
+| R1 | 8 | Alerts, incidents, radio script, briefing, SMS queue, agency handover, attention paging, shift handover, no-fly, readiness, paper pack, replica | §9, T-EDGE-*, T-RES-1–3 | PRD §12 scenario passes offline |
+| R1 | 9 | Cloud: booking API, sync base ↔ cloud, evidence upload, retention, webhooks and daily report to the company | §5, §12, T-MIN-2 | Round trip after 24 h offline with no loss |
+| **R2** | 10 | Company roles and live company view, incident notices, company guides; authority view; evidence-export workflow; open-trail mode; billing per site policy; reports; group split; several drones | T-SITE-2/6/7/10, T-ROLE-6–8, T-EDGE-2, T-DRN-8 | Company A never sees Company B's data (automated test); authority view in use |
+| **R3** | 11 | Stages, camps, roll calls, stage shifts; camp kits, zone ownership, hand-over, camp status; camp ↔ base sync | T-MD-1–6, T-MD-10 | Base + two camp kits run a 3-day trek offline and merge cleanly |
+| R3 | 12 | LoRa and satellite camp links | T-MD-7, T-MD-8 | Camp status reaches the base without internet |
+| **R4** | 13+ | Phase 1b items (PRD §13 R4) | P1 | Per item |
 
 ## 19. Traceability (PRD → TRD)
 

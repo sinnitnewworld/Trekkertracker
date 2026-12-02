@@ -15,7 +15,7 @@ The product stays drone-agnostic (D5). These two drones are what the pilot and a
 | Type | Small camera drone with a 3-axis gimbal | FPV drone with a 360° camera (also a single-lens mode) |
 | Weight | 249 g | 455 g |
 | Flight time (maker's figure) | up to 32 min | up to 23 min |
-| Camera | 1/2-inch sensor, 48 MP stills, up to 8K video (per retailers) | 360°: 8K/60 fps HDR, 120 MP stills; single-lens: 4K/60 fps |
+| Camera | 1/2-inch sensor, 48 MP stills, up to 8K video (per retailers) | 360°: 8K/60 fps HDR, 120 MP stills (the 8K is spread over the whole sphere, so detail in any one direction is far lower than 8K suggests); single-lens: 4K/60 fps |
 | Live video to the pilot | 1080p/30 fps over PixSync 4.0 to the **Potensic Eve** app on a phone (via cable to the controller) | 1080p/60 fps over O4+ to goggles or the RC 2 screen controller (**DJI Fly**) |
 | Built-in live streaming (RTMP) | **None found** | **Yes**, from DJI Fly: the transmission view only, not the 360° picture |
 | Location data with video | **None found** in video files. Flight logs with a GPS track are viewable in the Eve app; export *to verify* | `.SRT` subtitle file with GPS latitude/longitude, altitude and camera-angle fields (enable "Video Subtitles" in DJI Fly). Field accuracy *to verify*, especially altitude |
@@ -149,7 +149,7 @@ flowchart LR
 | Rule | Detail |
 |---|---|
 | Live | Only the transmission view streams (DJI limitation), so live AI runs on that normal view, like any other drone. |
-| After landing | The full 360° recording is analysed. One flight sees every direction, so zone checks from 360° uploads count as **full coverage** (`coverage_fraction = 1` for zones within range). |
+| After landing | The 360° recording is analysed as **extra coverage near the drone**. It does **not** check every direction: an 8K frame spread over a full sphere has few pixels in any one direction, so people more than a short distance away are too small to detect, and trees, ridges and terrain block the view. Each zone's coverage counts only the part that was in line of sight **and** within the effective detection range. That range will be measured on real footage (V5); as a rough expectation, a standing person may only be detectable within a few tens of metres. |
 | How | Each 360° frame is cut into several ordinary "virtual camera" views. The standard person detector runs on each, so no special 360° model is needed. Detections are merged across views and frames by the tracker. |
 | Time stamps | Zone checks from a 360° upload use the **capture time** from the `.SRT`, not the upload time (E-VID-3). |
 | Format | `.OSV` is DJI's own 360° format. Converting it to standard frames (with DJI's desktop software, or directly if the container allows) is open item **TQ8**. Until it's solved, the Avata 360 is flown in **single-lens mode** for patrols, and its recordings are analysed like any perspective video. |
@@ -181,7 +181,7 @@ flowchart LR
 | V2 | Which off-the-shelf relay apps can capture the Eve app (and DJI Fly as backup) without being blocked, stream to a local address with no cloud, and their delay and quality; result = the approved relay list | Both | Live path (TQ4) |
 | V3 | Whether Eve flight logs can be exported (format, GPS rate) | Atom 2 | Could upgrade the Atom 2 to Tier 2 for uploads |
 | V4 | `.SRT` fields, rate and accuracy (especially altitude and camera angle) | Avata 360 | Georeferencing quality |
-| V5 | `.OSV` conversion to standard frames | Avata 360 | 360° analysis (TQ8) |
+| V5 | `.OSV` conversion to standard frames, and the **effective person-detection range** in 360° and single-lens footage at typical patrol heights | Avata 360 | 360° analysis (TQ8), coverage rules |
 | V6 | Wind, temperature limits and any water resistance from both manuals | Both | Weather limits (T-WX-1) |
 | V7 | Whether Potensic offers a developer kit on request | Atom 2 | Possible future Tier 3 |
 

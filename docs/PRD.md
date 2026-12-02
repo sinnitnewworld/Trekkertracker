@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.8 draft |
+| **Document** | Product Requirements Document (PRD), v0.9 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D65 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D66 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -137,7 +137,8 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D62 | Test and pilot drones | **Potensic Atom 2** (249 g, video only, no SDK, no live streaming) and **DJI Avata 360** (455 g FPV, 360° camera, RTMP of the flying view, `.SRT` location files, no SDK). They replace the Mini 3 reference rig. Every Phase 1 feature must work with both. Details: [architecture doc 12](architecture/12-test-drones.md). |
 | D63 | Live video from drones without streaming | **Off-the-shelf relay apps** (screen broadcast to RTMP/SRT, or mirroring to a laptop/iPad forwarded with OBS) send the drone app's live view to the field station. **No custom Trekker Tracker app in Phase 1.** The field station masks each drone app's on-screen controls; relay apps are used only after testing (local streaming, no cloud, business licence). Detections from drones without live location data are placed **approximately** at the instructed patrol point after someone presses Start scan on the pilot web page or the dashboard. A custom relay app is a fallback only if no tested app works. |
 | D64 | DJI SDK app and autonomous missions | **Moved to Phase 2**, because neither test drone supports a developer kit. |
-| D65 | 360° video | Live AI runs on the normal flying view. After landing, the **full 360° recording** is analysed by splitting it into ordinary views, giving full-coverage zone checks. Until the `.OSV` format is solved (TQ8), the Avata 360 patrols in single-lens mode. |
+| D65 | 360° video | Live AI runs on the normal flying view only (the drone streams nothing else). After landing, the 360° recording is analysed as **extra coverage near the drone**: each frame is split into ordinary views and run through the same detector. It does **not** check all directions: with 8K spread over a full sphere, people further away are too small to detect, and trees, ridges and terrain block the view. Coverage counts only for parts of a zone that were visible and within the measured detection range. Until the `.OSV` format is solved (TQ8), the Avata 360 patrols in single-lens mode. |
+| D66 | How the product is delivered | **Not all at once.** In releases with exit tests: **R0** foundations and device checks; **R1** day-trek pilot at one site; **R2** several companies and authorities; **R3** multi-day treks; **R4** smarter detection and integrations; then **Phase 2** scale. The full data model is built in R0, so later releases add features without reworking it. |
 
 ---
 
@@ -245,160 +246,160 @@ The Phase 1 test drones are the **Potensic Atom 2** (Tier 1: live video through 
 
 ## 9. Functional requirements
 
-Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core works. **P2** = later.
+Priority: **P0** = core Phase 1 (Phase 1a). **P1** = Phase 1b. **P2** = Phase 2. Each requirement also shows the **release** that delivers it (R1–R4 or Phase 2, D66, Section 13).
 
 ### 9.1 Site, route and map setup
 | ID | Requirement | Priority |
 |---|---|---|
-| F-MAP-1 | Draw or import a route (GPX/KML/GeoJSON) and set a corridor width | P0 |
-| F-MAP-2 | Split the route into zones automatically (by length) or by hand | P0 |
-| F-MAP-3 | Place checkpoints with expected travel times between them | P0 |
-| F-MAP-4 | Draw restricted areas and hazard areas | P0 |
-| F-MAP-5 | Download map tiles and terrain for offline use | P0 |
-| F-MAP-6 | Store reference imagery per zone for change detection (A10) | P1 |
-| F-MAP-7 | Support multiple routes per site | P1 |
-| F-MAP-8 | Support multiple sites, each with its own routes, staff, drones and field station (D14) | P0 |
+| F-MAP-1 | Draw or import a route (GPX/KML/GeoJSON) and set a corridor width | P0 · R1 |
+| F-MAP-2 | Split the route into zones automatically (by length) or by hand | P0 · R1 |
+| F-MAP-3 | Place checkpoints with expected travel times between them | P0 · R1 |
+| F-MAP-4 | Draw restricted areas and hazard areas | P0 · R1 |
+| F-MAP-5 | Download map tiles and terrain for offline use | P0 · R1 |
+| F-MAP-6 | Store reference imagery per zone for change detection (A10) | P1 · R4 |
+| F-MAP-7 | Support multiple routes per site | P1 · R4 |
+| F-MAP-8 | Support multiple sites, each with its own routes, staff, drones and field station (D14) | P0 · R1 |
 
 ### 9.2 Registration integration (D12)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-REG-1 | **Booking API**: authenticated REST endpoint and webhook that booking platforms push registrations to, with a fixed, personal-data-free schema; API keys per booking partner (D22) | P0 |
-| F-REG-2 | Reject any field that looks like personal data (name, phone, email, ID numbers) | P0 |
-| F-REG-3 | CSV upload as a fallback for partners not yet on the API | P1 |
-| F-REG-4 | Connectors for specific booking platforms (to be named) | P2 |
-| F-REG-5 | Generate anonymous Trekker IDs and Group IDs at check-in | P0 |
-| F-REG-6 | Print or display QR codes for wristbands; register NFC tags | P0 |
-| F-REG-7 | Count trekkers per trek per operator for **per-trekker billing** (D17) | P0 |
+| F-REG-1 | **Booking API**: authenticated REST endpoint and webhook that booking platforms push registrations to, with a fixed, personal-data-free schema; API keys per booking partner (D22) | P0 · R1 |
+| F-REG-2 | Reject any field that looks like personal data (name, phone, email, ID numbers) | P0 · R1 |
+| F-REG-3 | CSV upload as a fallback for partners not yet on the API | P1 · R4 |
+| F-REG-4 | Connectors for specific booking platforms (to be named) | P2 · Phase 2 |
+| F-REG-5 | Generate anonymous Trekker IDs and Group IDs at check-in | P0 · R1 |
+| F-REG-6 | Print or display QR codes for wristbands; register NFC tags | P0 · R1 |
+| F-REG-7 | Count trekkers per trek per operator for **per-trekker billing** (D17) | P0 · R1 |
 
 ### 9.3 Trekker tracking (D3, D11)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-TRK-1 | QR/NFC scan at checkpoints from a phone or tablet, working offline | P0 |
-| F-TRK-2 | Optional lightweight GPS sharing for trekkers or group leaders (installable web app; no account, no personal data) | P0 |
-| F-TRK-3 | Link a wearable to each Trekker ID at check-in and ingest its data through a **generic device adapter** (position, last-seen, battery); first concrete device chosen during pilot preparation (D25) | P0 |
-| F-TRK-4 | Compute each trekker's or group's expected position and arrival window | P0 |
-| F-TRK-5 | Flag overdue at checkpoint, no GPS update, off-corridor GPS | P0 |
-| F-TRK-6 | Reconcile counts: registered vs checked in vs seen vs checked out | P0 |
+| F-TRK-1 | QR/NFC scan at checkpoints from a phone or tablet, working offline | P0 · R1 |
+| F-TRK-2 | Optional lightweight GPS sharing for trekkers or group leaders (installable web app; no account, no personal data) | P0 · R1 |
+| F-TRK-3 | Link a wearable to each Trekker ID at check-in and ingest its data through a **generic device adapter** (position, last-seen, battery); first concrete device chosen during pilot preparation (D25) | P0 · R1 |
+| F-TRK-4 | Compute each trekker's or group's expected position and arrival window | P0 · R1 |
+| F-TRK-5 | Flag overdue at checkpoint, no GPS update, off-corridor GPS | P0 · R1 |
+| F-TRK-6 | Reconcile counts: registered vs checked in vs seen vs checked out | P0 · R1 |
 
 ### 9.4 Drone integration and patrols (D4, D5)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-DRN-1 | Register drones with a capability profile (Section 8) | P0 |
-| F-DRN-2 | Ingest live video over RTMP/RTSP | P0 |
-| F-DRN-3 | Upload recorded video/images and flight logs for periodic analysis | P0 |
-| F-DRN-4 | Patrol planner: zone order, interval (e.g. every 3–5 min), altitude, camera angle, scan duration | P0 |
-| F-DRN-5 | Assisted mode: next-zone instructions and coverage tracking for the pilot | P0 |
-| F-DRN-6 | Android companion app using DJI Mobile SDK for Tier 3 drones (telemetry, video, waypoint patrols) | P2 (D64) |
-| F-DRN-7 | Battery and flight-time planning per patrol | P1 |
-| F-DRN-8 | Drone speaker / spotlight control where hardware supports it | P2 |
-| F-DRN-9 | Enterprise and dock integrations (e.g. DJI Cloud API / FlightHub, Skydio) | P2 |
-| F-DRN-10 | Multiple drones on one site | P1 |
-| F-DRN-11 | **Live video through off-the-shelf relay apps** (screen broadcast or mirroring): field station accepts RTMP/RTSP/SRT and window capture, applies a crop mask per drone app, and keeps an approved relay-app list per site (D63) | P0 |
-| F-DRN-12 | Approximate placement of detections at the instructed patrol point for drones without live location data (D63) | P0 |
-| F-DRN-13 | Full analysis of 360° recordings after landing (Avata 360), with full-coverage zone checks (D65) | P1 |
-| F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rule (D62) | P0 |
-| F-DRN-15 | **Pilot web page**: next patrol instruction, Start scan and I'm elsewhere, on any phone, tablet or laptop; the operator can also press Start scan on the dashboard (D63) | P0 |
+| F-DRN-1 | Register drones with a capability profile (Section 8) | P0 · R1 |
+| F-DRN-2 | Ingest live video over RTMP/RTSP | P0 · R1 |
+| F-DRN-3 | Upload recorded video/images and flight logs for periodic analysis | P0 · R1 |
+| F-DRN-4 | Patrol planner: zone order, interval (e.g. every 3–5 min), altitude, camera angle, scan duration | P0 · R1 |
+| F-DRN-5 | Assisted mode: next-zone instructions and coverage tracking for the pilot | P0 · R1 |
+| F-DRN-6 | Android companion app using DJI Mobile SDK for Tier 3 drones (telemetry, video, waypoint patrols) | P2 (D64) · Phase 2 |
+| F-DRN-7 | Battery and flight-time planning per patrol | P1 · R4 |
+| F-DRN-8 | Drone speaker / spotlight control where hardware supports it | P2 · Phase 2 |
+| F-DRN-9 | Enterprise and dock integrations (e.g. DJI Cloud API / FlightHub, Skydio) | P2 · Phase 2 |
+| F-DRN-10 | Multiple drones on one site | P1 · R2 |
+| F-DRN-11 | **Live video through off-the-shelf relay apps** (screen broadcast or mirroring): field station accepts RTMP/RTSP/SRT and window capture, applies a crop mask per drone app, and keeps an approved relay-app list per site (D63) | P0 · R1 |
+| F-DRN-12 | Approximate placement of detections at the instructed patrol point for drones without live location data (D63) | P0 · R1 |
+| F-DRN-13 | Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only where visible and within the measured detection range (D65) | P1 · R4 |
+| F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rule (D62) | P0 · R1 |
+| F-DRN-15 | **Pilot web page**: next patrol instruction, Start scan and I'm elsewhere, on any phone, tablet or laptop; the operator can also press Start scan on the dashboard (D63) | P0 · R1 |
 
 ### 9.5 AI analysis (D7, D8)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-AI-1 | Live analysis of incoming video at a configurable frame rate | P0 |
-| F-AI-2 | Periodic analysis of uploaded clips and images, queued | P0 |
-| F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | P0 |
-| F-AI-4 | Detections A4, A5, A8 | P1 |
-| F-AI-5 | Detections A9, A10, A12 | P1 |
-| F-AI-6 | Project detections to map coordinates using telemetry and terrain | P0 (Tier 2+) |
-| F-AI-7 | Each observation stores class, confidence, location, timestamp, evidence frame and model version | P0 |
-| F-AI-8 | Run on a local field machine without internet (Section 10) | P0 |
-| F-AI-9 | Operators can mark detections as correct/incorrect to build an evaluation set | P1 |
+| F-AI-1 | Live analysis of incoming video at a configurable frame rate | P0 · R1 |
+| F-AI-2 | Periodic analysis of uploaded clips and images, queued | P0 · R1 |
+| F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | P0 · R1 |
+| F-AI-4 | Detections A4, A5, A8 | P1 · R4 |
+| F-AI-5 | Detections A9, A10, A12 | P1 · R4 |
+| F-AI-6 | Project detections to map coordinates using telemetry and terrain | P0 (Tier 2+) · R1 |
+| F-AI-7 | Each observation stores class, confidence, location, timestamp, evidence frame and model version | P0 · R1 |
+| F-AI-8 | Run on a local field machine without internet (Section 10) | P0 · R1 |
+| F-AI-9 | Operators can mark detections as correct/incorrect to build an evaluation set | P1 · R4 |
 
 ### 9.6 Alerts, incidents and escalation (D10)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-ALT-1 | Alert rules with thresholds per site (e.g. off-route distance, stationary minutes) | P0 |
-| F-ALT-2 | Each alert shows location, evidence clip or frame, confidence, related trek or group | P0 |
-| F-ALT-3 | Operator actions: dismiss (with reason), request closer drone inspection, escalate to incident | P0 |
-| F-ALT-4 | **No escalation to ground or rescue teams without an operator's confirmation** | P0 |
-| F-ALT-5 | Incident lifecycle: Open → Team notified → Team en route → On scene → Resolved / False alarm | P0 |
-| F-ALT-6 | Notify ground teams through: (a) a **radio script** shown to the operator (location, grid reference, landmark, what to look for); (b) **SMS/push**, sent when any signal exists and queued otherwise; (c) an **on-screen briefing** for a team stationed at the control point (D16) | P0 |
-| F-ALT-7 | Automatic re-inspection request: when an alert fires, the patrol planner puts that zone next | P1 |
-| F-ALT-8 | Alert de-duplication so the same person does not create repeated alerts | P0 |
+| F-ALT-1 | Alert rules with thresholds per site (e.g. off-route distance, stationary minutes) | P0 · R1 |
+| F-ALT-2 | Each alert shows location, evidence clip or frame, confidence, related trek or group | P0 · R1 |
+| F-ALT-3 | Operator actions: dismiss (with reason), request closer drone inspection, escalate to incident | P0 · R1 |
+| F-ALT-4 | **No escalation to ground or rescue teams without an operator's confirmation** | P0 · R1 |
+| F-ALT-5 | Incident lifecycle: Open → Team notified → Team en route → On scene → Resolved / False alarm | P0 · R1 |
+| F-ALT-6 | Notify ground teams through: (a) a **radio script** shown to the operator (location, grid reference, landmark, what to look for); (b) **SMS/push**, sent when any signal exists and queued otherwise; (c) an **on-screen briefing** for a team stationed at the control point (D16) | P0 · R1 |
+| F-ALT-7 | Automatic re-inspection request: when an alert fires, the patrol planner puts that zone next | P1 · R4 |
+| F-ALT-8 | Alert de-duplication so the same person does not create repeated alerts | P0 · R1 |
 
 ### 9.7 Edge-case behaviours (D28–D38)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-EDGE-1 | Supervisor override to check in more people than booked; extras tracked and flagged for billing reconciliation (D28) | P0 |
-| F-EDGE-2 | Guide can split a group in the Checkpoint App; sub-group linked to parent with its own expected position (D29) | P1 |
-| F-EDGE-3 | Allowed areas drawn on the map, each with a time limit; inside them no off-route alert, but a stationary alert after the limit (D30) | P0 |
-| F-EDGE-4 | Trek close is blocked while any trekker is unaccounted for or any incident is open (D31) | P0 |
-| F-EDGE-5 | Unacknowledged high-severity alerts: escalating sound, full-screen banner, then a page to a backup staff member's phone; staff only (D32) | P0 |
-| F-EDGE-6 | Required shift handover screen, acknowledged by the incoming operator (D33) | P0 |
-| F-EDGE-7 | Site-wide no-fly flag with reason; zones show "aerial unavailable" (D34) | P0 |
-| F-EDGE-8 | Trek start blocked if the field station clock is off by more than 60 s (D35) | P0 |
-| F-EDGE-9 | Count-mismatch warning when the drone sees fewer people than expected in a zone (D36) | P0 |
-| F-EDGE-10 | Backup for total field station failure: printable paper pack, read-only phone/tablet copy, spare station restore (D37) | P0 |
-| F-EDGE-11 | Provisional registration at check-in when the booking hasn't reached the field station, matched on sync (D38) | P0 |
+| F-EDGE-1 | Supervisor override to check in more people than booked; extras tracked and flagged for billing reconciliation (D28) | P0 · R1 |
+| F-EDGE-2 | Guide can split a group in the Checkpoint App; sub-group linked to parent with its own expected position (D29) | P1 · R2 |
+| F-EDGE-3 | Allowed areas drawn on the map, each with a time limit; inside them no off-route alert, but a stationary alert after the limit (D30) | P0 · R1 |
+| F-EDGE-4 | Trek close is blocked while any trekker is unaccounted for or any incident is open (D31) | P0 · R1 |
+| F-EDGE-5 | Unacknowledged high-severity alerts: escalating sound, full-screen banner, then a page to a backup staff member's phone; staff only (D32) | P0 · R1 |
+| F-EDGE-6 | Required shift handover screen, acknowledged by the incoming operator (D33) | P0 · R1 |
+| F-EDGE-7 | Site-wide no-fly flag with reason; zones show "aerial unavailable" (D34) | P0 · R1 |
+| F-EDGE-8 | Trek start blocked if the field station clock is off by more than 60 s (D35) | P0 · R1 |
+| F-EDGE-9 | Count-mismatch warning when the drone sees fewer people than expected in a zone (D36) | P0 · R1 |
+| F-EDGE-10 | Backup for total field station failure: printable paper pack, read-only phone/tablet copy, spare station restore (D37) | P0 · R1 |
+| F-EDGE-11 | Provisional registration at check-in when the booking hasn't reached the field station, matched on sync (D38) | P0 · R1 |
 
 ### 9.8 Shared trails, other people and companies (D40–D50)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-SITE-1 | Zones are drawn per site; routes list the zones they pass through, in order. Expected presence per zone sums every group of every route and company (D40) | P0 |
-| F-SITE-2 | Site setting: closed or open trail (D41) | P0 |
-| F-SITE-3 | Populated areas on the map; people inside are not counted and raise no off-route or stationary alerts (D42) | P0 |
-| F-SITE-4 | Staff (guide, porter, cook, handler) added to groups at check-in with role and wristband; counted, not billed (D43) | P0 |
-| F-SITE-5 | Wildlife alerts only for a fixed list of dangerous animals; other animals ignored (D44) | P1 |
-| F-SITE-6 | Per-company view: own bookings, groups, progress and incident notices only (D45) | P0 |
-| F-SITE-7 | Incident notice to the company after escalation, in its view and by webhook, without evidence (D46) | P0 |
-| F-SITE-8 | Routes with several entry and exit points and an optional turnaround point (D47) | P0 |
-| F-SITE-9 | On-site registration as a normal check-in flow; import adapters for permit portals per site (D48) | P0 (on-site), P1 (imports) |
-| F-SITE-10 | Billing payer for trekkers without a company set per site (D49) | P0 |
-| F-SITE-11 | Group codes (G-12) are generated by the system and unique per trek; a company's own label is kept only as a note | P0 |
-| F-SITE-12 | Site onboarding requires a valid drone permission (D50) | P0 |
+| F-SITE-1 | Zones are drawn per site; routes list the zones they pass through, in order. Expected presence per zone sums every group of every route and company (D40) | P0 · R1 |
+| F-SITE-2 | Site setting: closed or open trail (D41) | P0 · R2 |
+| F-SITE-3 | Populated areas on the map; people inside are not counted and raise no off-route or stationary alerts (D42) | P0 · R1 |
+| F-SITE-4 | Staff (guide, porter, cook, handler) added to groups at check-in with role and wristband; counted, not billed (D43) | P0 · R1 |
+| F-SITE-5 | Wildlife alerts only for a fixed list of dangerous animals; other animals ignored (D44) | P1 · R4 |
+| F-SITE-6 | Per-company view: own bookings, groups, progress and incident notices only (D45) | P0 · R2 |
+| F-SITE-7 | Incident notice to the company after escalation, in its view and by webhook, without evidence (D46) | P0 · R2 |
+| F-SITE-8 | Routes with several entry and exit points and an optional turnaround point (D47) | P0 · R1 |
+| F-SITE-9 | On-site registration as a normal check-in flow; import adapters for permit portals per site (D48) | P0 (on-site), P1 (imports) · R1 (on-site) · R4 (imports) |
+| F-SITE-10 | Billing payer for trekkers without a company set per site (D49) | P0 · R2 |
+| F-SITE-11 | Group codes (G-12) are generated by the system and unique per trek; a company's own label is kept only as a note | P0 · R1 |
+| F-SITE-12 | Site onboarding requires a valid drone permission (D50) | P0 · R1 |
 
 ### 9.9 Trek types, multi-day treks and turning back (D51–D56)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-MD-1 | Turn back action with reason, escort and exit; operator approval without escort (D51) | P0 |
-| F-MD-2 | Unwell or injured turn-backs raise an alert (D52) | P0 |
-| F-MD-3 | Multi-day itinerary of stages and camps, per group, shiftable for delays (D54) | P0 |
-| F-MD-4 | Camp roll calls on arrival and departure; missed roll call = overdue (D54) | P0 |
-| F-MD-5 | Camp kits running the field software, each covering assigned zones, with group handover (D55) | P0 |
-| F-MD-6 | LoRa data link and satellite status/SOS from camps (D56) | P1 |
-| F-MD-7 | Night: aerial checks marked unreliable after dark without a thermal camera | P0 |
+| F-MD-1 | Turn back action with reason, escort and exit; operator approval without escort (D51) | P0 · R1 |
+| F-MD-2 | Unwell or injured turn-backs raise an alert (D52) | P0 · R1 |
+| F-MD-3 | Multi-day itinerary of stages and camps, per group, shiftable for delays (D54) | P0 · R3 |
+| F-MD-4 | Camp roll calls on arrival and departure; missed roll call = overdue (D54) | P0 · R3 |
+| F-MD-5 | Camp kits running the field software, each covering assigned zones, with group handover (D55) | P0 · R3 |
+| F-MD-6 | LoRa data link and satellite status/SOS from camps (D56) | P1 · R3 |
+| F-MD-7 | Night: aerial checks marked unreliable after dark without a thermal camera | P0 · R1 |
 
 ### 9.10 Weather, power, rescue agencies and minors (D57–D60)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-OPS-1 | Weather limits (rain, wind, temperature) stored per drone; patrol blocked outside limits; cold shortens battery estimates (D57) | P0 |
-| F-OPS-2 | Live weather forecast when online, cached for offline use; pilot enters conditions when offline (D57) | P1 |
-| F-OPS-3 | Battery level of each control point and camp kit shown, with a low-battery warning; power setup decided per site (D58) | P0 |
-| F-OPS-4 | Outside agency contacts per site; after escalation, a handover summary and a record of who was told and when (D59) | P0 |
-| F-OPS-5 | Bookings say whether minors are present; partner confirms parental consent; shortest evidence retention for those groups (D60) | P0 |
+| F-OPS-1 | Weather limits (rain, wind, temperature) stored per drone; patrol blocked outside limits; cold shortens battery estimates (D57) | P0 · R1 |
+| F-OPS-2 | Live weather forecast when online, cached for offline use; pilot enters conditions when offline (D57) | P1 · R4 |
+| F-OPS-3 | Battery level of each control point and camp kit shown, with a low-battery warning; power setup decided per site (D58) | P0 · R1 |
+| F-OPS-4 | Outside agency contacts per site; after escalation, a handover summary and a record of who was told and when (D59) | P0 · R1 |
+| F-OPS-5 | Bookings say whether minors are present; partner confirms parental consent; shortest evidence retention for those groups (D60) | P0 · R1 |
 
 ### 9.11 Roles (D61)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-ROLE-1 | Roles and scopes as in architecture doc 11, enforced in the data layer | P0 |
-| F-ROLE-2 | Company guides can act only on their own company's groups | P0 |
-| F-ROLE-3 | Authority view: zone counts, escalated incidents, hazards, wildlife, restricted-area events, reports | P0 |
-| F-ROLE-4 | Step-up second-factor check for configuration, users, keys, retention and evidence exports; never for escalation or incident actions | P0 |
-| F-ROLE-5 | Guide PIN sessions on shared Checkpoint phones | P0 |
-| F-ROLE-6 | Evidence export: request, approval and execution by different roles, with chain of custody | P0 |
-| F-ROLE-7 | Break-glass access for support, time-limited and visible | P1 |
+| F-ROLE-1 | Roles and scopes as in architecture doc 11, enforced in the data layer | P0 · R1 |
+| F-ROLE-2 | Company guides can act only on their own company's groups | P0 · R2 |
+| F-ROLE-3 | Authority view: zone counts, escalated incidents, hazards, wildlife, restricted-area events, reports | P0 · R2 |
+| F-ROLE-4 | Step-up second-factor check for configuration, users, keys, retention and evidence exports; never for escalation or incident actions | P0 · R1 |
+| F-ROLE-5 | Guide PIN sessions on shared Checkpoint phones | P0 · R1 |
+| F-ROLE-6 | Evidence export: request, approval and execution by different roles, with chain of custody | P0 · R2 |
+| F-ROLE-7 | Break-glass access for support, time-limited and visible | P1 · R4 |
 
 ### 9.12 Command-centre dashboard (D2, D13)
 | ID | Requirement | Priority |
 |---|---|---|
-| F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |
-| F-UI-2 | **Map panel**: route, corridor, zones coloured by status, checkpoints, restricted areas, drones, detections, GPS points, alerts | P0 |
-| F-UI-3 | **Live video panel** with AI overlays (boxes, labels, confidence) | P0 |
-| F-UI-4 | **Zone status panel**: per zone, people seen, last confirmed time, status (Clear / Warning / No confirmation) | P0 |
-| F-UI-5 | **Trek and group panel**: expected vs actual, overdue, counts | P0 |
-| F-UI-6 | **Alerts and incidents panel** with the actions in 9.6 | P0 |
-| F-UI-7 | **Drone panel**: connection, battery, mode, current patrol | P0 |
-| F-UI-8 | Sync status indicator (online / offline / items waiting to sync) | P0 |
-| F-UI-9 | Daily and per-trek reports (export PDF/CSV) | P1 |
-| F-UI-10 | Works on a laptop in the control room; usable on a tablet in the field | P0 |
+| F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 · R1 |
+| F-UI-2 | **Map panel**: route, corridor, zones coloured by status, checkpoints, restricted areas, drones, detections, GPS points, alerts | P0 · R1 |
+| F-UI-3 | **Live video panel** with AI overlays (boxes, labels, confidence) | P0 · R1 |
+| F-UI-4 | **Zone status panel**: per zone, people seen, last confirmed time, status (Clear / Warning / No confirmation) | P0 · R1 |
+| F-UI-5 | **Trek and group panel**: expected vs actual, overdue, counts | P0 · R1 |
+| F-UI-6 | **Alerts and incidents panel** with the actions in 9.6 | P0 · R1 |
+| F-UI-7 | **Drone panel**: connection, battery, mode, current patrol | P0 · R1 |
+| F-UI-8 | Sync status indicator (online / offline / items waiting to sync) | P0 · R1 |
+| F-UI-9 | Daily and per-trek reports (export PDF/CSV) | P1 · R2 |
+| F-UI-10 | Works on a laptop in the control room; usable on a tablet in the field | P0 · R1 |
 
 ---
 
@@ -470,34 +471,65 @@ Requirements:
 
 ---
 
-## 13. Phasing and roadmap
+## 13. Roadmap (D66)
 
-Each phase is defined by the priorities in Section 9: **P0 = Phase 1a, P1 = Phase 1b, P2 = Phase 2.** The build order is in TRD §18.
+The product is delivered in releases, not all at once. Each release has an exit test that must pass before the next starts. Phase 1a (all P0 requirements) is delivered across R1–R3, and Phase 1b (P1) is R4.
 
-### Phase 1a — First pilot (all P0)
-- **Sites and maps:** multiple sites; site-level shared zones; routes with entry, exit and turnaround points; checkpoints, camps, restricted, allowed and populated areas; open/closed trails; offline maps; drone permission required to activate a site
-- **Bookings and identity:** booking API (no personal data, minors flag with consent), on-site and provisional registration, per-site billing payer, system-generated group codes, staff as group members, anonymous IDs, QR wristbands, wearables through a generic adapter, Tracker App
-- **On the trail:** check-in and check-out at any entry or exit, checkpoint scans, multi-day stages with camp roll calls, turn back with escort rule, group split, supervisor override
-- **Drones and AI:** video ingest (RTMP/RTSP/SRT including off-the-shelf relay apps, window capture, upload), pilot web page with Start scan, the two test drones (Potensic Atom 2, Tier 1; DJI Avata 360, Tier 2), approximate placement for drones without location data, assisted patrols, person detection and counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, weather limits per drone, night rule
-- **Alerts and incidents:** human-approved escalation, radio script, on-site briefing, SMS queue, outside-agency handover, attention paging, shift handover, no-fly flag, readiness check, trek-close rules, paper pack, read-only replica
-- **Control points:** base field station and camp kits, each owning its zones
-- **People and views:** all Phase 1a roles (architecture doc 11), company view and incident notices, authority view, guide PINs on shared phones, step-up checks
-- **Platform:** offline-first field station, sync to the India-region cloud, retention per customer, audit log, design system (`packages/ui`)
+```mermaid
+flowchart LR
+  R0["R0 Foundations<br/>+ device checks"] --> R1["R1 Day-trek pilot<br/>one site"]
+  R1 --> R2["R2 Several companies<br/>+ authorities"]
+  R2 --> R3["R3 Multi-day treks<br/>camps, camp kits"]
+  R3 --> R4["R4 Smarter detection<br/>+ integrations"]
+  R4 --> P2["Phase 2<br/>Scale"]
+```
 
-### Phase 1b — Deeper integration (P1)
-- Full 360° analysis of Avata 360 recordings (after TQ8)
-- A4 fall, A5 separation, A8 dangerous wildlife, A9 fire and smoke, A10 obstruction, A12 thermal night detection; thermal drones
-- LoRa and satellite links from camps; live weather forecast
-- Permit-portal imports, CSV fallback, NFC
-- Reports, multiple drones per site, automatic re-inspection, AI feedback labels
-- Authority approver role, break-glass in the UI
+### R0 — Foundations and device checks (no trekkers involved)
+- **Device checks V1–V7** on the Potensic Atom 2 and DJI Avata 360: live paths, approved relay apps, `.SRT` accuracy, `.OSV` conversion, detection range, weather limits.
+- **Collect and label footage** from both drones; benchmark 2–3 permissively licensed detection models and pick one (D39).
+- Repository, CI, the **full data model** (everything to D66), roles and login core, field station install.
+- The design system (`packages/ui`) is already built.
+- **Exit test:** both drones stream into the field station, the AI counts people in the test footage to the agreed accuracy, and the data model passes review.
+
+### R1 — Day-trek pilot (one site, one trekking company, day treks, closed trail)
+- **Site:** map with site-level zones, routes with entry/exit/turnaround points, checkpoints, restricted, allowed and populated areas; offline maps; drone permission check.
+- **People:** bookings through the API, on-site and provisional registration, minors flag; check-in with staff; QR wristbands; leader GPS (Tracker App); wearables through the generic adapter once a device is chosen (O2); checkpoint scans; **turn back** with escort; check-out at exits.
+- **Drones and AI:** DJI Fly RTMP and approved relay apps, pilot web page with Start scan, approximate placement, Avata 360 `.SRT` uploads (single-lens mode), person counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, pilot-entered weather limits, night rule.
+- **Safety workflow:** alerts, human escalation, radio script, on-site briefing, SMS queue, outside-agency handover, attention paging, shift handover, no-fly flag, readiness check, trek-close rules, paper pack, read-only replica.
+- **Roles:** our team only (platform admin, site lead, operator, pilot, guide, compliance, support). The trekking company gets **status updates and a daily report**, not yet a live view.
+- **Platform:** offline field station, cloud with booking API, sync and backups.
+- **Exit test:** a full season of day-trek batches with the success measures in Section 15 met, and no trekker ever "unknown" without the dashboard showing it.
+
+### R2 — Several companies and site authorities
+- Company manager, viewer and guide roles; **live company view** and incident notices.
+- Authority view and the evidence-export workflow.
+- Open-trail mode for busy trails; billing per site policy; reports; group split from the app; several drones per site.
+- **Exit test:** two companies share a trek without seeing each other's data; the forest department uses its view.
+
+### R3 — Multi-day treks
+- Stages and camps, camp roll calls, stage shifts for weather holds, evacuated outcome.
+- **Camp kits** owning their zones, hand-over between camps, camp status at the base.
+- LoRa data links and satellite messengers from camps.
+- **Exit test:** a 3–5 day trek runs end to end with camp kits offline and merges cleanly at the base.
+
+### R4 — Smarter detection and integrations (Phase 1b)
+- Fall, group-separation (visual), dangerous-wildlife, fire/smoke and obstruction detection; thermal drone support.
+- 360° analysis of Avata 360 recordings as extra coverage near the drone (after TQ8).
+- Live weather forecast; permit-portal imports, CSV and NFC; AI feedback labels; automatic re-inspection; authority approver; break-glass in the UI.
 
 ### Phase 2 — Scale
-- Cross-site central monitoring; analytics across seasons
-- Responder app for ground teams and outside agencies; live map in the authority view; company self-service API keys
-- DJI Mobile SDK app (Tier 3) and autonomous waypoint missions (D64)
-- Enterprise and dock integrations; scheduled autonomous patrols; BVLOS workflows
-- Booking-platform connectors
+- Cross-site central monitoring and seasonal analytics.
+- Responder app; live map in the authority view; company self-service API keys.
+- DJI Mobile SDK app and autonomous waypoint missions (D64); docks and BVLOS; booking-platform connectors.
+
+### Requirements by release
+| Release | Requirements |
+|---|---|
+| R1 | F-MAP-1, F-MAP-2, F-MAP-3, F-MAP-4, F-MAP-5, F-MAP-8, F-REG-1, F-REG-2, F-REG-5, F-REG-6, F-REG-7, F-TRK-1, F-TRK-2, F-TRK-3, F-TRK-4, F-TRK-5, F-TRK-6, F-DRN-1, F-DRN-2, F-DRN-3, F-DRN-4, F-DRN-5, F-DRN-11, F-DRN-12, F-DRN-14, F-DRN-15, F-AI-1, F-AI-2, F-AI-3, F-AI-6, F-AI-7, F-AI-8, F-ALT-1, F-ALT-2, F-ALT-3, F-ALT-4, F-ALT-5, F-ALT-6, F-ALT-8, F-EDGE-1, F-EDGE-3, F-EDGE-4, F-EDGE-5, F-EDGE-6, F-EDGE-7, F-EDGE-8, F-EDGE-9, F-EDGE-10, F-EDGE-11, F-SITE-1, F-SITE-3, F-SITE-4, F-SITE-8, F-SITE-11, F-SITE-12, F-MD-1, F-MD-2, F-MD-7, F-OPS-1, F-OPS-3, F-OPS-4, F-OPS-5, F-ROLE-1, F-ROLE-4, F-ROLE-5, F-UI-1, F-UI-2, F-UI-3, F-UI-4, F-UI-5, F-UI-6, F-UI-7, F-UI-8, F-UI-10, F-SITE-9 (on-site) |
+| R2 | F-DRN-10, F-EDGE-2, F-SITE-2, F-SITE-6, F-SITE-7, F-SITE-10, F-ROLE-2, F-ROLE-3, F-ROLE-6, F-UI-9 |
+| R3 | F-MD-3, F-MD-4, F-MD-5, F-MD-6 |
+| R4 | F-MAP-6, F-MAP-7, F-REG-3, F-DRN-7, F-DRN-13, F-AI-4, F-AI-5, F-AI-9, F-ALT-7, F-SITE-5, F-OPS-2, F-ROLE-7, F-SITE-9 (imports) |
+| Phase 2 | F-REG-4, F-DRN-6, F-DRN-8, F-DRN-9 |
 
 ---
 
@@ -544,7 +576,7 @@ This is a recommendation for how to split the work so Claude (Claude Code) can b
 | Live relay (1a) | Off-the-shelf relay apps (screen broadcast or mirroring + OBS); no custom app | Live video from any drone app (D63). DJI Mobile SDK app moves to Phase 2 (D64). |
 | Packaging | Docker Compose for the field station | One-command install on a laptop |
 
-**Build order:** see TRD §18. It starts with the data model (all decisions to D61), then maps, bookings and check-in, rules from GPS and scans, video and AI, alerts and incidents, roles and views, multi-day and camp kits, and sync.
+**Build order:** see TRD §18, grouped by release (Section 13).
 
 Each step should come with automated tests and sample data (a sample route, a sample registration CSV and short sample drone clips) so progress can be checked without flying.
 

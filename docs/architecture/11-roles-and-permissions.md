@@ -131,8 +131,8 @@ Decision: PRD D61. Requirements: TRD §10.8 (T-ROLE-*). This replaces the Phase 
 
 | Phase | Roles available |
 |---|---|
-| **1a (first pilot)** | Platform admin, site lead, operator, pilot, guide (ours), company guide, company manager, company viewer, authority viewer, compliance officer, support engineer, finance; trekker sessions; all machine identities |
-| **1b** | Authority approver; break-glass self-service in the UI (before that, break-glass is granted by the platform admin directly) |
+| **1a** | **R1:** platform admin, site lead, operator, pilot, guide (ours), compliance officer, support engineer; trekker sessions; machine identities. **R2:** company manager, company viewer, company guide, authority viewer, finance. |
+| **1b (R4)** | Authority approver; break-glass self-service in the UI (before that, break-glass is granted by the platform admin directly) |
 | **2** | Ground team / responder app with a login (assigned incidents only); live map in the authority view; company self-service API key rotation; custom roles |
 
 ---
