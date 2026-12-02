@@ -71,7 +71,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Consequences:** New drones are added as profiles, not code.
 
 ### ADR-011 — ONNX Runtime with a model registry and licence gate
-- **Status:** Pending O4 (model choice), O3 (hardware)
+- **Status:** Accepted for licence (D39: permissive only); model choice by benchmark; hardware pending O3
 - **Decision:** All models are ONNX files behind the `Detector` interface, distributed signed through the registry, and activated only between treks. Release builds are blocked until an approved licence list exists.
 - **Consequences:** Model choice can be made late without changing code.
 
@@ -98,7 +98,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 | O1 pilot trail | Site configuration + offline pack | Sample route in `data/samples` |
 | O2 wearable | `DeviceAdapter` | `tracker-app` + `generic-json` adapters |
 | O3 field hardware | ONNX Runtime execution providers; benchmark command | Run on whatever is available; CPU fallback |
-| O4 model licence | `Detector` + registry + licence gate | Dev builds only; release blocked |
+| ~~O4~~ model licence | **Decided (D39):** permissive only; licence gate allows Apache-2.0, MIT, BSD | — |
 | O5 price / retention defaults | `site.retention_policy`; billing counts | Wizard requires explicit values |
 | O6 booking partners | Booking API + sandbox | Partner-agnostic API |
 | TQ1 SMS provider | `NotificationProvider` | Fake provider; SMS stays queued |

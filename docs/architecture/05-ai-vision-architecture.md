@@ -65,7 +65,7 @@ flowchart LR
 |---|---|
 | Activation only between treks | A model never changes during a running trek. The trek records the model versions it used. |
 | Rollback | The previous version stays on disk. One action reverts. |
-| Licence gate | Release builds fail unless every active model's licence is on the approved list. The list is **empty until O4 is decided** (TRD T-AI-2). |
+| Licence gate | Release builds fail unless every active model's licence is on the approved list: Apache-2.0, MIT, BSD (D39, TRD T-AI-2). Training data licences are checked too. |
 | Per-hardware results | Eval reports include fps and latency for each hardware profile (input to O3) |
 
 ---

@@ -241,7 +241,7 @@ class Detector(Protocol):
 | ID | Requirement | Priority |
 |---|---|---|
 | T-AI-1 | Models are loaded from a **model registry** manifest (id, version, ONNX file, input size, classes, licence, sha256). The field station runs whatever the manifest points to, on whichever execution provider the hardware has. | P0 |
-| T-AI-2 | The release build fails if any loaded model's `licence` is not on an approved list. **The approved list stays empty until O4 is decided.** Development builds can use any model. | P0 |
+| T-AI-2 | The release build fails if any loaded model's `licence` is not on an approved list. **Approved list (D39): Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause.** Training datasets carry their own licence field and must allow commercial use. Development builds can use any model. | P0 |
 | T-AI-3 | **Model families** (one or more implementations of each): `person` (RGB, A1), `person-thermal` (A12), `posture` (lying vs upright on a person crop, A4), `wildlife` (A8), `fire-smoke` (A9), `obstruction` (A10). | P0: person. P1: the rest |
 | T-AI-4 | **Tracking:** a multi-object tracker (IoU/motion-based, e.g. ByteTrack-style) gives each detection a `track_id` within a video source, so counts aren't inflated (A1). Track ids are never linked across sources or to identities. | P0 |
 | T-AI-5 | Every observation records `model_id`, `model_version` and confidence (F-AI-7). | P0 |
@@ -566,7 +566,7 @@ Items carried over from the PRD stay open. The others are new technical question
 | O1 | Pilot trail. Needed for real evaluation footage, DEM and tile extent, and site radio procedures | PRD | Step 6 field checks, T-AI-7 data |
 | O2 | Wearable device. Determines the vendor adapter and transport (BLE / cellular / LoRa) | PRD | Vendor adapter only (generic adapter ships in Step 3) |
 | O3 | Field station hardware. Decide from T-OPS-3 benchmark results | PRD | Pilot hardware purchase |
-| O4 | Detection model and its licence. Approved-licence list for T-AI-2 | PRD | Release build |
+| ~~O4~~ | **Decided (D39):** permissive licences only. Which model: benchmark 2–3 candidates in build step 5 | PRD | — |
 | O5 | Default retention values for new customers (each customer can still change them) | PRD | Site go-live wizard defaults |
 | O6 | First booking partners | PRD | Partner onboarding (API ships regardless) |
 | TQ1 | **SMS/push provider** for India (DLT-registered sender for SMS) | TRD | Sending SMS in production (queue works without it) |

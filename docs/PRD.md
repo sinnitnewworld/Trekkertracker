@@ -6,7 +6,7 @@
 | **Document** | Product Requirements Document (PRD), v0.3 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D38 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D39 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -108,6 +108,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D35 | Field station clock wrong | **Block trek start** if the clock is off by more than 60 seconds |
 | D36 | Drone sees fewer people than expected | **Count-mismatch warning** (not "clear", not a full alert); planner suggests a re-check |
 | D37 | Field station fails completely | **All three backups**: printed paper pack, read-only copy on a staff phone/tablet, and a spare field station |
+| D39 | AI detection model licence | **Permissive-licence models only** (e.g. Apache-2.0, MIT, BSD), fine-tuned on aerial footage. No AGPL or paid-licence models. Training data must also allow commercial use. |
 | D38 | Booking not yet on an offline field station | **Provisional registration** (head count only), matched to the cloud booking on next sync |
 
 ---
@@ -423,7 +424,7 @@ The 14 earlier open questions were answered on 2 Dec 2026 and are now decisions 
 | O1 | Exact Karnataka trail for the pilot, and the authority to approach | Before pilot planning |
 | O2 | Wearable device to buy for the pilot (BLE tag, GPS tracker, LoRa tracker…) | Before pilot hardware order |
 | O3 | Field station hardware (after benchmarking GPU laptop vs edge box vs CPU) | Before pilot |
-| O4 | AI detection model and its licence (permissive model vs commercial YOLO licence) | Before launch |
+| ~~O4~~ | **Decided (D39):** permissive-licence models; the specific model is chosen by benchmark in build step 5 | — |
 | O5 | Per-trekker price, and default retention period for new customers | Before first contract |
 | O6 | First booking platforms to onboard to the booking API | Before pilot |
 

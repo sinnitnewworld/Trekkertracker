@@ -31,7 +31,7 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | **Models** | POST | `/models` | Register a model manifest + upload (signed; licence recorded) |
 | | GET | `/models` | Registry, eval reports |
 | | PUT | `/sites/{id}/models` | Assign versions to a site; activates between treks |
-| | GET | `/licence-allowlist` | Approved licences (empty until O4) |
+| | GET | `/licence-allowlist` | Approved licences (Apache-2.0, MIT, BSD; D39) |
 | **Releases** | POST | `/releases` | Signed field bundle |
 | | PUT | `/sites/{id}/release` | Target release for a site (applied only when no trek is active) |
 | **Billing** | GET | `/billing?operator_account_id=&from=&to=` | Billing counts, including override extras and unmatched provisional registrations |
