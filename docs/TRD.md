@@ -305,7 +305,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 ### 9.1 Alert lifecycle
 | ID | Requirement | Priority |
 |---|---|---|
-| T-ALT-1 | Rules emit *candidates*. A candidate with the same `dedup_key` (rule + subject, or rule + 30 m grid cell + zone) inside a window (default 15 min) updates `last_seen`, evidence and confidence on the existing alert instead of creating a new one (F-ALT-8). | P0 |
+| T-ALT-1 | Rules emit *candidates*. A candidate whose `dedup_key` (rule + subject, or rule + 30 m grid cell + zone) matches an alert that is still open, acknowledged or escalated updates that alert (`last_seen`, evidence, confidence; severity only rises), however long since it was last seen. A dismissed alert's condition is raised again only after 15 min (default), so a single bad reading doesn't immediately re-alert (F-ALT-8). | P0 |
 | T-ALT-2 | Detection-to-alert latency ≤ 5 s at the 95th percentile on the field station (PRD §11). | P0 |
 | T-ALT-3 | An alert carries its location, the zone, the related trek or group where known, confidence and at least one evidence frame or clip (F-ALT-2). | P0 |
 | T-ALT-4 | Operator actions are `ack`, `dismiss` (reason required), `reinspect` and `escalate`. Each is recorded in `alert_action` and the audit log. | P0 |

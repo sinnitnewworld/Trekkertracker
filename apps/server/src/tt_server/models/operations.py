@@ -180,6 +180,7 @@ class Alert(Base):
     site_id: Mapped[uuid.UUID] = fk("platform.site.id")
     rule: Mapped[str] = mapped_column(String(32))
     severity: Mapped[str] = mapped_column(String(8))  # critical | warning | info
+    title: Mapped[str] = mapped_column(String(200), default="")
     status: Mapped[str] = mapped_column(String(12), default="open")  # open|acknowledged|dismissed|escalated
     geom = mapped_column(Geometry("POINT", srid=4326), nullable=True)
     zone_id: Mapped[uuid.UUID | None] = fk("site_config.zone.id", nullable=True)
