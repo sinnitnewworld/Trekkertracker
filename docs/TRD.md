@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.5 draft |
+| **Document** | Technical Requirements Document (TRD), v0.6 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.6](PRD.md) (decisions D1–D60, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.7](PRD.md) (decisions D1–D61, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -458,6 +458,23 @@ Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 | T-MIN-1 | Booking schema gains `minors_present: boolean` (required) and `guardian_consent_confirmed: boolean` (required true when minors are present, else `422 consent_required`). On-site registrations ask the same two questions. No documents or names stored. | P0 |
 | T-MIN-2 | Evidence linked (by zone and time) to a group with minors uses `routine_evidence_days` set to the site's minimum (the shortest allowed by its policy), unless an incident holds it. | P0 |
 
+### 10.8 Roles and permissions (D61, PRD §9.12)
+
+Design: [architecture doc 11](architecture/11-roles-and-permissions.md).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-ROLE-1 | `role_assignment(user_id, role, scope_type, scope_id, operator_account_id?, valid_from, valid_until, granted_by)`. Roles map to permission sets in code (doc 11 §11.6). Permissions add up across a user's assignments. | P0 |
+| T-ROLE-2 | Every query is filtered by the caller's scopes in the data access layer: site (ADR-014), control point, and operator account for company roles (ADR-018). Tests check that each role can't read outside its scope. | P0 |
+| T-ROLE-3 | `alert.escalate` and `incident.manage` exist only in the operator and site lead roles. The architecture test for T-ALT-5 also checks this mapping. | P0 |
+| T-ROLE-4 | Step-up: actions marked ⚠️ in doc 11 require a TOTP code verified within the last 10 minutes. Escalation, alert and incident actions never do. | P0 |
+| T-ROLE-5 | Shared Checkpoint devices: device token plus a personal 6-digit guide PIN (Argon2id hash, verified offline), 10-minute idle lock, 5 wrong PINs lock that guide on that device until a site lead unlocks. | P0 |
+| T-ROLE-6 | Company guide sessions see and act on registrations of their own operator account only; other wristbands are rejected with "Not your group". | P0 |
+| T-ROLE-7 | Authority view endpoints return zone counts, incidents after escalation, hazard/wildlife/restricted events and reports only. | P0 |
+| T-ROLE-8 | Evidence export workflow: `export_request` (requested_by, scope, reason) → approval (site lead or authority approver) → execution (compliance officer) → package with sha256 manifest; every step audited. | P0 |
+| T-ROLE-9 | Offline: field stations and camp kits cache verifiers and role assignments for their site; changes apply on sync; `user.lock_local` takes effect at once and syncs up. | P0 |
+| T-ROLE-10 | Break-glass: `break_glass_grant` (max 4 h), approved by site lead or platform admin, shown on the site dashboard while active, fully audited. | P1 |
+
 ## 11. Dashboard (C3) — D13, F-UI-*
 
 | ID | Requirement | Priority |
@@ -492,7 +509,7 @@ Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 | ID | Requirement | Priority |
 |---|---|---|
 | T-SEC-1 | Staff log in with a password and TOTP. Field station sessions work offline using locally cached, hashed credentials synced from the cloud. | P0 |
-| T-SEC-2 | Phase 1 has one role (`operator`, D2), but every endpoint already passes through a permission check so roles can be added in Phase 2 without touching endpoints. | P0 |
+| T-SEC-2 | Every endpoint passes through a permission check against the caller's role assignments and scopes (D61, §10.8). | P0 |
 | T-SEC-3 | **Node enrolment:** each field station, Checkpoint App and Tracker App session is enrolled with a one-time code and receives a revocable token. The field station also receives a client certificate for sync. | P0 |
 | T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled devices). RTMP on the LAN is protected by per-stream keys. | P0 |
 | T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | P0 |
@@ -612,6 +629,7 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 | F-SITE-1–12, D40–D50 | §10.5 (T-SITE-1–12) |
 | F-MD-1–7, D51–D56 | §10.6 (T-TB-1–5, T-MD-1–10) |
 | F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
+| F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
 
 ---
 

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.6 draft |
+| **Document** | Product Requirements Document (PRD), v0.7 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D60 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D61 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -74,7 +74,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | # | Topic | Decision |
 |---|---|---|
 | D1 | What the product is | **Integrated trekking intelligence platform**: registration, GPS, drones, AI, ground teams, emergency response and analytics in one system |
-| D2 | Who uses it | **One shared dashboard in Phase 1** (no per-role dashboards yet) |
+| D2 | Who uses it | **One shared dashboard in Phase 1** (no per-role dashboards yet). *Amended by D45 and D61: one operator dashboard, plus company and authority views, with scoped roles.* |
 | D3 | How trekkers are tracked | **GPS plus drone visual detection**; not every trekker has to install an app |
 | D4 | Drone role | **All operating models**: manual periodic patrols, scheduled autonomous waypoint patrols, and continuous surveillance, depending on the drone and budget. *Updated by D24: continuous surveillance means docked drones only; long-endurance aircraft are out of scope.* |
 | D5 | Drone compatibility | **Tiered**: basic video compatibility for many drones, deeper SDK integration where available, full autonomy for enterprise drones |
@@ -132,23 +132,24 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D58 | Power at control points and camps | **Decided per site.** The system shows battery levels and warns before they run out. |
 | D59 | Outside rescue agencies | **Agency contacts per site** (forest staff, police, disaster response forces, army/ITBP, helicopter operators). After escalating, the operator can bring in an agency using a **ready-made handover summary**; the system records who was told and when. Always a human decision. |
 | D60 | Groups with minors | Bookings carry a **minors present (yes/no)** flag; the partner **confirms parental consent** was collected (no documents stored with us); evidence that may show those groups uses the **shortest retention** unless an incident needs it. |
+| D61 | User roles | **Scoped, least-privilege roles** (full design: [architecture doc 11](architecture/11-roles-and-permissions.md)). Our team: platform admin, site lead, operator, pilot, guide, compliance officer, support engineer, finance. Trekking companies: company manager, company viewer, company guide (own groups only). Site authority: authority viewer (and approver in 1b). Only operators and site leads can escalate. Evidence is seen only by people who act on it. *Amends D2: one operator dashboard, but several roles and views.* |
 | D38 | Booking not yet on an offline field station | **Provisional registration** (head count only), matched to the cloud booking on next sync |
 
 ---
 
-## 5. Users (Phase 1)
+## 5. Users and roles (D61)
 
-All of these people use the **same dashboard** in Phase 1 (D2). Because we run operations ourselves (D15), the control-room operator and drone pilot are **our service team**. The trekking company, the authority and the rescue team are customers and partners who look at the same screen. They are listed so the design serves each of their tasks, and so roles can be split out later.
+Full role design, permission matrix and rules: [architecture doc 11](architecture/11-roles-and-permissions.md).
 
-| User | What they need from the system |
-|---|---|
-| **Control-room operator** (primary, our staff) | One screen showing the route, the drones, the trekkers and the alerts; review evidence and decide what to do |
-| **Drone pilot** (our staff) | Which zone to patrol next, at what altitude and camera angle; live feedback on what the AI sees |
-| **Trekking operator / company** | Its **own view** (D45): status of its own groups, progress, overdue groups, incident notices after escalation, end-of-day report. Never other companies' groups. |
-| **Forest department / authority** | Restricted-zone breaches, wildlife and hazard sightings, incident logs |
-| **Rescue / ground team** | Exact location, evidence and status of an incident they have been asked to respond to |
+| Group | Roles | What they get |
+|---|---|---|
+| **Our service team** (D15) | Platform admin · Site lead · Operator · Pilot · Guide · Compliance officer · Support engineer · Finance | The operator dashboard and Checkpoint App, each limited to what the role needs. Only operators and site leads escalate. |
+| **Trekking companies** | Company manager · Company viewer · Company guide | Their **own view** (D45): own groups, progress, overdue, incident notices after escalation, reports, billing. Company guides use the Checkpoint App for their own groups only. |
+| **Site authority** (forest department, temple board, village council) | Authority viewer · Authority approver (1b) | Read-only site view: zone counts, escalated incidents, hazards, wildlife, restricted-area events, reports. Evidence only through a formal export. |
+| **Ground team / outside agencies** | No login in Phase 1 | Radio script, on-site briefing, SMS, agency handover summary (D59). A responder app is Phase 2. |
+| **Trekkers** | No login | Tracker App session from the group QR, wristbands, wearables. |
 
-Trekkers themselves are **not** dashboard users in Phase 1. They take part through the optional GPS app or web page, QR/NFC wristbands, wearables, or their group leader.
+Trekkers are **not** dashboard usersTrekkers themselves are **not** dashboard users in Phase 1. They take part through the optional GPS app or web page, QR/NFC wristbands, wearables, or their group leader.
 
 ---
 
@@ -365,7 +366,18 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-OPS-4 | Outside agency contacts per site; after escalation, a handover summary and a record of who was told and when (D59) | P0 |
 | F-OPS-5 | Bookings say whether minors are present; partner confirms parental consent; shortest evidence retention for those groups (D60) | P0 |
 
-### 9.12 Command-centre dashboard (D2, D13)
+### 9.12 Roles (D61)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-ROLE-1 | Roles and scopes as in architecture doc 11, enforced in the data layer | P0 |
+| F-ROLE-2 | Company guides can act only on their own company's groups | P0 |
+| F-ROLE-3 | Authority view: zone counts, escalated incidents, hazards, wildlife, restricted-area events, reports | P0 |
+| F-ROLE-4 | Step-up second-factor check for configuration, users, keys, retention and evidence exports; never for escalation or incident actions | P0 |
+| F-ROLE-5 | Guide PIN sessions on shared Checkpoint phones | P0 |
+| F-ROLE-6 | Evidence export: request, approval and execution by different roles, with chain of custody | P0 |
+| F-ROLE-7 | Break-glass access for support, time-limited and visible | P1 |
+
+### 9.13 Command-centre dashboard (D2, D13)
 | ID | Requirement | Priority |
 |---|---|---|
 | F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |

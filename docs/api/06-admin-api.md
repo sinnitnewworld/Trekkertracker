@@ -16,7 +16,11 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | | POST | `/field-stations/{id}/revoke` | Revoke node certificate |
 | **Devices** | POST | `/sites/{id}/device-enrolment-codes` | Codes for Checkpoint / replica / pilot devices |
 | | POST | `/devices/{id}/revoke` | Lost device (E-ID-5) |
-| **Staff** | GET/POST | `/users` | Staff users, `site_ids[]`, permissions (`ops`, `ops.supervisor`, `pilot`, `admin`) |
+| **Users and roles** | GET/POST | `/users` | Staff, company and authority users (`kind`) |
+| | GET/POST/DELETE | `/users/{id}/roles` | Role assignments with scope and validity (D61, doc 11). Step-up required. |
+| | GET/POST | `/authority-accounts` | Site authorities (forest division, temple board) |
+| | POST | `/break-glass` · `/break-glass/{id}/approve` | Time-limited support access (T-ROLE-10) |
+| | GET/POST | `/export-requests` · `/export-requests/{id}/approve` · `/execute` | Evidence export workflow (T-ROLE-8) |
 | | PATCH | `/users/{id}` | Update, disable |
 | | POST | `/users/{id}/reset-totp` | |
 | | PUT | `/users/{id}/supervisor-pin` | Set PIN for check-in override (D28) |

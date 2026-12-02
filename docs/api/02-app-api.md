@@ -214,7 +214,17 @@ Permission `company`, scoped to the caller's operator account. Served by the clo
 | GET | `/company/incidents` | `company` | Incident notices for own groups after escalation: booking ref, group code, zone, status, opened at. No evidence. |
 | GET | `/company/reports/trek/{trek_id}` | `company` | End-of-day report for own bookings |
 
-## 2.18 Health and sync status
+## 2.18 Authority view (D61) — permission `authority`
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/authority/overview?date=` | `authority` | People on the trail by zone (counts only), treks running, no-fly status |
+| GET | `/authority/incidents` | `authority` | Escalated incidents and status (no evidence) |
+| GET | `/authority/events` | `authority` | Hazard, wildlife and restricted-area events |
+| GET | `/authority/reports?from=&to=` | `authority` | Daily and seasonal reports |
+| POST | `/authority/export-requests` | `authority` | Request an evidence export for an incident or time range (approved and executed per doc 11) |
+
+## 2.19 Health and sync status
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|

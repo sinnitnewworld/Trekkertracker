@@ -51,7 +51,7 @@ flowchart TB
 
 | Actor | Credential | Issued by | Revocation |
 |---|---|---|---|
-| Staff user (operator, pilot, admin) | Password (Argon2id) + TOTP | Cloud admin | Disable user. Field station gets the update on next sync, or immediately via a local admin. |
+| Staff user (any of our roles, doc 11) | Password (Argon2id) + TOTP | Cloud admin | Disable user. Field station gets the update on next sync, or immediately via a local admin. |
 | Staff on field station while offline | Cached credential verifier synced from cloud (no plaintext) | Sync | Next sync; local admin can lock |
 | Field station node | Client certificate (mTLS) + node id | Enrolment with a one-time code | Certificate revocation list in cloud |
 | Checkpoint App device | Device token bound to site + device id | Field station enrolment (QR on dashboard) | Revoke in dashboard; lost-device flow (E-ID-5) |
@@ -59,6 +59,8 @@ flowchart TB
 | Wearable gateway | MQTT credentials per gateway | Field station | Rotate in dashboard |
 | Booking partner | API key (hashed at rest, shown once) | Cloud admin | Revoke key |
 | Company user (D45) | Password + TOTP, `company` role scoped to one operator account | Cloud admin | Disable user. Access checked in the data layer: only that account's registrations, groups and incident notices. |
+| Authority user (D61) | Password + TOTP, `authority_viewer` / `authority_approver` scoped to one site | Platform admin | Disable user |
+| Guide on a shared Checkpoint phone | Device token + personal 6-digit PIN | Platform admin / site lead | Disable user; 5 wrong PINs lock the guide on that device |
 | Pilot stream | Per-stream RTMP key | Patrol start | Expires at patrol end |
 
 **Authorisation:** Phase 1 has one role (`operator`, D2). Every endpoint still passes through a `require(permission)` check backed by a permission table, so Phase 2 roles (pilot, forest dept, rescue, trekking company) only need data changes, not code changes (TRD T-SEC-2). Site scoping is enforced in the data access layer: a query without `site_id` in scope fails.

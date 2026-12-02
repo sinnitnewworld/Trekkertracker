@@ -106,21 +106,19 @@ Cursor-based: `?limit=…&cursor=…`. The response has `{ "items": [...], "next
 | Sync API | Concurrency 2 per node |
 
 ### 2.9 Permissions
-Phase 1 has one staff role (`operator`, D2) plus a `supervisor` permission (D28) and an `admin` permission (cloud). Every endpoint lists the permission it needs, so later roles are data changes only (TRD T-SEC-2).
+Roles, scopes and the full permission list are in [architecture doc 11](../architecture/11-roles-and-permissions.md) (D61). The endpoint tables use short permission labels; they map to role permissions like this:
 
-| Permission | Who has it (Phase 1) |
-|---|---|
-| `ops` | All operator staff (dashboard actions) |
-| `ops.supervisor` | Supervisors (check-in override, force actions where allowed) |
-| `checkin` | Enrolled Checkpoint App devices |
-| `tracker` | Tracker App sessions |
-| `pilot` | Pilot users / Pilot Companion |
-| `replica` | Enrolled replica devices (read-only) |
-| `admin` | Our admins (cloud) |
-| `partner` | Booking partner API keys |
-| `company` | A trekking company's users: read-only, scoped to their own operator account (D45) |
-| `device_gateway` | Wearable gateways |
-| `node` | Field station nodes (sync) |
+| Label in endpoint tables | Permission(s) | Roles that have it |
+|---|---|---|
+| `ops` | `dashboard.view`, `alert.handle`, `alert.escalate`, `incident.manage`, `stage.shift`, `shift.take`, `turnback.approve` (depending on the endpoint) | Operator, site lead |
+| `ops.supervisor` | `checkin.override.approve`, `trekker.resolve`, `config.publish`, `site.settings`, `user.lock_local` | Site lead |
+| `pilot` | `patrol.fly`, `noflight.set`, `video.view` (own patrol) | Pilot, site lead |
+| `checkin` | `checkin.all` or `checkin.own_company` | Guide (all groups), company guide (own groups), operator, site lead |
+| `company` | `company.view`, `company.users` | Company manager, company viewer |
+| `authority` | `authority.view`, `evidence.export.request` (`evidence.export.approve` for approvers) | Authority viewer, authority approver |
+| `admin` | `platform.admin`, `model.publish`, `release.deploy`, `fleet.view`, `billing.manage`, `audit.view`, `erasure.execute` (depending on the endpoint) | Platform admin, support engineer, finance, compliance officer |
+| `replica` | Device scope, read-only snapshot | Enrolled replica devices with a staff login |
+| `tracker` · `partner` · `device_gateway` · `node` | Machine scopes | Tracker App sessions, booking partners, wearable gateways, field stations and camp kits |
 
 ### 2.10 Observability headers
 Each request may send `X-Request-Id`. Every response returns `X-Request-Id` and `trace_id` (in problem bodies), so a partner's or device's request can be found in our logs.
