@@ -8,7 +8,7 @@ This is a safety system. Its worst failure isn't a crash. It's **showing "all cl
 
 | # | Rule | Example |
 |---|---|---|
-| R1 | **Unknown is never shown as safe.** Status values are `clear` / `warning` / `alert` / **`unknown`**, and `unknown` always looks different from `clear`. | A zone not checked within its interval turns red ("no visual confirmation"), not green. |
+| R1 | **Unknown is never shown as safe.** Status values are `clear` / `warning` / `alert` / **`unknown`**, and `unknown` always looks different from `clear`. | A zone not checked within its interval turns amber ("Check overdue"), never green. |
 | R2 | **Losing an input lowers confidence instead of hiding the data.** | Telemetry drops: detections still count but aren't placed on the map, and `geo_quality = none` is shown. |
 | R3 | **Failures are visible.** Every component failure shows on the dashboard health strip within 10 s. | "Vision: stream 2 stalled 40 s". |
 | R4 | **No silent drops of durable data.** Durable writes either succeed or are retried. Lossy paths (overlay) are labelled lossy. | |
@@ -184,7 +184,7 @@ Each entry gives the scenario, how it is detected, what the system does, and how
 |---|---|---|
 | E-REG-1 | Authority asks for footage | Export of evidence with chain of custody (sha256, audit trail). Raw video only if still within its retention period. |
 | E-REG-2 | Person asks to have imagery of them deleted | Evidence isn't searchable by person. Our team locates it by time and place, and deletes or redacts it with an audit entry. If an incident hold applies, the hold is explained. |
-| E-REG-3 | Drone ops temporarily prohibited (weather, VIP movement, NOTAM) | Operator sets a site-wide "no flying" flag. All zones show "aerial unavailable" (L3), not stale-red, so the reason is clear. |
+| E-REG-3 | Drone ops temporarily prohibited (weather, VIP movement, NOTAM) | Operator sets a site-wide "no flying" flag. All zones show "aerial unavailable" (L3), not amber "Check overdue", so the reason is clear. |
 
 ---
 

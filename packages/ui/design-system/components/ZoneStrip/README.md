@@ -1,14 +1,12 @@
-The route as a row of zones from start to finish. Each cell shows its status pattern, its label and people seen against people expected. It is the fastest way to see where attention is needed.
+Every zone of the route in order, with its status and how many people were seen against how many are expected. The quickest way to see where to look. Wraps onto more rows on small screens.
 
 ## Props
 - `zones`: `{ id, label, status, seen?, expected? }[]` in route order
-- `selectedId`: the zone shown in detail
-- `onSelect(id)`: called when a cell is clicked
+- `selectedId`, `onSelect(id)`
 
 ## Do
-- Show every zone, including ones with nobody expected (`0/0`).
-- Keep labels short (`Z4`, `CP2`).
-- Link selection to the map and the zone's checks.
+- Show every zone, including zones where nobody is expected.
+- Link the selected zone to the map.
 
 ## Don't
-- Don't hide stale or unknown zones to save space. The strip scrolls sideways instead.
+- Don't hide zones that are Not checked or Check overdue.

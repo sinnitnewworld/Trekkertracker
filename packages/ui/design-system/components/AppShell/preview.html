@@ -1,0 +1,12 @@
+<!-- @dsCard group="Layout" height=360 width=960 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{height:340}},h(T.AppShell,{site:'Route A · 14 Dec 2026',activeId:'overview',
+  nav:[{id:'overview',label:'Overview',icon:'dashboard'},{id:'map',label:'Map',icon:'map'},{id:'alerts',label:'Alerts',icon:'bell',count:2},{id:'treks',label:'Treks',icon:'users'},{id:'drones',label:'Drones',icon:'drone'},{id:'reports',label:'Reports',icon:'report'}],
+  actions:h(T.Button,{variant:'ghost',iconOnly:true,icon:'settings'},'Settings'),
+  banner:h(T.SystemBanner,{level:'L0',sync:{online:true,queued:0}})},
+  h('h1',{className:'text-display',style:{margin:0}},'Overview')))
+);
+</script>

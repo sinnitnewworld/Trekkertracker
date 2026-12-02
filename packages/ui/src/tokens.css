@@ -1,110 +1,104 @@
 /* Trekker Tracker — generated from tokens.json */
 :root, [data-theme="light"] {
-  --surface: #f4f6f2;
+  --surface: #f4f5f7;
   --surface-raised: #ffffff;
-  --surface-sunken: #e8ece6;
-  --border: #c9d0c8;
-  --border-strong: #6f7a73;
-  --ink: #141b17;
-  --ink-muted: #4d5751;
-  --brand: #1f4d3d;
-  --brand-hover: #163a2e;
+  --surface-sunken: #eceef1;
+  --border: #d9dde3;
+  --border-strong: #6b7380;
+  --ink: #15181c;
+  --ink-muted: #545c67;
+  --brand: #1d5aa6;
+  --brand-hover: #174a8a;
   --on-brand: #ffffff;
-  --focus: #0b5cad;
-  --status-clear: #0b6b85;
-  --on-status-clear: #ffffff;
-  --status-clear-tint: #ddeff4;
-  --status-warning: #8f5300;
+  --brand-tint: #e6eef8;
+  --focus: #1d5aa6;
+  --status-ok: #177334;
+  --on-status-ok: #ffffff;
+  --status-ok-tint: #e5f3e9;
+  --status-warning: #8a5300;
   --on-status-warning: #ffffff;
-  --status-warning-tint: #f7ead6;
-  --status-alert: #b3330f;
+  --status-warning-tint: #fbefd5;
+  --status-alert: #c4321f;
   --on-status-alert: #ffffff;
-  --status-alert-tint: #f9e2da;
-  --status-stale: #9b1f5a;
-  --on-status-stale: #ffffff;
-  --status-stale-tint: #f6e0ea;
-  --status-unknown: #5f6762;
-  --status-unknown-tint: #eceee9;
-  --status-aerial: #44527a;
-  --status-aerial-tint: #e3e7f1;
-  --map-trail: #8a4b14;
-  --map-corridor: rgba(138, 75, 20, 0.14);
-  --map-restricted: rgba(179, 51, 15, 0.22);
-  --map-allowed: rgba(11, 107, 133, 0.18);
-  --map-drone: #3d3fa8;
-  --shadow-overlay: 0 8px 24px rgba(10, 20, 15, 0.18);
+  --status-alert-tint: #fce8e5;
+  --status-neutral: #545c67;
+  --status-neutral-tint: #eceef1;
+  --map-trail: #9a4f0e;
+  --map-corridor: rgba(154, 79, 14, 0.12);
+  --map-restricted: rgba(196, 50, 31, 0.18);
+  --map-allowed: rgba(26, 127, 55, 0.14);
+  --map-drone: #6a3fb0;
+  --map-ground: #eef1ea;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-overlay: 0 8px 24px rgba(16, 24, 40, 0.16);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --surface: #0e1311;
-  --surface-raised: #161d1a;
-  --surface-sunken: #0a0e0c;
-  --border: #2c3732;
-  --border-strong: #7a8780;
-  --ink: #e6ece7;
-  --ink-muted: #a0aaa4;
-  --brand: #7cc3a4;
-  --brand-hover: #9bd4bb;
-  --on-brand: #0b1a14;
-  --focus: #8cc2ff;
-  --status-clear: #56c2db;
-  --on-status-clear: #04161b;
-  --status-clear-tint: #0f2b33;
-  --status-warning: #f2a93b;
-  --on-status-warning: #1c1000;
-  --status-warning-tint: #33240b;
-  --status-alert: #ff7f5c;
-  --on-status-alert: #1d0700;
-  --status-alert-tint: #3a160c;
-  --status-stale: #f283b3;
-  --on-status-stale: #22040f;
-  --status-stale-tint: #371222;
-  --status-unknown: #959f99;
-  --status-unknown-tint: #1b2320;
-  --status-aerial: #a3b2dc;
-  --status-aerial-tint: #1b2236;
-  --map-trail: #e39b57;
-  --map-corridor: rgba(227, 155, 87, 0.16);
-  --map-restricted: rgba(255, 127, 92, 0.24);
-  --map-allowed: rgba(86, 194, 219, 0.2);
-  --map-drone: #b3b4ff;
+  --surface: #0f1115;
+  --surface-raised: #181b21;
+  --surface-sunken: #0b0d10;
+  --border: #2b3038;
+  --border-strong: #7f8794;
+  --ink: #e8eaed;
+  --ink-muted: #a4abb5;
+  --brand: #7db0f0;
+  --brand-hover: #a2c7f6;
+  --on-brand: #0a1626;
+  --brand-tint: #15253a;
+  --focus: #8fc0ff;
+  --status-ok: #4ac26b;
+  --on-status-ok: #04150a;
+  --status-ok-tint: #11261a;
+  --status-warning: #e5b04a;
+  --on-status-warning: #1d1300;
+  --status-warning-tint: #2f2410;
+  --status-alert: #ff7b6b;
+  --on-status-alert: #250604;
+  --status-alert-tint: #3a1612;
+  --status-neutral: #a4abb5;
+  --status-neutral-tint: #1e222a;
+  --map-trail: #e8a160;
+  --map-corridor: rgba(232, 161, 96, 0.14);
+  --map-restricted: rgba(255, 123, 107, 0.2);
+  --map-allowed: rgba(74, 194, 107, 0.16);
+  --map-drone: #c3a6f7;
+  --map-ground: #151a17;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface: #0e1311;
-    --surface-raised: #161d1a;
-    --surface-sunken: #0a0e0c;
-    --border: #2c3732;
-    --border-strong: #7a8780;
-    --ink: #e6ece7;
-    --ink-muted: #a0aaa4;
-    --brand: #7cc3a4;
-    --brand-hover: #9bd4bb;
-    --on-brand: #0b1a14;
-    --focus: #8cc2ff;
-    --status-clear: #56c2db;
-    --on-status-clear: #04161b;
-    --status-clear-tint: #0f2b33;
-    --status-warning: #f2a93b;
-    --on-status-warning: #1c1000;
-    --status-warning-tint: #33240b;
-    --status-alert: #ff7f5c;
-    --on-status-alert: #1d0700;
-    --status-alert-tint: #3a160c;
-    --status-stale: #f283b3;
-    --on-status-stale: #22040f;
-    --status-stale-tint: #371222;
-    --status-unknown: #959f99;
-    --status-unknown-tint: #1b2320;
-    --status-aerial: #a3b2dc;
-    --status-aerial-tint: #1b2236;
-    --map-trail: #e39b57;
-    --map-corridor: rgba(227, 155, 87, 0.16);
-    --map-restricted: rgba(255, 127, 92, 0.24);
-    --map-allowed: rgba(86, 194, 219, 0.2);
-    --map-drone: #b3b4ff;
+    --surface: #0f1115;
+    --surface-raised: #181b21;
+    --surface-sunken: #0b0d10;
+    --border: #2b3038;
+    --border-strong: #7f8794;
+    --ink: #e8eaed;
+    --ink-muted: #a4abb5;
+    --brand: #7db0f0;
+    --brand-hover: #a2c7f6;
+    --on-brand: #0a1626;
+    --brand-tint: #15253a;
+    --focus: #8fc0ff;
+    --status-ok: #4ac26b;
+    --on-status-ok: #04150a;
+    --status-ok-tint: #11261a;
+    --status-warning: #e5b04a;
+    --on-status-warning: #1d1300;
+    --status-warning-tint: #2f2410;
+    --status-alert: #ff7b6b;
+    --on-status-alert: #250604;
+    --status-alert-tint: #3a1612;
+    --status-neutral: #a4abb5;
+    --status-neutral-tint: #1e222a;
+    --map-trail: #e8a160;
+    --map-corridor: rgba(232, 161, 96, 0.14);
+    --map-restricted: rgba(255, 123, 107, 0.2);
+    --map-allowed: rgba(74, 194, 107, 0.16);
+    --map-drone: #c3a6f7;
+    --map-ground: #151a17;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
   }
@@ -116,32 +110,30 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --space-7: 48px;
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-pill: 999px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
   --control-sm: 32px;
   --control-md: 40px;
-  --control-lg: 48px;
-  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --control-touch: 44px;
+  --topbar: 56px;
+  --sidebar: 232px;
+  --font-sans: "Noto Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Noto Sans Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
-.text-display { font-family: var(--font-display); font-size: 32px; line-height: 36px; font-weight: 600; }
-.text-title { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; }
-.text-heading { font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 600; }
-.text-label { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; }
-.text-script { font-family: var(--font-body); font-size: 20px; line-height: 30px; font-weight: 400; }
-.text-body { font-family: var(--font-body); font-size: 15px; line-height: 22px; font-weight: 400; }
-.text-body-strong { font-family: var(--font-body); font-size: 15px; line-height: 22px; font-weight: 700; }
-.text-small { font-family: var(--font-body); font-size: 13px; line-height: 18px; font-weight: 400; }
-.text-data { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 400; }
-.text-data-lg { font-family: var(--font-mono); font-size: 24px; line-height: 28px; font-weight: 600; }
-@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible"; src: url("../fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible"; src: url("../fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+.text-display { font-family: var(--font-sans); font-size: 28px; line-height: 36px; font-weight: 600; }
+.text-title { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 600; }
+.text-heading { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; }
+.text-script { font-family: var(--font-sans); font-size: 20px; line-height: 30px; font-weight: 400; }
+.text-body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.text-body-strong { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.text-small { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+.text-number { font-family: var(--font-sans); font-size: 28px; line-height: 36px; font-weight: 600; }
+.text-data { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 400; }
+@font-face { font-family: "Noto Sans"; src: url("../fonts/noto-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("../fonts/noto-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("../fonts/noto-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans"; src: url("../fonts/noto-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Mono"; src: url("../fonts/noto-sans-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Mono"; src: url("../fonts/noto-sans-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }

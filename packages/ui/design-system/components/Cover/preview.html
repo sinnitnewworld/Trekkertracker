@@ -1,49 +1,43 @@
 <!-- @dsCard height=288 -->
 <div class="cv">
   <!--
-    blocks: brand 256×264 slab (space-7 multiples), status-clear 184×120, map-trail 120×104, status-warning 48×48, ink 456×24 strip; corners radius-md
-    arrangement: one tall pine slab bleeding off the top with satellites to its right and an ink strip bleeding off the bottom, like map sheets laid on a table
-    pattern: topographic contour rings (a literal motif: the route is a trail through hills), four rings clipped to the slab and two to the trail block, because the whole product sits on a terrain map
-    steps and radii: space-4 16px gaps, space-7 48px text inset, contour pitch space-6 32px, radius-md 6px on every block
+    blocks: brand top bar 472×48, ink side menu 72×240, status-ok / status-warning / status-alert summary cards 112×72; corners radius-md
+    arrangement: a miniature of the real Overview screen (top bar, side menu, three summary cards), bleeding off the top, right and bottom edges
+    pattern: the zone row, eight 40×40 tiles in status colours, because a row of zones is the product's signature view
+    steps and radii: space-4 16px gaps, space-2 8px between zone tiles, radius-md on cards, radius-sm on zone tiles
   -->
   <svg class="art" viewBox="480 0 480 288" width="480" height="288" aria-hidden="true">
-    <defs>
-      <clipPath id="cv-slab"><rect x="504" y="-6" width="256" height="262" rx="6"></rect></clipPath>
-      <clipPath id="cv-trail"><rect x="776" y="144" width="120" height="104" rx="6"></rect></clipPath>
-    </defs>
-    <rect class="brand blk" x="504" y="-6" width="256" height="262"></rect>
-    <rect class="clear blk" x="776" y="-6" width="190" height="134"></rect>
-    <rect class="trail blk" x="776" y="144" width="120" height="104"></rect>
-    <rect class="warn blk" x="912" y="144" width="54" height="48"></rect>
-    <rect class="ink blk" x="504" y="272" width="462" height="24"></rect>
-    <g clip-path="url(#cv-slab)" class="contour-on-brand">
-      <circle cx="624" cy="112" r="32"></circle>
-      <circle cx="624" cy="112" r="64"></circle>
-      <circle cx="624" cy="112" r="96"></circle>
-      <circle cx="624" cy="112" r="128"></circle>
-    </g>
-    <g clip-path="url(#cv-trail)" class="contour-on-trail">
-      <circle cx="896" cy="248" r="48"></circle>
-      <circle cx="896" cy="248" r="80"></circle>
-    </g>
+    <rect class="brand md" x="496" y="-8" width="480" height="48"></rect>
+    <rect class="ink md" x="496" y="56" width="72" height="240"></rect>
+    <rect class="ok md" x="584" y="56" width="112" height="72"></rect>
+    <rect class="warn md" x="712" y="56" width="112" height="72"></rect>
+    <rect class="alert md" x="840" y="56" width="128" height="72"></rect>
+    <rect class="ok sm" x="584" y="144" width="40" height="40"></rect>
+    <rect class="ok sm" x="632" y="144" width="40" height="40"></rect>
+    <rect class="alert sm" x="680" y="144" width="40" height="40"></rect>
+    <rect class="warn sm" x="728" y="144" width="40" height="40"></rect>
+    <rect class="warn sm" x="776" y="144" width="40" height="40"></rect>
+    <rect class="ok sm" x="824" y="144" width="40" height="40"></rect>
+    <rect class="ok sm" x="872" y="144" width="40" height="40"></rect>
+    <rect class="ok sm" x="920" y="144" width="48" height="40"></rect>
+    <rect class="brand md" x="584" y="200" width="384" height="96"></rect>
   </svg>
   <div class="name">
     <div class="title">Trekker<br>Tracker</div>
-    <div class="tag">Safety monitoring for trekking routes, built to work offline.</div>
+    <div class="tag">Trek safety monitoring. Works offline, on any device.</div>
   </div>
 </div>
 <style>
   .cv { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--surface); }
   .art { position: absolute; left: 480px; top: 0; }
-  .blk { rx: var(--radius-md); }
+  .md { rx: var(--radius-md); }
+  .sm { rx: var(--radius-sm); }
   .brand { fill: var(--brand); }
-  .clear { fill: var(--status-clear); }
-  .trail { fill: var(--map-trail); }
-  .warn { fill: var(--status-warning); }
   .ink { fill: var(--ink); }
-  .contour-on-brand circle { fill: none; stroke: var(--on-brand); stroke-width: 1.5; }
-  .contour-on-trail circle { fill: none; stroke: var(--surface-raised); stroke-width: 1.5; }
-  .name { position: absolute; left: 48px; bottom: 40px; max-width: 420px; }
-  .title { font-family: var(--font-display); font-weight: 700; font-size: 96px; line-height: 0.95; color: var(--ink); letter-spacing: -0.01em; }
-  .tag { margin-top: 16px; font-family: var(--font-body); font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+  .ok { fill: var(--status-ok); }
+  .warn { fill: var(--status-warning); }
+  .alert { fill: var(--status-alert); }
+  .name { position: absolute; left: 48px; bottom: 40px; max-width: 400px; }
+  .title { font-family: var(--font-sans); font-weight: 700; font-size: 88px; line-height: 0.95; color: var(--ink); letter-spacing: -0.02em; }
+  .tag { margin-top: 16px; font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 </style>

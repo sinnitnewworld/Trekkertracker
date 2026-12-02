@@ -1,16 +1,15 @@
-One alert with its evidence and the four operator actions: Acknowledge, Dismiss, Re-inspect and Escalate. Escalate is the only way an incident is created.
+One alert with its drone photo and the four things an operator can do: Acknowledge, Look again (send the drone back), Dismiss, and Escalate. Escalate is the only way to call the ground team. On phones the buttons stack and Escalate sits apart at the bottom.
 
 ## Props
 - `alert`: `{ id, title, rule, zone, severity, confidence, ageMin, coords?, context?, status }`
-- `evidence`: the evidence frame or clip element (placeholder if omitted)
-- `threshold`: site alert threshold for the confidence meter
-- `onAcknowledge`, `onDismiss`, `onReinspect`, `onEscalate`
+- `evidence`: the drone photo or clip
+- `threshold`: the site's alert threshold
+- `onAcknowledge`, `onReinspect`, `onDismiss`, `onEscalate`
 
 ## Do
 - Title the alert with what was seen: "Possible lost or injured trekker".
-- Give context from expected presence: "Group G-12 expected nearby."
-- Ask for a reason when Dismiss is pressed (false positive, legitimate, duplicate, other).
+- Add context from what was expected: "Group G-12 is expected nearby."
+- Ask for a reason when someone dismisses an alert.
 
 ## Don't
-- Don't auto-dismiss alerts or hide them after a time.
-- Don't move Escalate next to Dismiss.
+- Don't close alerts automatically.

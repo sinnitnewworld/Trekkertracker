@@ -1,8 +1,8 @@
-<!-- @dsCard group="Status" height=110 -->
+<!-- @dsCard group="Status" height=200 -->
 <div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
 <script>
 const h = React.createElement, T = window.TT;
 ReactDOM.createRoot(document.getElementById('root')).render(
-h(T.ZoneStrip,{selectedId:'z3',zones:[['z1','Z1','clear',6,6],['z2','Z2','clear',4,4],['z3','Z3','alert',14,13],['z4','Z4','warning',3,6],['z5','Z5','stale',null,5],['z6','Z6','unknown'],['z7','Z7','aerial_unavailable'],['z8','Z8','clear',0,0]].map(([id,label,status,seen,expected])=>({id,label,status,seen,expected}))})
+h(T.ZoneStrip,{selectedId:'z3',zones:[['z1','Zone 1','clear',6,6],['z2','Zone 2','clear',4,4],['z3','Zone 3','alert',14,13],['z4','Zone 4','warning',3,6],['z5','Zone 5','stale'],['z6','Zone 6','unknown'],['z7','Zone 7','aerial_unavailable'],['z8','Zone 8','clear',0,0]].map(([id,label,status,seen,expected])=>({id,label,status,seen,expected}))})
 );
 </script>

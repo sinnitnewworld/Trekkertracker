@@ -1,30 +1,28 @@
 import React from 'react';
 import { icons, type IconName } from './icons';
 
-/* ------------------------------------------------------------------ */
-/* Shared types (mirror the domain in docs/TRD.md and docs/api)        */
-/* ------------------------------------------------------------------ */
-
-/** Zone status values from TRD §7.3 and architecture doc 3 §3.4.1. */
+/* Domain types (see docs/TRD.md §7.3 and docs/architecture/03-edge-case-architecture.md §3.4.1) */
 export type ZoneStatus = 'clear' | 'warning' | 'alert' | 'stale' | 'unknown' | 'aerial_unavailable';
+export type Tone = 'ok' | 'warning' | 'alert' | 'neutral' | 'brand';
 export type Severity = 'critical' | 'warning' | 'info';
 export type DegradationLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
 
-/* ------------------------------------------------------------------ */
-/* Icon                                                                */
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
+/* Foundations                                                        */
+/* ================================================================== */
 
 export interface IconProps {
   name: IconName;
   /** Pixel size. Default 16. */
   size?: number;
-  /** Accessible name. Omit when the icon sits next to visible text. */
+  /** Accessible name. Only when the icon is shown without text. */
   label?: string;
   className?: string;
 }
 
+/** A Lucide icon in the current text colour. */
 export function Icon({ name, size = 16, label, className }: IconProps) {
   return (
     <svg
@@ -45,102 +43,144 @@ export function Icon({ name, size = 16, label, className }: IconProps) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Button                                                              */
-/* ------------------------------------------------------------------ */
-
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary = pine fill; secondary = outlined; danger = escalate only; ghost = quiet table actions. */
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
-  /** sm 32px (dense tables), md 40px (default), lg 48px (tablets, gloves, escalate). */
-  size?: 'sm' | 'md' | 'lg';
-  icon?: IconName;
-  /** Renders a square icon-only button; children become its accessible label. */
-  iconOnly?: boolean;
+export interface SkeletonProps {
+  /** Number of text lines. Default 3. Ignored when height is set. */
+  lines?: number;
+  /** A single block of this height (e.g. for a chart, map or image). */
+  height?: number | string;
+  className?: string;
 }
 
-export function Button({ variant = 'secondary', size = 'md', icon, iconOnly, children, className, type = 'button', ...rest }: ButtonProps) {
+/** Grey placeholder shapes shown while content loads. */
+export function Skeleton({ lines = 3, height, className }: SkeletonProps) {
+  if (height != null) return <div className={cx('tt-skel', 'tt-skel--block', className)} style={{ height }} aria-hidden="true" />;
+  return (
+    <div className={cx('tt-skel-lines', className)} aria-hidden="true">
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className="tt-skel" style={{ width: i === lines - 1 && lines > 1 ? '60%' : '100%' }} />
+      ))}
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Actions and inputs                                                 */
+/* ================================================================== */
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** primary: the main action. secondary: everything else. ghost: quiet actions in lists. danger: Escalate only. */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** sm is for dense desktop tables only. On touch screens every button is at least 44px. */
+  size?: 'sm' | 'md';
+  icon?: IconName;
+  /** Square button with only an icon; children (a string) becomes its accessible name. */
+  iconOnly?: boolean;
+  /** Shows a spinner and blocks repeat presses while an action is running. */
+  loading?: boolean;
+  /** Stretches to the full width of its container (phones, dialogs). */
+  block?: boolean;
+}
+
+export function Button({ variant = 'secondary', size = 'md', icon, iconOnly, loading, block, children, className, type = 'button', disabled, ...rest }: ButtonProps) {
   return (
     <button
       type={type}
-      className={cx('tt-btn', `tt-btn--${variant}`, `tt-btn--${size}`, iconOnly && 'tt-btn--icon', 'text-body-strong', className)}
+      className={cx('tt-btn', `tt-btn--${variant}`, size === 'sm' && 'tt-btn--sm', iconOnly && 'tt-btn--icon', block && 'tt-btn--block', 'text-body-strong', className)}
       aria-label={iconOnly && typeof children === 'string' ? children : undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
       {...rest}
     >
-      {icon && <Icon name={icon} size={size === 'lg' ? 20 : 16} />}
+      {loading ? <span className="tt-spinner" aria-hidden="true" /> : icon && <Icon name={icon} size={16} />}
       {!iconOnly && children}
     </button>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* StatusPill                                                          */
-/* ------------------------------------------------------------------ */
+export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  id: string;
+  label: string;
+  hint?: string;
+  /** What went wrong and how to fix it. */
+  error?: string;
+  /** Monospace for codes, IDs and coordinates. */
+  mono?: boolean;
+}
 
-const STATUS_META: Record<ZoneStatus, { label: string; icon: IconName }> = {
-  clear: { label: 'Clear', icon: 'check' },
-  warning: { label: 'Warning', icon: 'warning' },
-  alert: { label: 'Alert', icon: 'alert' },
-  stale: { label: 'No confirmation', icon: 'stale' },
-  unknown: { label: 'Unknown', icon: 'unknown' },
-  aerial_unavailable: { label: 'No-fly', icon: 'noFly' },
+export function TextField({ id, label, hint, error, mono, className, ...rest }: TextFieldProps) {
+  const describedBy = [hint && !error && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className={cx('tt-field', error && 'has-error', className)}>
+      <label htmlFor={id} className="text-body-strong">{label}</label>
+      <input id={id} className={cx('tt-input', mono ? 'text-data' : 'text-body')} aria-invalid={!!error} aria-describedby={describedBy} {...rest} />
+      {hint && !error && <span id={`${id}-hint`} className="text-small tt-muted">{hint}</span>}
+      {error && (
+        <span id={`${id}-error`} className="text-small tt-field__error">
+          <Icon name="alert" size={14} /> {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Status                                                             */
+/* ================================================================== */
+
+export interface BadgeProps {
+  tone: Tone;
+  icon?: IconName;
+  /** Solid fill. Use only for the most important badge on a card (e.g. an open alert). */
+  solid?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}
+
+/** A small label with a colour, an icon and a word. */
+export function Badge({ tone, icon, solid, children, className }: BadgeProps) {
+  return (
+    <span className={cx('tt-badge', `tt-badge--${tone}`, solid && 'is-solid', 'text-small', className)}>
+      {icon && <Icon name={icon} size={14} />}
+      {children}
+    </span>
+  );
+}
+
+const STATUS: Record<ZoneStatus, { tone: Tone; icon: IconName; label: string; solid?: boolean }> = {
+  clear: { tone: 'ok', icon: 'check', label: 'All clear' },
+  warning: { tone: 'warning', icon: 'warning', label: 'Needs attention' },
+  stale: { tone: 'warning', icon: 'stale', label: 'Check overdue' },
+  alert: { tone: 'alert', icon: 'alert', label: 'Alert', solid: true },
+  unknown: { tone: 'neutral', icon: 'unknown', label: 'Not checked' },
+  aerial_unavailable: { tone: 'neutral', icon: 'noFly', label: 'No-fly' },
 };
 
-export interface StatusPillProps {
+/** Plain-language label for a zone status. */
+export const statusLabel = (s: ZoneStatus) => STATUS[s].label;
+
+export interface StatusBadgeProps {
   status: ZoneStatus;
-  /** Overrides the default word. Keep it short: "Count mismatch", "Overdue 18 min". */
+  /** A more specific word, e.g. "Count mismatch" or "Late 18 min". */
   label?: string;
   className?: string;
 }
 
-/** Status is always icon + word + colour, never colour alone. */
-export function StatusPill({ status, label, className }: StatusPillProps) {
-  const m = STATUS_META[status];
+/** The status of a zone, group or item: green all clear, amber needs attention, red alert, grey no information. */
+export function StatusBadge({ status, label, className }: StatusBadgeProps) {
+  const m = STATUS[status];
   return (
-    <span className={cx('tt-pill', `tt-pill--${status}`, 'text-label', className)}>
-      <Icon name={m.icon} size={14} />
+    <Badge tone={m.tone} icon={m.icon} solid={m.solid} className={className}>
       {label ?? m.label}
-    </span>
+    </Badge>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* SeverityTag                                                         */
-/* ------------------------------------------------------------------ */
-
-export interface SeverityTagProps {
-  severity: Severity;
-  className?: string;
-}
-
-const SEVERITY_META: Record<Severity, { label: string; icon: IconName }> = {
-  critical: { label: 'Critical', icon: 'siren' },
-  warning: { label: 'Warning', icon: 'warning' },
-  info: { label: 'Info', icon: 'info' },
-};
-
-export function SeverityTag({ severity, className }: SeverityTagProps) {
-  const m = SEVERITY_META[severity];
-  return (
-    <span className={cx('tt-sev', `tt-sev--${severity}`, 'text-label', className)}>
-      <Icon name={m.icon} size={14} />
-      {m.label}
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* ZoneStrip                                                           */
-/* ------------------------------------------------------------------ */
 
 export interface ZoneCell {
   id: string;
-  /** Short label shown in the cell, e.g. "Z4". */
+  /** e.g. "Zone 4" */
   label: string;
   status: ZoneStatus;
-  /** People seen at the last check. */
   seen?: number;
-  /** People expected now (expected-presence engine). */
   expected?: number;
 }
 
@@ -151,180 +191,289 @@ export interface ZoneStripProps {
   className?: string;
 }
 
-/** The route as a strip of zones, start to finish. Each cell shows its status pattern, label and seen/expected. */
+/** Every zone of the route in order, with its status and people seen against people expected. Wraps on small screens. */
 export function ZoneStrip({ zones, selectedId, onSelect, className }: ZoneStripProps) {
   return (
     <ol className={cx('tt-zones', className)} aria-label="Zones along the route">
-      {zones.map((z) => (
-        <li key={z.id}>
-          <button
-            type="button"
-            className={cx('tt-zone', `tt-zone--${z.status}`, z.id === selectedId && 'is-selected')}
-            aria-pressed={z.id === selectedId}
-            aria-label={`${z.label}: ${STATUS_META[z.status].label}${z.seen != null ? `, ${z.seen} seen` : ''}${z.expected != null ? ` of ${z.expected} expected` : ''}`}
-            onClick={() => onSelect?.(z.id)}
-          >
-            <span className="tt-zone__bar" />
-            <span className="tt-zone__label text-label">{z.label}</span>
-            <span className="tt-zone__count text-data">
-              {z.seen ?? '–'}
-              {z.expected != null && <span className="tt-muted">/{z.expected}</span>}
-            </span>
-          </button>
-        </li>
-      ))}
+      {zones.map((z) => {
+        const m = STATUS[z.status];
+        return (
+          <li key={z.id}>
+            <button
+              type="button"
+              className={cx('tt-zone', `tt-zone--${m.tone}`, z.id === selectedId && 'is-selected')}
+              aria-pressed={z.id === selectedId}
+              onClick={() => onSelect?.(z.id)}
+            >
+              <span className="tt-zone__top">
+                <span className="text-body-strong">{z.label}</span>
+                <Icon name={m.icon} size={16} label={m.label} />
+              </span>
+              <span className="text-small tt-muted">
+                {z.seen != null ? `${z.seen}${z.expected != null ? ` of ${z.expected}` : ''} seen` : m.label}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* ConfidenceMeter                                                     */
-/* ------------------------------------------------------------------ */
-
 export interface ConfidenceMeterProps {
   /** 0–1 */
   value: number;
-  /** Site alert threshold, drawn as a tick. */
+  /** The site's alert threshold, 0–1. */
   threshold?: number;
   label?: string;
   className?: string;
 }
 
-export function ConfidenceMeter({ value, threshold, label = 'Confidence', className }: ConfidenceMeterProps) {
+/** How sure the AI is, as a bar and a percentage. */
+export function ConfidenceMeter({ value, threshold, label = 'AI confidence', className }: ConfidenceMeterProps) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div className={cx('tt-conf', className)}>
-      <span className="text-small tt-muted">{label}</span>
+      <div className="tt-conf__row">
+        <span className="text-small tt-muted">{label}</span>
+        <span className="text-body-strong tt-num">{pct}%</span>
+      </div>
       <span className="tt-conf__track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label}>
         <span className="tt-conf__fill" style={{ width: `${pct}%` }} />
-        {threshold != null && <span className="tt-conf__tick" style={{ left: `${Math.round(threshold * 100)}%` }} />}
+        {threshold != null && <span className="tt-conf__tick" style={{ left: `${Math.round(threshold * 100)}%` }} title={`Alert threshold ${Math.round(threshold * 100)}%`} />}
       </span>
-      <span className="text-data">{pct}%</span>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Panel                                                               */
-/* ------------------------------------------------------------------ */
-
-export interface PanelProps {
-  title: string;
-  /** Right side of the title bar: a count, a StatusPill or ghost Buttons. */
-  actions?: React.ReactNode;
-  children?: React.ReactNode;
-  /** Removes body padding, for tables and lists that run edge to edge. */
-  flush?: boolean;
-  className?: string;
-}
-
-/** A dashboard panel. Command-centre panels are resizable in the app; this is the frame. */
-export function Panel({ title, actions, children, flush, className }: PanelProps) {
-  return (
-    <section className={cx('tt-panel', className)} aria-label={title}>
-      <header className="tt-panel__bar">
-        <h2 className="text-label">{title}</h2>
-        {actions && <div className="tt-panel__actions">{actions}</div>}
-      </header>
-      <div className={cx('tt-panel__body', flush && 'is-flush')}>{children}</div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* StatTile                                                            */
-/* ------------------------------------------------------------------ */
-
-export interface StatTileProps {
-  label: string;
-  value: React.ReactNode;
-  /** Shown as "/ expected". */
-  expected?: number;
-  status?: ZoneStatus;
-  caption?: string;
-  className?: string;
-}
-
-export function StatTile({ label, value, expected, status, caption, className }: StatTileProps) {
-  return (
-    <div className={cx('tt-stat', className)}>
-      <div className="tt-stat__head">
-        <span className="text-label tt-muted">{label}</span>
-        {status && <StatusPill status={status} />}
-      </div>
-      <div className="text-data-lg">
-        {value}
-        {expected != null && <span className="tt-muted"> / {expected}</span>}
-      </div>
-      {caption && <div className="text-small tt-muted">{caption}</div>}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* SystemBanner                                                        */
-/* ------------------------------------------------------------------ */
-
-const LEVEL_META: Record<DegradationLevel, { title: string; tone: 'ok' | 'info' | 'warning' | 'alert'; icon: IconName }> = {
-  L0: { title: 'Full operation', tone: 'ok', icon: 'check' },
-  L1: { title: 'Offline. Everything on site still works', tone: 'info', icon: 'offline' },
-  L2: { title: 'Reduced perception', tone: 'warning', icon: 'warning' },
-  L3: { title: 'No aerial coverage. GPS and scans only', tone: 'warning', icon: 'noFly' },
-  L4: { title: 'Manual procedure. Use the paper pack and radio', tone: 'alert', icon: 'alert' },
+const LEVEL: Record<DegradationLevel, { title: string; tone: Tone; icon: IconName }> = {
+  L0: { title: 'All systems working', tone: 'ok', icon: 'check' },
+  L1: { title: 'No internet. Everything here still works.', tone: 'neutral', icon: 'offline' },
+  L2: { title: 'Drone view limited', tone: 'warning', icon: 'warning' },
+  L3: { title: 'No drone. Using GPS and checkpoint scans only.', tone: 'warning', icon: 'noFly' },
+  L4: { title: 'System down. Use the paper pack and radio.', tone: 'alert', icon: 'alert' },
 };
 
 export interface SystemBannerProps {
   level: DegradationLevel;
-  /** Why the level is what it is, e.g. "Drone video lost 40 s". */
+  /** Short reasons, e.g. "Internet lost at 10:41". */
   reasons?: string[];
   sync?: { online: boolean; queued: number; oldestMin?: number };
   className?: string;
 }
 
-/** The degradation level (architecture doc 3 §3.2) and sync state, always at the top of the dashboard. */
+/** One line at the top of every screen: is the system fully working, and is data synced. */
 export function SystemBanner({ level, reasons = [], sync, className }: SystemBannerProps) {
-  const m = LEVEL_META[level];
+  const m = LEVEL[level];
   return (
     <div className={cx('tt-banner', `tt-banner--${m.tone}`, className)} role="status">
       <Icon name={m.icon} size={18} />
-      <span className="text-label tt-banner__level">{level}</span>
-      <span className="text-body-strong">{m.title}</span>
-      {reasons.length > 0 && <span className="text-small tt-banner__reasons">{reasons.join(' · ')}</span>}
+      <div className="tt-banner__text">
+        <span className="text-body-strong">{m.title}</span>
+        {reasons.length > 0 && <span className="text-small tt-banner__reasons">{reasons.join(' · ')}</span>}
+      </div>
       {sync && (
-        <span className="tt-banner__sync text-data">
+        <span className="tt-banner__sync text-small">
           <Icon name={sync.online ? 'sync' : 'offline'} size={14} />
-          {sync.online ? 'Synced' : 'Offline'} · {sync.queued} queued
-          {sync.oldestMin != null && sync.queued > 0 ? ` · oldest ${sync.oldestMin} min` : ''}
+          {sync.online && sync.queued === 0 ? 'Up to date' : `${sync.queued} waiting to sync${sync.oldestMin != null ? ` · ${sync.oldestMin} min` : ''}`}
         </span>
       )}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* AlertCard                                                           */
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
+/* Layout                                                             */
+/* ================================================================== */
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  /** A count shown on the item, e.g. open alerts. */
+  count?: number;
+}
+
+export interface AppShellProps {
+  product?: string;
+  /** The trail or site, e.g. "Route A · 14 Dec". */
+  site: string;
+  nav: NavItem[];
+  activeId: string;
+  onNavigate?: (id: string) => void;
+  /** Usually a SystemBanner. */
+  banner?: React.ReactNode;
+  /** Right side of the top bar: user, theme switch. */
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * The frame of every operator screen. Desktop (≥1024px): side navigation.
+ * Tablet (640–1023px): icon rail. Phone (<640px): bottom tab bar with up to 5 items.
+ */
+export function AppShell({ product = 'Trekker Tracker', site, nav, activeId, onNavigate, banner, actions, children, className }: AppShellProps) {
+  const item = (n: NavItem) => (
+    <li key={n.id}>
+      <a
+        href={`#${n.id}`}
+        className={cx('tt-nav__item', n.id === activeId && 'is-active')}
+        aria-current={n.id === activeId ? 'page' : undefined}
+        onClick={(e) => {
+          if (onNavigate) {
+            e.preventDefault();
+            onNavigate(n.id);
+          }
+        }}
+      >
+        <Icon name={n.icon} size={20} />
+        <span className="tt-nav__label">{n.label}</span>
+        {n.count ? <span className="tt-nav__count text-small">{n.count}</span> : null}
+      </a>
+    </li>
+  );
+  return (
+    <div className={cx('tt-shell', className)}>
+      <header className="tt-topbar">
+        <div className="tt-topbar__brand">
+          <span className="text-heading">{product}</span>
+          <span className="text-small tt-muted tt-topbar__site">{site}</span>
+        </div>
+        {actions && <div className="tt-topbar__actions">{actions}</div>}
+      </header>
+      <nav className="tt-nav" aria-label="Main">
+        <ul>{nav.map(item)}</ul>
+      </nav>
+      <main className="tt-main">
+        {banner && <div className="tt-main__banner">{banner}</div>}
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export interface DashboardGridProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+/** Responsive grid for Cards: 12 columns on desktop, 6 on tablet, 1 on phones. Set each Card's span. */
+export function DashboardGrid({ children, className }: DashboardGridProps) {
+  return <div className={cx('tt-grid', className)}>{children}</div>;
+}
+
+export interface CardProps {
+  title?: string;
+  /** Right side of the header: a badge, a count or ghost buttons. */
+  actions?: React.ReactNode;
+  children?: React.ReactNode;
+  /** Width inside a DashboardGrid. full = whole row, wide = 2/3, half, third. Phones always stack. */
+  span?: 'full' | 'wide' | 'half' | 'third';
+  /** Shows a skeleton instead of children. */
+  loading?: boolean;
+  /** Height of the loading placeholder for maps, video and charts. Default: three text lines. */
+  loadingHeight?: number;
+  /** No body padding, for lists and tables. */
+  flush?: boolean;
+  className?: string;
+}
+
+/** The basic container of the dashboard. */
+export function Card({ title, actions, children, span, loading, loadingHeight, flush, className }: CardProps) {
+  return (
+    <section className={cx('tt-card', span && `tt-span-${span}`, className)} aria-label={title} aria-busy={loading || undefined}>
+      {(title || actions) && (
+        <header className="tt-card__head">
+          {title && <h2 className="text-heading">{title}</h2>}
+          {actions && <div className="tt-card__actions">{actions}</div>}
+        </header>
+      )}
+      <div className={cx('tt-card__body', flush && !loading && 'is-flush')}>{loading ? (loadingHeight ? <Skeleton height={loadingHeight} /> : <Skeleton lines={3} />) : children}</div>
+    </section>
+  );
+}
+
+export interface MetricCardProps {
+  label: string;
+  value: React.ReactNode;
+  /** Shown as "of N". */
+  of?: number;
+  status?: ZoneStatus;
+  caption?: string;
+  loading?: boolean;
+  span?: CardProps['span'];
+  className?: string;
+}
+
+/** One number people check often, e.g. "96 of 100 on the trail". */
+export function MetricCard({ label, value, of, status, caption, loading, span, className }: MetricCardProps) {
+  return (
+    <section className={cx('tt-card', 'tt-metric', span && `tt-span-${span}`, className)} aria-busy={loading || undefined}>
+      <div className="tt-metric__head">
+        <span className="text-body tt-muted">{label}</span>
+        {status && !loading && <StatusBadge status={status} />}
+      </div>
+      {loading ? (
+        <Skeleton height={36} />
+      ) : (
+        <div className="text-number tt-num">
+          {value}
+          {of != null && <span className="tt-metric__of text-body tt-muted"> of {of}</span>}
+        </div>
+      )}
+      {caption && !loading && <div className="text-small tt-muted">{caption}</div>}
+    </section>
+  );
+}
+
+export interface EmptyStateProps {
+  icon?: IconName;
+  title: string;
+  text?: string;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+/** What a card shows when there is nothing to show yet, and what to do about it. */
+export function EmptyState({ icon = 'info', title, text, action, className }: EmptyStateProps) {
+  return (
+    <div className={cx('tt-empty', className)}>
+      <span className="tt-empty__icon"><Icon name={icon} size={24} /></span>
+      <div className="text-body-strong">{title}</div>
+      {text && <p className="text-body tt-muted">{text}</p>}
+      {action}
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Safety workflow                                                    */
+/* ================================================================== */
+
+const SEVERITY: Record<Severity, { tone: Tone; icon: IconName; label: string }> = {
+  critical: { tone: 'alert', icon: 'siren', label: 'Critical' },
+  warning: { tone: 'warning', icon: 'warning', label: 'Warning' },
+  info: { tone: 'neutral', icon: 'info', label: 'Info' },
+};
 
 export interface AlertSummary {
   id: string;
   title: string;
-  /** Rule id A1–A12 and its plain name. */
+  /** Plain description of the rule, e.g. "Off the trail and not moving". */
   rule: string;
   zone: string;
   severity: Severity;
   confidence: number;
-  /** Minutes since first seen. */
   ageMin: number;
-  /** "lat, lon" as text. */
   coords?: string;
-  /** e.g. "Group G-12 expected here". */
   context?: string;
   status: 'open' | 'acknowledged';
 }
 
 export interface AlertCardProps {
   alert: AlertSummary;
-  /** Evidence frame or clip element. The card shows a placeholder when omitted. */
+  /** Evidence image or video element. A placeholder is shown when omitted. */
   evidence?: React.ReactNode;
   threshold?: number;
   onAcknowledge?: () => void;
@@ -334,56 +483,40 @@ export interface AlertCardProps {
   className?: string;
 }
 
-/** One alert with its evidence and the four operator actions. Escalate is the only path to an incident. */
+/** One alert, its evidence, and the four operator actions. Escalate is the only way an incident is created. */
 export function AlertCard({ alert, evidence, threshold, onAcknowledge, onDismiss, onReinspect, onEscalate, className }: AlertCardProps) {
+  const sev = SEVERITY[alert.severity];
   return (
-    <article className={cx('tt-alert', `tt-alert--${alert.severity}`, className)} aria-label={alert.title}>
+    <article className={cx('tt-card', 'tt-alert', `tt-alert--${alert.severity}`, className)} aria-label={alert.title}>
       <header className="tt-alert__head">
-        <SeverityTag severity={alert.severity} />
-        <span className="text-small tt-muted">{alert.rule}</span>
-        <span className="text-data tt-alert__age">
-          <Icon name="timer" size={14} /> {alert.ageMin} min
-        </span>
+        <Badge tone={sev.tone} icon={sev.icon} solid={alert.severity === 'critical'}>{sev.label}</Badge>
+        {alert.status === 'acknowledged' && <Badge tone="neutral" icon="tick">Acknowledged</Badge>}
+        <span className="text-small tt-muted tt-alert__age"><Icon name="timer" size={14} /> {alert.ageMin} min ago</span>
       </header>
       <div className="tt-alert__body">
-        <div className="tt-alert__evidence">{evidence ?? <span className="text-small">Evidence frame</span>}</div>
+        <div className="tt-alert__evidence">{evidence ?? <span className="text-small"><Icon name="crosshair" size={20} /><br />Drone photo</span>}</div>
         <div className="tt-alert__text">
           <h3 className="text-title">{alert.title}</h3>
-          <div className="tt-alert__meta">
-            <span className="text-body-strong">{alert.zone}</span>
-            {alert.coords && <span className="text-data tt-muted">{alert.coords}</span>}
-          </div>
-          {alert.context && <p className="text-small tt-muted">{alert.context}</p>}
+          <p className="text-body">
+            <strong>{alert.zone}</strong> · {alert.rule}
+          </p>
+          {alert.context && <p className="text-body tt-muted">{alert.context}</p>}
+          {alert.coords && <p className="text-data tt-muted">{alert.coords}</p>}
           <ConfidenceMeter value={alert.confidence} threshold={threshold} />
         </div>
       </div>
       <footer className="tt-alert__actions">
-        {alert.status === 'open' && (
-          <Button size="sm" variant="secondary" icon="tick" onClick={onAcknowledge}>
-            Acknowledge
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" icon="x" onClick={onDismiss}>
-          Dismiss
-        </Button>
-        <Button size="sm" variant="secondary" icon="eye" onClick={onReinspect}>
-          Re-inspect
-        </Button>
-        <Button size="sm" variant="danger" icon="siren" onClick={onEscalate} className="tt-alert__escalate">
-          Escalate
-        </Button>
+        {alert.status === 'open' && <Button icon="tick" onClick={onAcknowledge}>Acknowledge</Button>}
+        <Button icon="eye" onClick={onReinspect}>Look again</Button>
+        <Button variant="ghost" icon="x" onClick={onDismiss}>Dismiss</Button>
+        <Button variant="danger" icon="siren" onClick={onEscalate} className="tt-alert__escalate">Escalate</Button>
       </footer>
     </article>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* IncidentTimeline                                                    */
-/* ------------------------------------------------------------------ */
-
 export interface TimelineStep {
   label: string;
-  /** "10:58" */
   at?: string;
   by?: string;
   note?: string;
@@ -395,7 +528,7 @@ export interface IncidentTimelineProps {
   className?: string;
 }
 
-/** Incident progress: Open → Team notified → En route → On scene → Resolved. */
+/** Progress of an incident: Opened, Team told, On the way, Arrived, Resolved. */
 export function IncidentTimeline({ steps, className }: IncidentTimelineProps) {
   return (
     <ol className={cx('tt-timeline', className)}>
@@ -404,12 +537,7 @@ export function IncidentTimeline({ steps, className }: IncidentTimelineProps) {
           <span className="tt-timeline__dot">{s.state === 'done' && <Icon name="tick" size={12} />}</span>
           <div>
             <div className="text-body-strong">{s.label}</div>
-            {(s.at || s.by) && (
-              <div className="text-data tt-muted">
-                {s.at}
-                {s.by ? ` · ${s.by}` : ''}
-              </div>
-            )}
+            {(s.at || s.by) && <div className="text-small tt-muted">{[s.at, s.by].filter(Boolean).join(' · ')}</div>}
             {s.note && <div className="text-small tt-muted">{s.note}</div>}
           </div>
         </li>
@@ -418,60 +546,41 @@ export function IncidentTimeline({ steps, className }: IncidentTimelineProps) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* RadioScript                                                         */
-/* ------------------------------------------------------------------ */
-
 export interface RadioScriptProps {
   incidentId: string;
-  /** Lines in reading order. */
   lines: string[];
-  /** Decimal degrees, shown large and selectable. */
   coords: string;
-  /** Site grid reference. */
   grid?: string;
   readOut?: boolean;
   onReadOut?: () => void;
   className?: string;
 }
 
-/** The script the operator reads over handheld radio (D16). Large type, coordinates set apart. */
+/** The message the operator reads over the radio, in large type, with the location set apart. */
 export function RadioScript({ incidentId, lines, coords, grid, readOut, onReadOut, className }: RadioScriptProps) {
   return (
-    <section className={cx('tt-radio', className)} aria-label={`Radio script for incident ${incidentId}`}>
+    <section className={cx('tt-card', 'tt-radio', className)} aria-label={`Radio message for incident ${incidentId}`}>
       <header className="tt-radio__head">
-        <Icon name="radio" size={18} />
-        <span className="text-label">Read over radio</span>
+        <Icon name="radio" size={20} />
+        <span className="text-heading">Read this over the radio</span>
         <span className="text-data tt-muted">{incidentId}</span>
       </header>
       <div className="tt-radio__lines text-script">
-        {lines.map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
+        {lines.map((l, i) => <p key={i}>{l}</p>)}
       </div>
       <div className="tt-radio__coords">
-        <span className="text-label tt-muted">Location</span>
-        <span className="text-data-lg">{coords}</span>
-        {grid && <span className="text-data tt-muted">Grid {grid}</span>}
+        <span className="text-small tt-muted">Location</span>
+        <span className="tt-radio__coord-value text-data">{coords}</span>
+        {grid && <span className="text-small tt-muted">Map grid {grid}</span>}
       </div>
-      <footer>
-        {readOut ? (
-          <span className="tt-radio__done text-body-strong">
-            <Icon name="check" size={18} /> Read out. Team notified
-          </span>
-        ) : (
-          <Button variant="primary" size="lg" icon="radio" onClick={onReadOut}>
-            Mark as read out
-          </Button>
-        )}
-      </footer>
+      {readOut ? (
+        <span className="tt-radio__done text-body-strong"><Icon name="check" size={18} /> Read out. Team told.</span>
+      ) : (
+        <Button variant="primary" icon="radio" onClick={onReadOut} block>I have read this out</Button>
+      )}
     </section>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* ReadinessChecklist                                                  */
-/* ------------------------------------------------------------------ */
 
 export interface ReadinessItem {
   label: string;
@@ -484,66 +593,31 @@ export interface ReadinessChecklistProps {
   className?: string;
 }
 
-const READY_META = {
-  ok: { icon: 'check' as IconName, word: 'Ready' },
-  warn: { icon: 'warning' as IconName, word: 'Check' },
-  fail: { icon: 'failed' as IconName, word: 'Blocks start' },
+const READY: Record<ReadinessItem['state'], { tone: Tone; icon: IconName; word: string }> = {
+  ok: { tone: 'ok', icon: 'check', word: 'Ready' },
+  warn: { tone: 'warning', icon: 'warning', word: 'Check' },
+  fail: { tone: 'alert', icon: 'failed', word: 'Must fix' },
 };
 
-/** Pre-trek readiness (TRD T-SYNC-7, D35). Any fail blocks Start trek. */
+/** The checklist before a trek starts. Any "Must fix" item blocks Start trek. */
 export function ReadinessChecklist({ items, className }: ReadinessChecklistProps) {
   const fails = items.filter((i) => i.state === 'fail').length;
   return (
     <div className={cx('tt-ready', className)}>
       <ul>
         {items.map((it, i) => (
-          <li key={i} className={`tt-ready__item is-${it.state}`}>
-            <Icon name={READY_META[it.state].icon} size={18} />
-            <span className="text-body">{it.label}</span>
-            <span className="text-label tt-ready__word">{READY_META[it.state].word}</span>
-            {it.detail && <span className="text-small tt-muted tt-ready__detail">{it.detail}</span>}
+          <li key={i} className="tt-ready__item">
+            <div>
+              <div className="text-body">{it.label}</div>
+              {it.detail && <div className="text-small tt-muted">{it.detail}</div>}
+            </div>
+            <Badge tone={READY[it.state].tone} icon={READY[it.state].icon}>{READY[it.state].word}</Badge>
           </li>
         ))}
       </ul>
-      <p className={cx('text-body-strong', fails ? 'tt-ready__summary is-fail' : 'tt-ready__summary')}>
-        {fails ? `${fails} item${fails > 1 ? 's' : ''} must be fixed before the trek can start` : 'Ready to start'}
+      <p className={cx('text-body-strong', 'tt-ready__summary', fails ? 'is-fail' : 'is-ok')}>
+        {fails ? `Fix ${fails} item${fails > 1 ? 's' : ''} before the trek can start.` : 'Ready to start.'}
       </p>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* TextField                                                           */
-/* ------------------------------------------------------------------ */
-
-export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  id: string;
-  label: string;
-  hint?: string;
-  /** Says what went wrong and how to fix it. */
-  error?: string;
-  /** Monospace input for IDs, coordinates and booking references. */
-  mono?: boolean;
-}
-
-export function TextField({ id, label, hint, error, mono, className, ...rest }: TextFieldProps) {
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className={cx('tt-field', error && 'has-error', className)}>
-      <label htmlFor={id} className="text-body-strong">
-        {label}
-      </label>
-      <input id={id} className={cx('tt-input', mono ? 'text-data' : 'text-body')} aria-invalid={!!error} aria-describedby={describedBy} {...rest} />
-      {hint && !error && (
-        <span id={`${id}-hint`} className="text-small tt-muted">
-          {hint}
-        </span>
-      )}
-      {error && (
-        <span id={`${id}-error`} className="text-small tt-field__error">
-          <Icon name="alert" size={14} /> {error}
-        </span>
-      )}
     </div>
   );
 }

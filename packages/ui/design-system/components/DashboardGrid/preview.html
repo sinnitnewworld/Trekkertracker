@@ -1,0 +1,13 @@
+<!-- @dsCard group="Layout" height=260 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h(T.DashboardGrid,null,
+  h(T.MetricCard,{span:'third',label:'On the trail',value:96,of:100}),
+  h(T.MetricCard,{span:'third',label:'Zones checked',value:9,of:12,status:'stale'}),
+  h(T.MetricCard,{span:'third',label:'Open alerts',value:2,status:'alert'}),
+  h(T.Card,{span:'wide',title:'Wide card'},h('p',{className:'text-body tt-muted'},'Two thirds on desktop, full width on tablet and phone.')),
+  h(T.Card,{span:'third',title:'Third'},h('p',{className:'text-body tt-muted'},'A third on desktop.')))
+);
+</script>

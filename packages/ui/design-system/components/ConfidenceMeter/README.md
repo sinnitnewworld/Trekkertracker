@@ -1,12 +1,12 @@
-Shows how confident the AI is in a detection, as a bar with the number beside it. The red tick marks the site's alert threshold.
+How sure the AI is about what it saw, as a bar and a percentage. The black tick marks the site's alert threshold.
 
 ## Props
 - `value`: 0–1
-- `threshold`: 0–1, optional
-- `label`: defaults to "Confidence"
+- `threshold`: 0–1
+- `label`: defaults to "AI confidence"
 
 ## Do
-- Always show it on alerts that come from video.
+- Show it on every alert that comes from the drone camera.
 
 ## Don't
-- Don't colour the bar by confidence. A 90% detection is not "safer" than a 60% one.
+- Don't colour the bar red or green. A confident detection is not a safer one.

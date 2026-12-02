@@ -1,8 +1,8 @@
-<!-- @dsCard group="Safety workflow" height=290 -->
+<!-- @dsCard group="Safety" height=330 -->
 <div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
 <script>
 const h = React.createElement, T = window.TT;
 ReactDOM.createRoot(document.getElementById('root')).render(
-h('div',{style:{maxWidth:560}},h(T.AlertCard,{threshold:0.6,alert:{id:'a1',title:'Possible lost or injured trekker',rule:'A3 Stationary · A2 Off-route',zone:'Zone 3',severity:'critical',confidence:0.78,ageMin:11,coords:'13.2123, 75.2551',context:'82 m outside the corridor. Group G-12 expected nearby.',status:'open'}}))
+h('div',{style:{maxWidth:720}},h(T.AlertCard,{threshold:0.6,alert:{id:'a1',title:'Possible lost or injured trekker',rule:'Off the trail and not moving',zone:'Zone 3',severity:'critical',confidence:0.78,ageMin:11,coords:'13.2123, 75.2551',context:'82 m from the trail for 11 minutes. Group G-12 is expected nearby.',status:'open'}}))
 );
 </script>

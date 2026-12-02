@@ -1,11 +1,10 @@
-Shows an incident's progress through Open, Team notified, En route, On scene and Resolved, with who moved it and when.
+The progress of an incident, step by step: Opened, Team told, On the way, Arrived, Resolved. Each done step shows when and how.
 
 ## Props
 - `steps`: `{ label, at?, by?, note?, state: 'done' | 'current' | 'pending' }[]`
 
 ## Do
-- Record who made each move (operator, radio, SMS).
-- Show False alarm as a final step with its note when it applies.
+- Record how each step happened (radio, SMS, in person).
 
 ## Don't
-- Don't skip steps visually. Pending steps stay visible.
+- Don't hide the steps still to come.

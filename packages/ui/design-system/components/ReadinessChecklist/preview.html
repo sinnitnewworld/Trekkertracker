@@ -1,8 +1,8 @@
-<!-- @dsCard group="Safety workflow" height=260 -->
+<!-- @dsCard group="Safety" height=290 -->
 <div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
 <script>
 const h = React.createElement, T = window.TT;
 ReactDOM.createRoot(document.getElementById('root')).render(
-h('div',{style:{maxWidth:420}},h(T.ReadinessChecklist,{items:[{label:'Registrations on station',state:'ok',detail:'18 of 18'},{label:'Offline map and terrain',state:'ok'},{label:'Clock offset',state:'fail',detail:'+94 s against GPS time'},{label:'Pilot certificate',state:'warn',detail:'Expires in 6 days'}]}))
+h('div',{style:{maxWidth:460}},h(T.ReadinessChecklist,{items:[{label:'Bookings received',state:'ok',detail:'18 of 18'},{label:'Offline map downloaded',state:'ok'},{label:'Clock',state:'fail',detail:'94 seconds fast. Sync with GPS time.'},{label:'Pilot licence',state:'warn',detail:'Expires in 6 days'}]}))
 );
 </script>

@@ -1,6 +1,6 @@
 // Builds src/icons.ts from Lucide (ISC licence). Only the icons the product uses.
 import fs from 'fs';
-const names = { check: 'circle-check', warning: 'triangle-alert', alert: 'circle-alert', stale: 'clock', unknown: 'circle-help',
+const names = { check: 'circle-check', warning: 'triangle-alert', alert: 'circle-alert', stale: 'clock', unknown: 'circle-dashed', help: 'circle-help', menu: 'menu', map: 'map', dashboard: 'layout-dashboard', bell: 'bell', report: 'file-text', settings: 'settings', chevronDown: 'chevron-down',
   noFly: 'ban', drone: 'radar', radio: 'radio', offline: 'wifi-off', sync: 'refresh-cw', battery: 'battery-low', users: 'users',
   checkpoint: 'flag', route: 'route', eye: 'eye', siren: 'siren', x: 'x', tick: 'check', mapPin: 'map-pin', info: 'info',
   timer: 'timer', crosshair: 'crosshair', footprints: 'footprints', failed: 'circle-x' };

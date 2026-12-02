@@ -1,17 +1,13 @@
-Buttons start an action. Use `primary` for the main action on a screen, `secondary` for others, `ghost` for quiet actions in dense lists, and `danger` only for Escalate.
+Starts an action. `primary` for the main action, `secondary` for others, `ghost` for quiet actions, `danger` only for Escalate. Shows a spinner while the action runs.
 
 ## Props
 - `variant`: `primary` | `secondary` (default) | `ghost` | `danger`
-- `size`: `sm` (32px, dense tables) | `md` (40px, default) | `lg` (48px, tablets and Escalate)
-- `icon`: an `Icon` name shown before the label
-- `iconOnly`: square icon button; `children` must be a string, used as its accessible label
-- Any native button attribute (`onClick`, `disabled`, `type`)
+- `size`: `md` (default, 40px) | `sm` (32px, desktop tables only). On touch screens every button is at least 44px.
+- `icon`, `iconOnly` (children becomes the accessible name), `loading`, `block` (full width)
 
 ## Do
-- Label with a verb that says what happens: "Start patrol", "Mark as read out".
-- Use one `primary` per panel or screen.
-- Use `size="lg"` for everything on the Checkpoint App and for Escalate.
+- Start the label with a verb: "Start patrol", "Look again".
+- Use one `primary` button per card.
 
 ## Don't
-- Don't use `danger` for Dismiss or Delete. It means "this goes to people outside the control room".
-- Don't put two buttons with the same label side by side.
+- Don't use `danger` for Dismiss or Delete. Red means "this calls people in".

@@ -1,10 +1,10 @@
-The pre-trek readiness check. Each item is Ready, Check or Blocks start. Any blocking item stops the trek from starting.
+The checklist before a trek starts. Each item is Ready, Check or Must fix. Any "Must fix" item stops the trek from starting.
 
 ## Props
 - `items`: `{ label, state: 'ok' | 'warn' | 'fail', detail? }[]`
 
 ## Do
-- Give the detail that lets the operator fix it: "+94 s against GPS time".
+- Give the detail needed to fix it: "Clock is 94 seconds fast".
 
 ## Don't
-- Don't let a trek start with a failing item; the app disables Start trek.
+- Don't allow Start trek while an item says Must fix.

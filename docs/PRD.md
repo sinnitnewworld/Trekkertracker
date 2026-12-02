@@ -178,7 +178,7 @@ Every detection produces an **Observation** with a confidence score. Alerts abov
 | A11 | **Crowding and congestion** | Density of detections per corridor length, compared with a threshold | A1 | "Heavy crowding, Zone 5" |
 | A12 | **Night-time human detection** | A1 run on thermal video | Thermal only | Same as A1, at night |
 
-**Zone confidence:** In addition, each zone has a **"last visually confirmed"** timer. If a zone has not been checked within its patrol interval, the dashboard shows it red ("Zone 4: no visual confirmation for 8 min").
+**Zone confidence:** In addition, each zone has a **"last visually confirmed"** timer. If a zone has not been checked within its patrol interval, the dashboard shows it amber with a clock icon ("Zone 4: check overdue, last checked 8 min ago"). Red is kept for alerts that need action now.
 
 **Accuracy notes for the build:**
 - A2, A7 and A10 depend on knowing where the camera is looking. This needs drone GPS, altitude, heading and gimbal angle (telemetry). Without telemetry (Tier 1 manual video), the operator tags the zone by hand and only counts and visual classes are available.

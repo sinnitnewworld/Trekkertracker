@@ -1,15 +1,11 @@
-A labelled single-line input with a hint or an error. Used for booking references, short codes, notes and the supervisor PIN.
+A labelled input with a hint, or an error that says how to fix it. Text is 16px so phones don't zoom in when typing.
 
 ## Props
-- `id` (required), `label` (required)
-- `hint`: shown under the input while there's no error
-- `error`: replaces the hint; says what went wrong and how to fix it
-- `mono`: monospace text for IDs, coordinates and booking references
-- Any native input attribute
+- `id`, `label` (required), `hint`, `error`, `mono` (for codes)
+- Any normal input attribute
 
 ## Do
-- Write errors that tell the person what to enter: "Enter the booking reference only."
-- Use `mono` for anything a person reads character by character.
+- Write the error as an instruction: "Enter the booking reference only."
 
 ## Don't
-- Don't ask for names, phone numbers or emails anywhere. The product holds no personal data.
+- Don't ask for names, phone numbers or emails anywhere.

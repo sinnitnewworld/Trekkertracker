@@ -1,0 +1,12 @@
+<!-- @dsCard group="Layout" height=230 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:16}},
+  h(T.Card,{title:'Treks and groups',actions:h(T.StatusBadge,{status:'warning',label:'1 late'})},
+    h('p',{className:'text-body'},'G-12 · 6 people · expected in Zone 4 by 11:10'),
+    h('p',{className:'text-small tt-muted'},'Last scan Checkpoint 1 at 10:32')),
+  h(T.Card,{title:'Map',loading:true,loadingHeight:96}))
+);
+</script>

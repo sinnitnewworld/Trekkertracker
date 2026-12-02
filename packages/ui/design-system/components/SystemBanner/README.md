@@ -1,13 +1,12 @@
-The always-visible strip at the top of the dashboard. It shows the site's degradation level (L0 full operation to L4 manual procedure), why, and the sync state.
+The line at the top of every screen that says, in plain words, whether the system is fully working and whether data is waiting to sync.
 
 ## Props
-- `level`: `L0` | `L1` | `L2` | `L3` | `L4`
-- `reasons`: short strings, e.g. "Drone video lost 40 s"
+- `level`: `L0` all working · `L1` no internet · `L2` drone view limited · `L3` no drone · `L4` system down
+- `reasons`: short reasons, e.g. "Internet lost at 10:41"
 - `sync`: `{ online, queued, oldestMin? }`
 
 ## Do
-- Keep it at the top of every operator screen.
-- Show the reason in the operator's words.
+- Keep it on every operator screen, even when everything works.
 
 ## Don't
-- Don't hide the banner at L0. "Full operation" is information too.
+- Don't use technical terms in reasons. Say "Internet lost", not "Uplink timeout".

@@ -276,7 +276,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | **A10** Obstruction | Change score against reference imagery for that zone above a threshold, and/or obstruction class detected | Reference images, model | — | P1 |
 | **A11** Crowding | People per 100 m of corridor > n | A1 + geo, or A1 + zone length | n = 25 | P0 |
 | **A12** Night detection | A1 running on the thermal source | Thermal model | as A1 | P1 |
-| **Zone staleness** | `now − last zone_check > patrol_interval_s` turns the zone red | `zone_check` | per zone | P0 |
+| **Zone staleness** | `now − last zone_check > patrol_interval_s` turns the zone amber, "Check overdue" | `zone_check` | per zone | P0 |
 
 **Expected-presence engine (T-RULE-1, P0):** For each group, compute the expected segment at time *t* from the trek start, checkpoint offsets and the last scan or GPS fix (interpolated along the route at the group's observed pace). This feeds A5, A6 and the "expected" numbers in the patrol instructions and dashboard (PRD §6.1, §8.1).
 

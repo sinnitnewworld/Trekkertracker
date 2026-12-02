@@ -1,0 +1,11 @@
+<!-- @dsCard group="Layout" height=130 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:16}},
+  h(T.MetricCard,{label:'On the trail',value:96,of:100,caption:'4 not yet scanned at Checkpoint 1'}),
+  h(T.MetricCard,{label:'Zones checked',value:9,of:12,status:'stale',caption:'Zone 5 last checked 14 min ago'}),
+  h(T.MetricCard,{label:'Open alerts',loading:true}))
+);
+</script>

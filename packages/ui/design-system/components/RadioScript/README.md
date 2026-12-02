@@ -1,14 +1,12 @@
-The message the operator reads over handheld radio after escalating. Large type, location set apart and selectable, and a button to confirm it was read out (which moves the incident to Team notified).
+The message the operator reads over the radio after escalating, in large type, with the location shown separately so it can be read out digit by digit. Pressing "I have read this out" records that the team was told.
 
 ## Props
 - `incidentId`, `lines`, `coords` (required)
-- `grid`: site grid reference
+- `grid`: map grid square
 - `readOut`, `onReadOut`
 
 ## Do
-- Write lines in the order they're spoken: who, what, where, landmark, what to look for.
-- Give coordinates to 5 decimal places.
+- Order the lines as they are spoken: who is calling, what was seen, where, nearest landmark, what to look for.
 
 ## Don't
 - Don't include booking references or any personal detail.
-- Don't shrink the text to fit. Scroll instead.

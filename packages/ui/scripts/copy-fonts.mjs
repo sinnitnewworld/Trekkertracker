@@ -3,7 +3,7 @@ import fs from 'fs';
 const out = new URL('../fonts/', import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 const tokens = JSON.parse(fs.readFileSync(new URL('../src/tokens.json', import.meta.url)));
-const pkgs = { 'Barlow Semi Condensed': 'barlow-semi-condensed', 'Atkinson Hyperlegible': 'atkinson-hyperlegible', 'JetBrains Mono': 'jetbrains-mono' };
+const pkgs = { 'Noto Sans': 'noto-sans', 'Noto Sans Mono': 'noto-sans-mono' };
 for (const f of tokens.type.fonts) {
   const file = f.file.replace(/^fonts\//, '');
   fs.copyFileSync(new URL(`../node_modules/@fontsource/${pkgs[f.family]}/files/${file}`, import.meta.url), new URL(file, out));

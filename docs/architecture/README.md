@@ -60,7 +60,7 @@ These follow from the PRD decisions and the TRD. Every design choice in this fol
 |---|---|---|---|
 | P1 | **The site can run on its own** | D9, PRD §10 | The field station never needs the cloud to detect, alert or escalate. The cloud is for aggregation, not control. |
 | P2 | **A human decides every escalation** | D10 | Only a logged-in operator's action can create an incident or send a notification. Automation may *suggest* or *re-inspect*, never *dispatch*. |
-| P3 | **Absence of evidence is not evidence of safety** | PRD §7 (zone staleness), D7 | Unknown is shown as unknown (red/grey), never as "clear". Missing data raises attention; it doesn't hide it. |
+| P3 | **Absence of evidence is not evidence of safety** | PRD §7 (zone staleness), D7 | Unknown is shown as grey "Not checked" or amber "Check overdue", never as "clear". Missing data raises attention; it doesn't hide it. |
 | P4 | **No personal data, by construction** | D12, D11 | Personal data is rejected when it arrives. The schema has no place to store it. Aerial video is still treated as sensitive. |
 | P5 | **Capabilities, not models** | D5, D6, PRD §8 | Code branches on what a drone or device *can do*, never on brand or model name. |
 | P6 | **Facts are append-only; state is derived** | TRD §2.3 | Scans, fixes, observations, alerts and transitions are immutable events. Current state is a projection that can be rebuilt. |

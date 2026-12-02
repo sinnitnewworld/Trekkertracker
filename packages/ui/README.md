@@ -12,20 +12,24 @@ Design tokens and React components for every Trekker Tracker interface: the comm
 | `src/tokens.json` | **Single source of truth** for colours (light + dark), type, spacing, radii, control sizes, shadow |
 | `src/tokens.css` | Generated from `tokens.json` (`npm run tokens`). Never edit by hand. |
 | `src/styles.css` | Component styles; every value is a token |
-| `src/components.tsx` | 14 components: Icon, Button, TextField, StatusPill, SeverityTag, ZoneStrip, ConfidenceMeter, SystemBanner, Panel, StatTile, AlertCard, IncidentTimeline, RadioScript, ReadinessChecklist |
+| `src/components.tsx` | 18 components. Layout: AppShell, DashboardGrid, Card, MetricCard. Status: SystemBanner, StatusBadge, Badge, ZoneStrip. Safety: AlertCard, ConfidenceMeter, IncidentTimeline, RadioScript, ReadinessChecklist. Actions: Button, TextField. Feedback: Skeleton, EmptyState, Icon |
 | `src/icons.ts` | Generated Lucide icon subset (`node scripts/build-icons.mjs`) |
-| `fonts/` | Self-hosted fonts (SIL OFL) for offline use |
-| `design-system/` | Brand book, component guidelines, previews and cover for the published design system |
+| `fonts/` | Noto Sans and Noto Sans Mono, self-hosted (SIL OFL) for offline use |
+| `design-system/` | Brand book, component guidelines, previews, cover and the example Overview screen (`examples/dashboard.js`) |
+
+## Breakpoints
+
+Phone under 640px (bottom tab bar, one column) · tablet 640–1023px (icon rail, cards stack) · desktop 1024px and up (side menu, 12-column grid). On touch screens every control is at least 44px.
 
 ## Use in an app
 
 ```tsx
 import '@trekker-tracker/ui/src/tokens.css';
 import '@trekker-tracker/ui/src/styles.css';
-import { StatusPill, AlertCard, ZoneStrip } from '@trekker-tracker/ui';
+import { AppShell, DashboardGrid, MetricCard, StatusBadge } from '@trekker-tracker/ui';
 
 <html data-theme="light">  {/* or "dark", or omit to follow the device */}
-<StatusPill status="stale" />
+<StatusBadge status="stale" />   {/* amber, clock icon, "Check overdue" */}
 ```
 
 ## Scripts

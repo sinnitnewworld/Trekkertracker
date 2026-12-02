@@ -9,7 +9,7 @@ await build({
   alias: { react: reactShim },
   outfile: new URL('../dist/bundle.js', import.meta.url).pathname,
 });
-const names = ['Icon','Button','StatusPill','SeverityTag','ZoneStrip','ConfidenceMeter','Panel','StatTile','SystemBanner','AlertCard','IncidentTimeline','RadioScript','ReadinessChecklist','TextField'];
+const names = ['AppShell','DashboardGrid','Card','MetricCard','SystemBanner','StatusBadge','Badge','ZoneStrip','AlertCard','ConfidenceMeter','IncidentTimeline','RadioScript','ReadinessChecklist','Button','TextField','Skeleton','EmptyState','Icon'];
 const header = `/* @ds-bundle: ${JSON.stringify({ format: 4, namespace: 'TT', components: names.map(name => ({ name })) })} */\n`;
 let js = fs.readFileSync(new URL('../dist/bundle.js', import.meta.url), 'utf8');
 if (/<\/script|<!--/i.test(js)) throw new Error('bundle contains </script or <!--');
