@@ -99,8 +99,8 @@ flowchart LR
 
 | Path | Atom 2 | Avata 360 |
 |---|---|---|
-| **Live (first choice)** | A **screen-broadcast relay app** on the phone running Potensic Eve, streaming RTMP or SRT to the patrol's stream address | **RTMP from DJI Fly** (flying view) |
-| **Live (backup)** | Mirror the phone to a laptop or iPad and forward with OBS, or let the field station capture the mirrored window directly | Same relay options as the Atom 2 |
+| **Live (first choice)** | A **screen-broadcast relay app** on the phone running Potensic Eve, streaming RTMP or SRT to the patrol's stream address; or the phone **cabled to the laptop** (iPhone: macOS screen capture over USB; Android: scrcpy over USB) | **HDMI out → USB capture card → laptop** (confirmed available). The laptop captures the card and feeds the field station; no internet, no app in between. |
+| **Live (backup)** | Mirror the phone to a laptop or iPad and forward with OBS, or let the field station capture the mirrored window directly | RTMP from DJI Fly (flying view), or the relay options used for the Atom 2 |
 | **After landing** | Video files uploaded from the drone's card or the phone | `.OSV` 360° file + `.SRT` uploaded; the 360° file is analysed in full (D65) |
 | **Location of detections** | **Instruction-anchored, coarse** (§12.4) | **Georeferenced** from `.SRT` on uploads. Live: instruction-anchored like the Atom 2's; uploads later refine them. |
 
@@ -177,7 +177,7 @@ flowchart LR
 
 | # | Check | Drone | Affects |
 |---|---|---|---|
-| V1 | RTMP from DJI Fly works with our controller or goggles setup, and its latency | Avata 360 | Live path (TQ4) |
+| V1 | Avata 360 live feed via **HDMI capture card** into the laptop: resolution and frame rate, whether the drone app's on-screen indicators appear in the HDMI picture (crop mask needed?), and the delay. DJI Fly RTMP as backup | Avata 360 | Live path (TQ4) |
 | V2 | Which off-the-shelf relay apps can capture the Eve app (and DJI Fly as backup) without being blocked, stream to a local address with no cloud, and their delay and quality; result = the approved relay list | Both | Live path (TQ4) |
 | V3 | Whether Eve flight logs can be exported (format, GPS rate) | Atom 2 | Could upgrade the Atom 2 to Tier 2 for uploads |
 | V4 | `.SRT` fields, rate and accuracy (especially altitude and camera angle) | Avata 360 | Georeferencing quality |
