@@ -1,0 +1,560 @@
+# Trekker Tracker — Technical Requirements Document
+
+| | |
+|---|---|
+| **Product** | Trekker Tracker |
+| **Document** | Technical Requirements Document (TRD), v0.1 draft |
+| **Date** | 2 December 2026 |
+| **Based on** | [PRD v0.2](PRD.md) (decisions D1–D27, requirements F-*, open items O1–O6) |
+| **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
+
+---
+
+## 0. How to read this document
+
+- **PRD references.** Every technical requirement points back to the PRD: decisions (`D14`), functional requirements (`F-AI-3`), AI capabilities (`A2`) and open items (`O3`).
+- **Technical requirement IDs.** These have the form `T-<AREA>-<n>`. Each one is a "must" unless it is marked *(should)*.
+- **Priority.** Each requirement inherits its PRD priority: **P0** for Phase 1a (first pilot), **P1** for Phase 1b, **P2** for Phase 2.
+- **Baseline stack.** The technology choices in Section 3 adopt the stack the PRD *suggested* in §16. PRD §16 is a recommendation, not a decision, so these choices are marked **baseline**. Changing one only affects the component it belongs to.
+- **No new product scope.** If a technical gap would need a new product decision, it is listed in Section 20 rather than decided here.
+
+---
+
+## 1. Scope
+
+**In scope:** All P0 and P1 requirements from PRD §9 and §11, the offline-first architecture in PRD §10, and the extension points needed for P2. P2 items are not specified in detail.
+
+**Out of scope** (matching PRD §3.2):
+- Facial recognition or any biometric matching
+- Storing personal data
+- Long-endurance aircraft (D24)
+- Satellite communications (D16)
+- Escalation to rescue teams without operator confirmation (D10)
+- Drone hardware
+
+---
+
+## 2. System architecture
+
+### 2.1 Components
+
+| # | Component | Runs on | Purpose | PRD |
+|---|---|---|---|---|
+| C1 | **Field Station** | One per site: GPU laptop, edge AI box or CPU laptop (O3) | Everything a site needs to operate with no internet: video ingest, AI, rules, alerts, dashboard, local data, sync | §10, D9, D21 |
+| C2 | **Cloud Hub** | Cloud, India region | Multi-site source of record, booking API, billing counts, backups, remote view, distributing configuration | D14, D20, D22 |
+| C3 | **Command-Centre Dashboard** | Browser; served by C1 (and by C2 for remote view) | All-in-one configurable UI | F-UI-*, D13 |
+| C4 | **Checkpoint App** | Installable web app (PWA) on a guide's phone or tablet | QR/NFC check-in, checkpoint scans and check-out; works offline | F-TRK-1, F-REG-6 |
+| C5 | **Tracker App** | PWA on a group leader's or trekker's phone | Anonymous GPS sharing, buffers points while offline | F-TRK-2 |
+| C6 | **Device Gateway** | Process on C1 (and an endpoint on C2) | Generic adapter for wearables and leader trackers | F-TRK-3, D25 |
+| C7 | **Pilot Companion** (P1) | Native Android app on the pilot's phone or controller | DJI Mobile SDK integration for Tier 3 drones: telemetry, video, waypoint patrols | F-DRN-6 |
+| C8 | **Enterprise/Dock Connectors** (P2) | Service on C2 | DJI Cloud API / FlightHub, Skydio | F-DRN-9 |
+
+### 2.2 Topology
+
+```
+                        ┌──────────────────────── CLOUD HUB (India region) ────────────────────────┐
+ Booking platforms ───► │ Booking API ─► Registrations ─┐                                           │
+   (HTTPS, API key)     │ Billing counts                ├─► Sync service ◄──► Postgres/PostGIS       │
+                        │ Remote dashboard (read-only)  │   Object storage (evidence, video, tiles) │
+ Tracker App (when ───► │ GPS ingest / Device ingest ───┘   Notification service (SMS/push)          │
+  signal) / wearables   └───────────────────────────────▲──────────────────────────────────────────┘
+                                                         │ HTTPS sync, whenever any link exists
+ ┌──────────────────────────── FIELD STATION (per site) ─┴──────────────────────────────────────────┐
+ │ Media server (RTMP/RTSP) ─► Video pipeline ─► Detector ─► Tracker ─► Georeferencer ─► Rules engine│
+ │ Upload ingest (clips, images, SRT/flight logs) ─┘                                       │         │
+ │ Device gateway (HTTP/MQTT) ─────────────────────────────────────────────────────────────┤         │
+ │ Checkpoint scans (LAN) ─────────────────────────────────────────────────────────────────┤         │
+ │                                                       Alerts/Incidents ◄────────────────┘         │
+ │ Postgres/PostGIS · evidence store · offline tiles + DEM · event outbox · local API + WebSocket    │
+ │ Dashboard (served locally) · Notification queue (SMS when signal; radio script; on-site briefing) │
+ └───────────────────────────────────────────────────────────────────────────────────────────────────┘
+        ▲ Wi-Fi LAN (field station hotspot or router)
+   Pilot phone/controller (RTMP push or Pilot Companion) · Checkpoint App · Tracker App (on LAN)
+```
+
+### 2.3 Architectural principles
+1. **The field station can run the site on its own.** Every P0 function works with the cloud unreachable (PRD §10). The cloud is never in the path that raises an alert.
+2. **Everything is scoped to a site.** Every record carries `site_id` (D14).
+3. **Facts are stored as append-only events.** Observations, scans, GPS points, alerts and incident transitions are immutable events. Current state is derived from them. This makes sync and audit simple.
+4. **IDs are generated where the record is created.** IDs are UUIDv7, so any device can create records offline without collisions, and the IDs sort by time.
+5. **Capabilities, not models.** Code checks a drone's capability profile ("has telemetry", "has thermal"), never its make or model (PRD §8).
+6. **Swappable seams.** The detector model (D26/O4), wearable device (D25/O2), SMS provider and field hardware (O3) each sit behind an interface.
+7. **No personal data enters the system at all** (D12). It is rejected at the edge, not cleaned up afterwards.
+
+---
+
+## 3. Technology baseline (from PRD §16)
+
+| Layer | Baseline | Notes |
+|---|---|---|
+| Backend services (C1, C2) | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic | Same code base for field and cloud, with role switched by configuration |
+| Database | PostgreSQL 16 + PostGIS 3 | Same on field and cloud. SQLite/SpatiaLite is not used in Phase 1, to keep one code path |
+| Background jobs | Postgres-backed job queue (e.g. `procrastinate`) | No extra broker on the field station |
+| Media server | MediaMTX (RTMP/RTSP/WebRTC in; WebRTC/HLS out to dashboard) | Single binary that runs offline |
+| Video decoding | FFmpeg / GStreamer (hardware decode where available) | |
+| AI runtime | ONNX Runtime (CUDA / TensorRT / CPU execution providers) | The same model file runs on all three hardware options (O3) |
+| CV utilities | OpenCV, NumPy, Shapely, pyproj | |
+| Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
+| Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | |
+| PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
+| Pilot Companion (P1) | Kotlin, DJI Mobile SDK v5 | |
+| Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
+| Cloud | Managed Postgres + object storage + container hosting in an India region | Provider not fixed; region is (D20) |
+
+---
+
+## 4. Data model
+
+All tables have `id UUIDv7 PK`, `site_id` (except global tables), `created_at` and `updated_at` (except append-only tables). Geometry columns use SRID 4326. Distance calculations project to the site's local UTM zone (`site.utm_epsg`).
+
+### 4.1 Global tables (cloud-owned)
+| Table | Key columns |
+|---|---|
+| `operator_account` | name (company name, not a person), status, billing_terms_ref |
+| `api_key` | operator_account_id, hashed_key, scopes, revoked_at |
+| `site` | name, utm_epsg, timezone, retention_policy (JSON, D23), field_station_id |
+| `user` | site_ids[], display_name (staff only), auth fields, role (single role `operator` in Phase 1, D2; table is ready for more roles) |
+| `drone` | site_id, label, capability_profile (JSON, §6.1), registration_ref (Digital Sky UIN), permission_valid_until |
+| `pilot` | user_id, rpc_ref (remote pilot certificate), valid_until |
+| `permission` | site_id, type (`area_access`, `drone_ops`, …), issuer, valid_from, valid_until, document_ref (D19) |
+
+### 4.2 Site configuration (versioned)
+| Table | Key columns |
+|---|---|
+| `route` | name, geom LINESTRING, version |
+| `route_segment` | route_id, seq, geom, corridor_width_m (F-MAP-1: width per segment) |
+| `zone` | route_id, seq, label, geom POLYGON (corridor area for that section), patrol_interval_s, reference_image_ids[] (F-MAP-6) |
+| `checkpoint` | route_id, seq, label, geom POINT, expected_offset_min, tolerance_min (F-MAP-3) |
+| `restricted_area` | label, kind (`restricted`/`hazard`), geom POLYGON |
+| `offline_pack` | site_id, pmtiles_uri, dem_uri, bbox, built_at (F-MAP-5) |
+| `alert_rule_config` | site_id, rule (A1–A12), params JSON, enabled (F-ALT-1) |
+
+Configuration is edited as whole versions. An edit creates a new `version`, and running treks keep the version they started with.
+
+### 4.3 Treks and identity
+| Table | Key columns |
+|---|---|
+| `trek` | route_id, route_version, date, start_time, expected_duration_min, status |
+| `registration` | operator_account_id, booking_ref (opaque, unique per operator), trek_id, participant_count, group_size, status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
+| `trek_group` | registration_id, label (e.g. `G-12`), expected_size, leader_device_id |
+| `trekker` | group_id, short_code (e.g. `T-1847`), status. **No other columns.** |
+| `credential` | trekker_id, kind (`qr`/`nfc`), token (random, 128-bit), issued_at, revoked_at |
+| `device` | kind (`tracker_app`/`wearable`/`leader_tracker`), adapter, external_id, bound_trekker_id or bound_group_id, bound_at, unbound_at |
+
+### 4.4 Operations (append-only event tables)
+| Table | Key columns |
+|---|---|
+| `scan_event` | trekker_id, checkpoint_id or `base_in`/`base_out`, credential_kind, device_id, scanned_at |
+| `position_fix` | subject (trekker or group), source (`tracker_app`/`wearable`/`leader`), geom, accuracy_m, battery, fixed_at, received_at |
+| `patrol` | drone_id, pilot_id, mode (`manual`/`assisted`/`autonomous`), zone_ids[], status, started_at, ended_at, permission_ids[] |
+| `video_source` | patrol_id, kind (`live_rtmp`/`live_rtsp`/`sdk`/`upload`), uri, has_telemetry, has_thermal |
+| `telemetry_sample` | video_source_id, t, lat, lon, alt_rel_m, alt_abs_m, yaw_deg, gimbal_pitch_deg, gimbal_yaw_deg, focal_mm |
+| `observation` | video_source_id, frame_t, class, confidence, bbox_px, track_id, geom POINT (nullable), geo_quality (`none`/`coarse`/`fine`), zone_id, model_id, model_version, evidence_id |
+| `zone_check` | zone_id, patrol_id, checked_at, people_count, coverage_fraction |
+| `evidence` | kind (`frame`/`clip`), object_uri, sha256, captured_at, retention_class (`routine`/`incident`) |
+| `alert` | rule, severity, status (`open`/`acknowledged`/`dismissed`/`escalated`), geom, zone_id, subject refs, confidence, dedup_key, first_seen, last_seen, evidence_ids[] |
+| `alert_action` | alert_id, user_id, action (`ack`/`dismiss`/`reinspect`/`escalate`), reason, at |
+| `incident` | alert_id, status (§9.3), opened_by, opened_at, resolved_at, outcome |
+| `incident_transition` | incident_id, from, to, user_id, note, at |
+| `notification` | incident_id, channel (`radio_script`/`sms`/`push`/`onsite_briefing`), payload, status (`queued`/`sent`/`failed`/`shown`), queued_at, sent_at |
+| `audit_event` | actor, action, entity, entity_id, payload_hash, prev_hash, at |
+| `billing_count` | operator_account_id, trek_id, registration_id, trekkers_checked_in, finalised_at (F-REG-7) |
+
+---
+
+## 5. Sync protocol (offline-first) — D9, PRD §10
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-SYNC-1 | Every write on the field station also writes an `outbox` row in the same transaction, recording the entity type, id, operation and payload. | P0 |
+| T-SYNC-2 | **Push.** When the cloud is reachable, the field station sends outbox batches to `POST /sync/v1/push` (up to 1 MB per batch, ordered). The cloud applies each one **idempotently by id** and returns the highest sequence number it accepted. | P0 |
+| T-SYNC-3 | **Pull.** The field station calls `GET /sync/v1/pull?site_id&cursor` to receive configuration versions, registrations, cloud-received GPS fixes and device data, and retention-policy updates. | P0 |
+| T-SYNC-4 | **Conflict rules.** (a) Append-only tables never conflict. (b) Configuration is versioned and the newest version wins; older versions are kept. (c) Incident transitions are events. If two transitions conflict, the state is recomputed in timestamp order and the incident is flagged `needs_review`. (d) Registration status only moves forward (`booked → checked_in → on_trail → checked_out`). | P0 |
+| T-SYNC-5 | Ordering uses a **hybrid logical clock**. The field station also records its offset from the device clock, phone GPS time and cloud time, because a field laptop's clock can drift. | P0 |
+| T-SYNC-6 | Evidence files upload separately (resumable, chunked) with lower priority than event data. | P0 |
+| T-SYNC-7 | **Pre-trek readiness check.** Before a trek starts, the dashboard shows whether its registrations, configuration version, offline pack and model are all present locally. | P0 |
+| T-SYNC-8 | The dashboard shows the sync state (online / offline / N items queued / oldest unsent age) (F-UI-8). | P0 |
+| T-SYNC-9 | **Checkpoint App and Tracker App** keep their own IndexedDB outbox and use the same protocol. They push to the field station when on its LAN, or to the cloud when they have internet. Duplicates are removed by id. | P0 |
+| T-SYNC-10 | Sync is authenticated with a per-node certificate or token issued when the node is enrolled (§13). | P0 |
+
+---
+
+## 6. Drones and video
+
+### 6.1 Capability profile (PRD §8)
+
+```json
+{
+  "tier": 1,
+  "video_in": ["rtmp", "upload"],
+  "telemetry": "none | srt_file | flight_log | sdk | cloud_api",
+  "telemetry_fields": ["lat","lon","alt_rel","yaw","gimbal_pitch"],
+  "thermal": false,
+  "sdk_control": false,
+  "waypoints": false,
+  "dock": false,
+  "speaker": false,
+  "max_flight_min": 30
+}
+```
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-DRN-1 | Features are turned on by capability, not by drone model. Map placement of detections (A2, A7, A10) needs `telemetry` ≠ `none` with at least position and altitude. Thermal rules need `thermal = true`. | P0 |
+| T-DRN-2 | **Tier 1 (video only):** RTMP/RTSP push to the field station media server, or file upload. The pilot or operator tags the zone (`zone_check.coverage_fraction` is set by hand). | P0 |
+| T-DRN-3 | **Tier 2 (video + telemetry):** read telemetry from (a) sidecar `.SRT` subtitle files that many DJI models record alongside video, (b) supported flight-log formats, or (c) telemetry in the stream. Missing fields (e.g. heading or gimbal pitch) are reported, and `geo_quality` is lowered to match. | P0 |
+| T-DRN-4 | **Tier 3 (SDK, P1):** the Pilot Companion streams video and telemetry at ≥ 5 Hz to the field station over the LAN (WebSocket + RTSP/RTMP), and runs waypoint patrols uploaded from the patrol planner. Reference rig: Mini 3 + RC-N1 (PRD §8.2). | P1 |
+| T-DRN-5 | **Tier 4 thermal:** a second video source is linked to the same patrol (`has_thermal = true`) and runs the thermal model. | P1 |
+| T-DRN-6 | **Tier 5 dock:** a connector interface (`DroneFleetConnector`) is defined now and implemented in P2. | P2 |
+| T-DRN-7 | No patrol can start unless the drone's registration, the pilot's certificate and the site's area permission are all valid on the patrol date. If not, the dashboard blocks the start and names what has expired (D19, PRD §11). | P0 |
+| T-DRN-8 | Multiple drones per site: each patrol is independent, and the planner assigns zones without overlap. | P1 |
+
+### 6.2 Video pipeline
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-VID-1 | The media server accepts RTMP and RTSP. Each stream key maps to a `video_source`, so the pilot app pushes to `rtmp://<field-station>/live/<stream-key>`. | P0 |
+| T-VID-2 | The pipeline decodes and samples frames at a configurable rate (default 5 fps for live; per-source for uploads) and timestamps each frame against stream time and telemetry time. | P0 |
+| T-VID-3 | Frames go to the detector in batches. If the hardware can't keep up, the pipeline **drops frames rather than letting latency build up** (live). Uploads process every sampled frame. | P0 |
+| T-VID-4 | AI results go back to the dashboard over WebSocket as overlay data (boxes, labels, confidence, track ids) tied to frame timestamps. Video goes to the dashboard over WebRTC from the media server. | P0 |
+| T-VID-5 | The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as evidence. | P0 |
+| T-VID-6 | Periodic analysis: uploaded clips, images and their sidecar files are queued as jobs, and results enter the same rules path as live observations (D8). | P0 |
+
+---
+
+## 7. AI subsystem
+
+### 7.1 Model interface (D26 / O4)
+
+The model is not chosen yet, so every model sits behind one interface:
+
+```python
+class Detector(Protocol):
+    model_id: str            # e.g. "person-rgb"
+    model_version: str
+    modality: Literal["rgb", "thermal"]
+    classes: list[str]       # e.g. ["person", "animal:leopard", "fire", "smoke"]
+    licence: str             # SPDX id, checked before a release build
+    def infer(self, frames: list[np.ndarray]) -> list[list[Detection]]: ...
+```
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-AI-1 | Models are loaded from a **model registry** manifest (id, version, ONNX file, input size, classes, licence, sha256). The field station runs whatever the manifest points to, on whichever execution provider the hardware has. | P0 |
+| T-AI-2 | The release build fails if any loaded model's `licence` is not on an approved list. **The approved list stays empty until O4 is decided.** Development builds can use any model. | P0 |
+| T-AI-3 | **Model families** (one or more implementations of each): `person` (RGB, A1), `person-thermal` (A12), `posture` (lying vs upright on a person crop, A4), `wildlife` (A8), `fire-smoke` (A9), `obstruction` (A10). | P0: person. P1: the rest |
+| T-AI-4 | **Tracking:** a multi-object tracker (IoU/motion-based, e.g. ByteTrack-style) gives each detection a `track_id` within a video source, so counts aren't inflated (A1). Track ids are never linked across sources or to identities. | P0 |
+| T-AI-5 | Every observation records `model_id`, `model_version` and confidence (F-AI-7). | P0 |
+| T-AI-6 | **Feedback:** operators can mark an observation correct or incorrect. Those labels and evidence frames are exported as an evaluation set (F-AI-9). | P1 |
+| T-AI-7 | **Evaluation harness:** an offline script computes precision and recall per class on a labelled clip set, and reports results per hardware profile (O3). It is used to set alert thresholds and check the PRD §15 target of ≥ 90 % person recall. | P0 |
+| T-AI-8 | No face detection, face crops or re-identification embeddings are computed or stored. | P0 |
+
+### 7.2 Georeferencing (pixel → ground)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-GEO-1 | For each detection with telemetry: take the bottom-centre pixel of the box, cast a ray using the camera intrinsics (from the capability profile or focal length) and the camera direction (aircraft yaw + gimbal pitch/yaw), then intersect it with the site's **DEM** (from the offline pack). | P0 |
+| T-GEO-2 | If yaw or gimbal angles are missing, fall back to a **nadir assumption** (camera pointing straight down) with `geo_quality = coarse`, plus an error radius based on altitude. Without position, `geo_quality = none` and the observation is assigned only to the zone the operator tagged. | P0 |
+| T-GEO-3 | Each observation stores an estimated error radius. Off-route (A2) and restricted-zone (A7) alerts fire only when `distance − error_radius > threshold`, which avoids false alerts from bad telemetry. | P0 |
+| T-GEO-4 | During pilot setup, accuracy is checked against surveyed ground markers. Results are recorded per drone. | P0 |
+
+### 7.3 Detection rules (A1–A12)
+
+All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). The defaults below are starting values to adjust in the pilot. They are not product decisions.
+
+| Rule | Logic | Inputs | Default params | Priority |
+|---|---|---|---|---|
+| **A1** Count | Unique `track_id`s of class `person` with confidence ≥ c, inside the zone being checked. Writes a `zone_check`. | Observations | c = 0.4 | P0 |
+| **A2** Off-route | Ground point (or GPS fix) outside the corridor for the nearest segment by more than d | Observations with geo, `position_fix` | d = 25 m beyond corridor; GPS: accuracy-aware | P0 |
+| **A3** Stationary | Same subject (GPS subject, or a person at the same ground location ± r across zone checks) not moving for more than t | GPS fixes, repeated zone checks | r = 10 m, t = 10 min | P0 |
+| **A4** Possible fall | Posture model says "lying" with confidence ≥ c, outside known rest areas | Person crops | c = 0.6 | P1 |
+| **A5** Group separation | Spread of a group's GPS fixes > s, **or** visual count in a zone < expected group count by ≥ 1 for two checks in a row | GPS, expected presence, A1 | s = 300 m | P1 |
+| **A6** Missing / overdue | Expected arrival window (start + checkpoint offset ± tolerance) has passed with no scan, **and** no recent GPS from the subject in or beyond that segment | Checkpoints, scans, GPS | grace = tolerance_min | P0 |
+| **A7** Restricted area | Ground point or GPS fix inside a `restricted_area` polygon, after error radius | Observations with geo, GPS | — | P0 |
+| **A8** Wildlife | Wildlife class with confidence ≥ c; distance to corridor reported | Wildlife model | c = 0.5 | P1 |
+| **A9** Fire/smoke | Fire or smoke class with confidence ≥ c; thermal hotspot above a threshold relative to surroundings | Fire-smoke model, thermal | c = 0.5 | P1 |
+| **A10** Obstruction | Change score against reference imagery for that zone above a threshold, and/or obstruction class detected | Reference images, model | — | P1 |
+| **A11** Crowding | People per 100 m of corridor > n | A1 + geo, or A1 + zone length | n = 25 | P0 |
+| **A12** Night detection | A1 running on the thermal source | Thermal model | as A1 | P1 |
+| **Zone staleness** | `now − last zone_check > patrol_interval_s` turns the zone red | `zone_check` | per zone | P0 |
+
+**Expected-presence engine (T-RULE-1, P0):** For each group, compute the expected segment at time *t* from the trek start, checkpoint offsets and the last scan or GPS fix (interpolated along the route at the group's observed pace). This feeds A5, A6 and the "expected" numbers in the patrol instructions and dashboard (PRD §6.1, §8.1).
+
+---
+
+## 8. Patrol planner — F-DRN-4, F-DRN-5, F-ALT-7
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-PAT-1 | Keeps a priority queue of zones. Priority = staleness (time since last check ÷ interval) + boost for zones with open alerts + boost for zones where groups are expected now. | P0 |
+| T-PAT-2 | **Assisted mode:** shows the next instruction: zone, target point, altitude, camera angle, scan duration, and expected groups and counts (PRD §8.1 example). Pilot actions: *start scan / done / skip (reason)*. | P0 |
+| T-PAT-3 | When an alert opens, its zone jumps to the front of the queue automatically (re-inspection, F-ALT-7). This is **not** an escalation, so it needs no confirmation. | P1 |
+| T-PAT-4 | **Battery planning:** estimates flight time per instruction from distance and scan time, and warns when remaining battery won't cover going there and back plus a margin. Uses telemetry battery level when available. | P1 |
+| T-PAT-5 | **Autonomous mode (Tier 3):** turns the next N zones into a waypoint mission for the Pilot Companion. The pilot must approve each mission upload. | P1 |
+
+---
+
+## 9. Alerts, incidents and notifications — D10, D16
+
+### 9.1 Alert lifecycle
+| ID | Requirement | Priority |
+|---|---|---|
+| T-ALT-1 | Rules emit *candidates*. A candidate with the same `dedup_key` (rule + subject, or rule + 30 m grid cell + zone) inside a window (default 15 min) updates `last_seen`, evidence and confidence on the existing alert instead of creating a new one (F-ALT-8). | P0 |
+| T-ALT-2 | Detection-to-alert latency ≤ 5 s at the 95th percentile on the field station (PRD §11). | P0 |
+| T-ALT-3 | An alert carries its location, the zone, the related trek or group where known, confidence and at least one evidence frame or clip (F-ALT-2). | P0 |
+| T-ALT-4 | Operator actions are `ack`, `dismiss` (reason required), `reinspect` and `escalate`. Each is recorded in `alert_action` and the audit log. | P0 |
+
+### 9.2 The human-confirmation guarantee
+| ID | Requirement | Priority |
+|---|---|---|
+| T-ALT-5 | The notification service **only accepts work for an `incident`**. An incident can only be created by a logged-in user's `escalate` action. No rule, job or automated process has a code path that creates incidents or sends notifications. This is enforced in the service layer and covered by a test that fails if any non-user code path reaches it. | P0 |
+
+### 9.3 Incident states (F-ALT-5)
+`open → team_notified → en_route → on_scene → resolved | false_alarm`. A user can move to any later state. Moving back needs a note. Every move is an `incident_transition`.
+
+### 9.4 Notification channels (D16, F-ALT-6)
+| Channel | Behaviour | Priority |
+|---|---|---|
+| `radio_script` | Builds a short script to read aloud: incident id, what was seen, coordinates (decimal degrees plus a site grid reference), nearest checkpoint or landmark, distance and bearing from it, and what to look for. Shown full-screen with "read out" confirmation. | P0 |
+| `onsite_briefing` | Same content plus a map and evidence image, as a full-screen view for a team at the control point. | P0 |
+| `sms` / `push` | Queued in `notification`. Sent through a `NotificationProvider` interface whenever the field station or cloud has signal. Status is tracked. Recipients are **team roster entries (role and number)**, kept on the site, not trekker data. | P0 |
+| Retries | Exponential backoff. Messages that fail or are still queued after N minutes are surfaced on the dashboard. | P0 |
+
+The SMS provider is not chosen yet (see §20).
+
+---
+
+## 10. Registration, identity and devices
+
+### 10.1 Booking API (D22, F-REG-1/2/7)
+Base: `https://<cloud>/api/v1`. Auth: `Authorization: Bearer <operator API key>`. Every write needs an `Idempotency-Key` header.
+
+| Method & path | Purpose |
+|---|---|
+| `GET /sites/{site}/routes` | List route ids and names available for booking |
+| `POST /registrations` | Create or update a registration |
+| `POST /registrations/{booking_ref}/cancel` | Cancel |
+| `GET /registrations/{booking_ref}` | Status (`booked`/`checked_in`/`on_trail`/`checked_out`) |
+| `POST /webhooks` | Register a callback URL for status changes (optional) |
+
+**Request schema (strict):**
+```json
+{
+  "booking_ref": "string (opaque, ≤64 chars)",
+  "site_id": "uuid", "route_id": "uuid",
+  "trek_date": "YYYY-MM-DD", "start_time": "HH:MM",
+  "participant_count": 6,
+  "groups": [{ "label": "optional", "size": 6 }]
+}
+```
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-REG-1 | The schema is **closed** (`additionalProperties: false`). An unknown field is rejected with `422`, never silently dropped (PRD F-REG-2: reject). | P0 |
+| T-REG-2 | **Personal-data screen:** `booking_ref` and `label` are rejected if they match patterns for phone numbers, emails, Aadhaar/PAN-like IDs or long runs of letters that look like names (heuristic). The error tells the partner which field to fix. | P0 |
+| T-REG-3 | Rate limit per API key. All requests logged without bodies. | P0 |
+| T-REG-4 | The CSV fallback uses the same schema and validator (F-REG-3). | P1 |
+| T-REG-5 | Registrations flow to the field station by sync pull (T-SYNC-3). The readiness check (T-SYNC-7) flags treks whose registrations aren't on the field station yet. | P0 |
+| T-REG-6 | **Billing:** `billing_count` is the number of distinct `trekker`s with a `base_in` scan per registration, finalised when the trek closes. It's exposed to the operator account through the API (D17). | P0 |
+
+### 10.2 Check-in and credentials (F-REG-5/6, F-TRK-1)
+| ID | Requirement | Priority |
+|---|---|---|
+| T-ID-1 | At check-in, the Checkpoint App creates `trekker` rows (and groups, if they weren't supplied) for a registration, up to `participant_count`. This works offline. | P0 |
+| T-ID-2 | QR credentials carry only a random token (no meaning, no personal data), encoded as `TT1:<site>:<token>`. NFC tags store the same string (NDEF text) or are bound by tag UID. | P0 |
+| T-ID-3 | Scans are validated offline against the local credential list and recorded as a `scan_event`. Duplicate scans within 60 s are merged. | P0 |
+| T-ID-4 | Supports printing QR wristband sheets and showing a QR on screen. | P0 |
+| T-ID-5 | Check-out (`base_out`) closes the trekker's day. It unbinds the device (`unbound_at`) and revokes the credential. | P0 |
+
+### 10.3 Device gateway (D25, F-TRK-2/3)
+```python
+class DeviceAdapter(Protocol):
+    adapter_id: str                       # e.g. "tracker-app", "mqtt-generic", "<vendor>"
+    def parse(self, raw: bytes, meta: dict) -> list[DeviceReading]: ...
+
+@dataclass
+class DeviceReading:
+    external_id: str; t: datetime
+    lat: float | None; lon: float | None; accuracy_m: float | None
+    battery_pct: float | None; extra: dict   # e.g. BLE sightings
+```
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-DEV-1 | Ingest over **HTTP POST** (field station and cloud) and **MQTT** (field station). Each adapter turns raw messages into `DeviceReading`s, which become `position_fix` rows for the trekker or group the device is bound to. | P0 |
+| T-DEV-2 | Binding happens at check-in by scanning the device's code or entering its id. Readings from an unbound device are kept for 24 h and then discarded. | P0 |
+| T-DEV-3 | Ships with the `tracker-app` adapter (C5) and a documented `generic-json` adapter. A vendor-specific adapter is added once O2 is decided. | P0 |
+| T-DEV-4 | The dashboard shows each device's last-seen time and battery. | P0 |
+| T-TRK-1 | **Tracker App:** no account and no personal fields. A session is created by scanning the group's QR. It records GPS every 30 s (configurable), buffers points while offline, and uploads in bursts to whichever of the field station or cloud it can reach. Shows a clear "sharing location" indicator and a stop button. | P0 |
+
+---
+
+## 11. Dashboard (C3) — D13, F-UI-*
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-UI-1 | Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups, Alerts & Incidents, Drones, Sync. The layout is saved per site (and per user, *should*). | P0 |
+| T-UI-2 | Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upsert`, `incident.transition`, `position.batch`, `drone.status`, `sync.status`). The client reconnects and catches up from the last cursor. | P0 |
+| T-UI-3 | The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints, restricted areas, drone positions with camera footprints (when telemetry exists), observations, GPS fixes and alerts. It has no internet dependency. | P0 |
+| T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by frame timestamp. Target: overlay ≤ 1 s behind frame arrival at the field station (PRD §11). Latency added before arrival (drone → phone → RTMP, typically seconds) is measured and shown, but isn't part of this budget. | P0 |
+| T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygons; corridor width per segment (F-MAP-1–4). | P0 |
+| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station downloads it before going offline (F-MAP-5). | P0 |
+| T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | P0 |
+| T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CSV and PDF (F-UI-9). | P1 |
+| T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | P1 |
+| T-UI-10 | Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11). | P0 |
+
+---
+
+## 12. Privacy and retention — D12, D23, PRD §11
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-PRV-1 | No table has a column for a trekker's name, phone, email, government ID, photo or face data. A schema test fails the build if one is added. | P0 |
+| T-PRV-2 | Retention is set per customer and site (`site.retention_policy`): `routine_evidence_days`, `incident_evidence_days`, `raw_video_days`, `position_fix_days`. **There are no product defaults until O5 is decided.** The setup wizard requires values before a site can go live. | P0 |
+| T-PRV-3 | A retention job runs every day on both field station and cloud. It deletes expired objects and rows, and records counts (never content) in the audit log. Evidence linked to an open incident is kept until the incident closes, then follows `incident_evidence_days`. | P0 |
+| T-PRV-4 | Logs, crash reports and telemetry exports must not contain video frames or position fixes. | P0 |
+| T-PRV-5 | A record of processing activities is kept for compliance with the DPDP Act 2023 (data categories, purposes, retention). Even though personal data is excluded by design, aerial video of people can still be personal data, so it is treated as such. | P0 |
+
+---
+
+## 13. Security
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-SEC-1 | Staff log in with a password and TOTP. Field station sessions work offline using locally cached, hashed credentials synced from the cloud. | P0 |
+| T-SEC-2 | Phase 1 has one role (`operator`, D2), but every endpoint already passes through a permission check so roles can be added in Phase 2 without touching endpoints. | P0 |
+| T-SEC-3 | **Node enrolment:** each field station, Checkpoint App and Tracker App session is enrolled with a one-time code and receives a revocable token. The field station also receives a client certificate for sync. | P0 |
+| T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled devices). RTMP on the LAN is protected by per-stream keys. | P0 |
+| T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | P0 |
+| T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken chain raises an alert. | P0 |
+| T-SEC-7 | Dependency scanning and container image scanning run in CI. | P0 |
+
+---
+
+## 14. Non-functional requirements (from PRD §11 and §15)
+
+| Area | Requirement | Verification |
+|---|---|---|
+| Latency | Overlay ≤ 1 s after frame arrival. Detection → alert ≤ 5 s (95th percentile). Alert → operator view ≤ 10 s end-to-end (PRD §15). | Load test with recorded streams on each hardware profile |
+| Throughput | At least one live 1080p stream at ≥ 5 analysed fps on a GPU laptop or edge box. On CPU-only, the achieved fps is measured and reported, with no fixed target (O3). | Benchmark script (T-OPS-3) |
+| Availability | The field station keeps running when cloud, LAN devices or the drone link drop. Services restart automatically. | Chaos test: disconnect each dependency |
+| Durability | Zero data loss on power cut: Postgres with `fsync` on and synchronous commit for events. The outbox is in the same transaction. | Power-pull test |
+| Offline | Every P0 flow passes its end-to-end test with the cloud blocked. | CI e2e suite in "offline" mode |
+| Multi-site | Cloud handles ≥ 10 sites in Phase 1 without changes (sizing assumption, revisit). | Load test |
+| Residency | All cloud resources in an India region (D20). | Infrastructure-as-code policy check |
+| Personal data | Zero personal fields (PRD §15). | T-PRV-1 schema test, T-REG-2 tests |
+
+---
+
+## 15. Operations and deployment
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if present and falling back to CPU. | P0 |
+| T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each update has a rollback path. | P0 |
+| T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | P0 |
+| T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 80 %. | P0 |
+| T-OPS-5 | Cloud infrastructure is defined as code. It has separate staging and production environments, with daily backups and point-in-time recovery for Postgres. | P0 |
+| T-OPS-6 | Structured JSON logs and metrics (Prometheus format) on both field station and cloud. Field metrics sync as summaries. | P1 |
+
+---
+
+## 16. Repository layout
+
+```
+/apps
+  /server          FastAPI app (role = field | cloud), domain logic, rules engine, sync
+  /vision          video pipeline, detector registry, tracker, georeferencer
+  /dashboard       React command centre
+  /checkpoint-pwa  C4
+  /tracker-pwa     C5
+  /pilot-android   C7 (P1)
+/packages
+  /schemas         shared JSON Schemas / Pydantic + generated TS types
+/deploy
+  /field           docker-compose, MediaMTX, Mosquitto config
+  /cloud           infrastructure-as-code
+/data
+  /samples         sample site, route GPX, registration JSON, short drone clips + SRT
+/models            model manifests (no weights committed)
+/docs              PRD.md, TRD.md, ADRs
+```
+
+---
+
+## 17. Testing strategy
+
+| Level | What |
+|---|---|
+| Unit | Rules A1–A12 against synthetic inputs, georeferencing maths, sync conflict rules, personal-data screen, dedup |
+| Contract | Booking API schema tests. Generated TypeScript types match the server. |
+| Integration | Recorded RTMP stream → observations → alert, run against Postgres/PostGIS in containers |
+| End-to-end | The PRD §12 scenario run as a scripted test with sample data, **with the cloud blocked**, ending with the radio script shown and the SMS still queued |
+| Safety | T-ALT-5 test: no automated path creates an incident or notification |
+| AI evaluation | T-AI-7 harness on labelled clips of Indian forest trails (to be collected at the pilot site, O1) |
+| Field | Ground-marker georeferencing check (T-GEO-4) and power-pull test before go-live |
+
+Each build step in §18 comes with sample data, so it can be checked without flying (PRD §16).
+
+---
+
+## 18. Build plan (follows PRD §16 build order)
+
+| Step | Deliverable | Covers | Done when |
+|---|---|---|---|
+| 1 | Repo skeleton, multi-site data model, migrations, CI | §4, §16, T-PRV-1 | Migrations apply; schema test passes; CI green |
+| 2 | Route/zone/checkpoint editor, offline pack, map panel | T-UI-3/5/6 | Sample route drawn, zones auto-split, map works offline |
+| 3 | Booking API, personal-data screen, check-in PWA, credentials, device gateway, billing counts | §10 | Sample registrations pushed → synced → checked in offline → billing count correct |
+| 4 | Expected-presence engine; GPS/scan rules A2, A3, A6, A7 (GPS side) | §7.3 | Scripted overdue and off-route scenarios raise the right alerts |
+| 5 | Media server, video pipeline, person detector + tracker, live overlay | §6.2, T-AI-1/3/4 | Sample clip streamed over RTMP shows boxes ≤ 1 s behind frame arrival; A1 count correct |
+| 6 | Telemetry (SRT), georeferencing, zone checks, patrol planner (assisted) | §6.1, §7.2, §8 | Sample clip + SRT places detections within the expected error radius; A2/A7/A11 visual alerts |
+| 7 | Alerts, dedup, incidents, notifications (radio script, onsite, SMS queue), audit chain | §9, T-SEC-6 | PRD §12 e2e scenario passes offline |
+| 8 | Sync push/pull, conflict rules, evidence upload, retention job | §5, §12 | Field ↔ cloud round trip after a 24 h offline period with no loss |
+| 9+ | Phase 1b: Pilot Companion, A4/A5/A8/A9/A10/A12, thermal, CSV fallback, reports, multi-drone | P1 items | Per item |
+
+---
+
+## 19. Traceability (PRD → TRD)
+
+| PRD | TRD |
+|---|---|
+| F-MAP-1–8 | §4.2, T-UI-3, T-UI-5, T-UI-6, §2.3 (site scoping) |
+| F-REG-1–7 | §10.1, §10.2 |
+| F-TRK-1–6 | §10.2, §10.3, T-RULE-1, §7.3 (A6) |
+| F-DRN-1–10 | §6.1, §6.2, §8 |
+| F-AI-1–9 | §6.2, §7 |
+| F-ALT-1–8 | §7.3, §8 (T-PAT-3), §9 |
+| F-UI-1–10 | §11, T-SYNC-8 |
+| PRD §10 offline | §2, §5, §14 |
+| PRD §11 NFRs | §12, §13, §14 |
+| D14 multi-site | §2.3, §4 |
+| D16 off-grid alerts | §9.4 |
+| D17 billing | T-REG-6 |
+| D19 permissions | T-DRN-7, §4.1 |
+| D20 India region | §3, §14 |
+| D21 / O3 hardware | §3 (ONNX Runtime), T-OPS-1, T-OPS-3 |
+| D22 booking API | §10.1 |
+| D23 retention | T-PRV-2, T-PRV-3 |
+| D25 / O2 wearables | §10.3 |
+| D26 / O4 model licence | §7.1, T-AI-2 |
+
+---
+
+## 20. Open technical items
+
+Items carried over from the PRD stay open. The others are new technical questions this TRD has found. Each needs a decision from you; none is decided here.
+
+| # | Item | Source | Blocks |
+|---|---|---|---|
+| O1 | Pilot trail. Needed for real evaluation footage, DEM and tile extent, and site radio procedures | PRD | Step 6 field checks, T-AI-7 data |
+| O2 | Wearable device. Determines the vendor adapter and transport (BLE / cellular / LoRa) | PRD | Vendor adapter only (generic adapter ships in Step 3) |
+| O3 | Field station hardware. Decide from T-OPS-3 benchmark results | PRD | Pilot hardware purchase |
+| O4 | Detection model and its licence. Approved-licence list for T-AI-2 | PRD | Release build |
+| O5 | Default retention values for new customers (each customer can still change them) | PRD | Site go-live wizard defaults |
+| O6 | First booking partners | PRD | Partner onboarding (API ships regardless) |
+| TQ1 | **SMS/push provider** for India (DLT-registered sender for SMS) | TRD | Sending SMS in production (queue works without it) |
+| TQ2 | **Walk-in or late bookings when the field station is offline.** The PRD has no rule for check-in of a booking that hasn't synced to the field station yet. Options: refuse, or allow a provisional registration reconciled on sync | TRD | T-ID-1 edge case |
+| TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
+| TQ4 | **Which drone app pushes RTMP for Tier 1/2 in the pilot** (e.g. DJI Fly's live-stream option, where the model supports it) vs waiting for the Pilot Companion. Confirm on the Mini 3 | TRD | Step 5 field validation |
+| TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
