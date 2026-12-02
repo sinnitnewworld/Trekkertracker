@@ -63,7 +63,7 @@ flowchart TB
 | Guide on a shared Checkpoint phone | Device token + personal 6-digit PIN | Platform admin / site lead | Disable user; 5 wrong PINs lock the guide on that device |
 | Pilot stream | Per-stream RTMP key | Patrol start | Expires at patrol end |
 
-**Authorisation:** Phase 1 has one role (`operator`, D2). Every endpoint still passes through a `require(permission)` check backed by a permission table, so Phase 2 roles (pilot, forest dept, rescue, trekking company) only need data changes, not code changes (TRD T-SEC-2). Site scoping is enforced in the data access layer: a query without `site_id` in scope fails.
+**Authorisation:** scoped roles as defined in [doc 11](11-roles-and-permissions.md) (D61). Every endpoint still passes through a `require(permission)` check backed by a permission table, so Phase 2 roles (pilot, forest dept, rescue, trekking company) only need data changes, not code changes (TRD T-SEC-2). Site scoping is enforced in the data access layer: a query without `site_id` in scope fails.
 
 ---
 

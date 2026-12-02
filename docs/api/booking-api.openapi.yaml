@@ -429,6 +429,8 @@ components:
         trek_date: { type: string, format: date }
         start_time: { type: string }
         participant_count: { type: integer }
+        minors_present: { type: boolean }
+        guardian_consent_confirmed: { type: boolean }
         groups:
           type: array
           items: { $ref: '#/components/schemas/GroupInput' }
@@ -478,6 +480,18 @@ components:
         status: { $ref: '#/components/schemas/RegistrationStatus' }
         checked_in_count: { type: integer }
         checked_out_count: { type: integer }
+        incident:
+          description: Only on registration.incident events (D46). No evidence or personal data.
+          type: object
+          additionalProperties: false
+          required: [group_code, zone, status]
+          properties:
+            group_code: { type: string, examples: [G-12] }
+            zone: { type: string, examples: [Zone 3] }
+            status: { type: string, enum: [open, team_notified, en_route, on_scene, resolved, false_alarm] }
+            possible_involvement:
+              type: boolean
+              description: True when the alert matched several groups and this booking's group was one of them.
 
     BillingLine:
       type: object

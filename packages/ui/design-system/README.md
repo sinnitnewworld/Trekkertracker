@@ -16,7 +16,7 @@ Trekker Tracker shows a control room whether everyone on a trekking route is saf
 | Zone not checked within its time | Amber (`status-warning`) | Clock | Check overdue | `status="stale"` |
 | Act now | Red (`status-alert`), solid | Alert circle | Alert | `status="alert"` |
 | Not checked yet today | Grey (`status-neutral`) | Dashed circle | Not checked | `status="unknown"` |
-| Drone flying not allowed | Grey (`status-neutral`) | Ban | No-fly | `status="aerial_unavailable"` |
+| No drone check possible (no-fly order, weather or night) | Grey (`status-neutral`) | Ban | No drone check, or the reason: No-fly / Weather / Night | `status="aerial_unavailable"` |
 
 Text in a status colour sits on its matching `-tint` background, or on `surface-raised`. Text on a solid status colour uses the matching `on-…` token.
 

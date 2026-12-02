@@ -217,12 +217,18 @@ Note that **Alert → Clear requires a fresh check**. Closing the alert alone do
 ```mermaid
 stateDiagram-v2
   [*] --> Registered
-  Registered --> CheckedIn: base_in scan
+  Registered --> CheckedIn: check-in at an entry
   CheckedIn --> OnTrail: first checkpoint / GPS on route
+  OnTrail --> AtCamp: camp roll call (multi-day)
+  AtCamp --> OnTrail: camp departure roll call
+  OnTrail --> Returning: turn back (D51)
+  Returning --> CheckedOut: check-out at an exit
   OnTrail --> Overdue: arrival window missed (A6)
   Overdue --> OnTrail: scan / GPS / drone match
-  OnTrail --> CheckedOut: base_out scan
-  Overdue --> CheckedOut: base_out scan
+  OnTrail --> CheckedOut: check-out at an exit
+  Overdue --> CheckedOut: check-out at an exit
+  Overdue --> Evacuated: incident resolved as evacuated
+  Evacuated --> [*]
   OnTrail --> Unresolved: day closing, no check-out
   Overdue --> Unresolved: day closing, no check-out
   Unresolved --> ClosedManual: operator resolves with reason

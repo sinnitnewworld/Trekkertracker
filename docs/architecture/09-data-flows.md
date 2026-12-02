@@ -91,7 +91,7 @@ flowchart TB
 | DF-02 | Offline pack & model distribution | New pack/model published | Cloud object store → field | `/admin/v1/packs`, `/admin/v1/models`, `/sync/v1/pull`, `/sync/v1/blobs` | offline_pack, model files | Needs link before the trek |
 | DF-03 | Booking intake | Partner books a trek | Partner → booking API → cloud DB → field | `/api/v1/registrations` | registration (C1) | Cloud side always on; field receives on next pull |
 | DF-04 | Pre-trek readiness | Operator opens readiness / trek start | Field DB → dashboard; paper pack PDF | `/app/v1/treks/{id}/readiness`, `/paper-pack` | readiness result, paper pack | ✅ |
-| DF-05 | Check-in & binding | Group arrives at base | Checkpoint App → field | `/app/v1/checkin/*` | trekker, trek_group, credential, device binding, scan `base_in` (C1) | ✅ (App queues, field local) |
+| DF-05 | Check-in & binding | Group arrives at an entry point | Checkpoint App → field | `/app/v1/checkin/*` | trekker, trek_group, credential, device binding, scan `base_in` (C1) | ✅ (App queues, field local) |
 | DF-06 | Checkpoint scans | Guide scans on trail | Checkpoint App (offline) → field (later) | `/app/v1/checkpoint/batch` | scan_event (C1) | ✅ queued on phone |
 | DF-07 | Tracker App GPS | Phone records a fix | Tracker App → field (LAN) or cloud (mobile data) → sync | `/app/v1/tracker/fixes` | position_fix (C1) | ✅ buffered on phone |
 | DF-08 | Wearable data | Device or gateway reports | Gateway → MQTT/HTTP → field (or cloud) | MQTT `tt/{site}/dev/…`, `/api/v1/devices/{adapter}/readings` | position_fix, device last-seen (C1) | ✅ |
@@ -112,6 +112,10 @@ flowchart TB
 | DF-23 | Health & fleet telemetry | Every 30 s / on change | Field → sync → cloud fleet view | `/sync/v1/heartbeat` | heartbeat, metric summaries | Waits for link |
 | DF-24 | Company view | Company user opens its view; incident escalated | Cloud DB (or field on LAN) → company view; webhook | `/app/v1/company/*`, webhook `registration.incident` | — (reads only its own account's data) | Cloud: stale with "as of"; field LAN: live |
 | DF-25 | Registration import and on-site registration | File upload or scheduled pull; guide registers walk-ins | Permit portal → importer → registrations; Checkpoint App → field | `/admin/v1/sites/{id}/imports`, `/app/v1/checkin/batch` | registration (C1), `source` = import / onsite | Imports need a link; on-site registration works offline |
+| DF-26 | Camp link | Roll call, alert, incident or heartbeat at a camp | Camp kit → LoRa / satellite → base (and cloud) | `CampLink` compact messages | Summaries only; full records on return | Designed for no internet |
+| DF-27 | Turn back and roll calls | Guide records a turn back or roll call | Checkpoint App → control point → base → cloud; company view | `/app/v1/groups/{id}/turn-back`, `/camps/{id}/roll-call` | turn_back, scan_event (C1) | ✅ |
+| DF-28 | Weather forecast | Hourly when the cloud is online | Provider → cloud → field and camp kits | `WeatherProvider`, `/sync/v1/pull` | forecast cache | Uses the last forecast offline |
+| DF-29 | Agency handover | Operator brings in an outside agency | Field → radio / phone / SMS; record → sync | `/app/v1/incidents/{id}/handovers` | incident_handover (C4) | ✅ (SMS queued) |
 
 ---
 
@@ -162,7 +166,7 @@ sequenceDiagram
     G->>G: create provisional registration (head count only)
   end
   G->>G: create trekkers (UUIDv7), bind QR/NFC + wearable
-  G->>F: POST /checkin/batch {registration|provisional, groups, trekkers, credentials, bindings, base_in scans}
+  G->>F: POST /checkin/batch {registration|onsite|provisional, groups, trekkers + staff, credentials, bindings, check_in scans}
   F->>FD: insert (idempotent by id) + outbox
   F-->>G: 200 {accepted, rejected[]}
   Note over G,F: If the LAN is down, the batch stays in IndexedDB and is retried
@@ -244,7 +248,7 @@ sequenceDiagram
   participant F as Field
   participant C as Cloud
   participant P as Partner
-  G->>F: base_out scans (credentials revoked, devices unbound)
+  G->>F: check_out scans at an exit (credentials revoked, devices unbound)
   F->>F: operator: POST /treks/{id}/close
   alt unresolved trekkers or open incidents (D31)
     F-->>F: 409 close_blocked {unresolved[], open_incidents[]}

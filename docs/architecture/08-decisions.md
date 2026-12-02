@@ -132,6 +132,8 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 | TQ3 cloud provider | Infrastructure as code + `ObjectStore` interface | Any S3-compatible storage + managed Postgres |
 | TQ4 Mini 3 RTMP | `VideoSource` (RTMP or upload) | Upload path always available |
 | TQ5 map source | `MapPackSource` | Developer tiles for samples only |
+| TQ6 weather provider | `WeatherProvider` | No forecast; pilot enters conditions |
+| TQ7 camp links | `CampLink` (LoRa, satellite) | Voice radio; full sync on return |
 
 ---
 

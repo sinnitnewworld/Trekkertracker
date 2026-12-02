@@ -108,6 +108,17 @@ class WeatherProvider(Protocol):
 ```
 The cloud calls the provider hourly per site and syncs forecasts down. Field stations and camp kits never call it directly, so they keep working offline with the last forecast and its age.
 
+## 6.4c Camp links (D56, TQ7)
+
+```python
+class CampLink(Protocol):
+    kind: Literal["lora", "satellite"]
+    max_payload_bytes: int
+    def send(self, msg: CompactMessage) -> SendResult: ...   # priority-queued by the caller
+    def receive(self) -> list[CompactMessage]: ...
+```
+LoRa radios and the satellite messenger are adapters behind this interface. Message types and priorities: [doc 10 §10.5](10-multi-day-and-turn-back.md#105-links-between-camps-and-the-base).
+
 ## 6.5 Maps and terrain (TQ5)
 
 - The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).

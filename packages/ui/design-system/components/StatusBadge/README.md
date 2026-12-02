@@ -2,7 +2,7 @@ Shows the status of a zone, group or item with a colour, an icon and a word: gre
 
 ## Props
 - `status`: `clear` | `warning` | `stale` | `alert` | `unknown` | `aerial_unavailable`
-- `label`: a more specific word, e.g. "Count mismatch" or "Late 18 min"
+- `label`: a more specific word, e.g. "Count mismatch", "Late 18 min", or the reason a drone check isn't possible: "No-fly", "Weather", "Night"
 
 ## Do
 - Use `stale` (Check overdue) when a zone hasn't been checked in time.

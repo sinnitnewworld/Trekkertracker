@@ -66,6 +66,13 @@ GET /sync/v1/pull?cursor=c_8812&limit=500
 ## 5.4 Entities pushed
 Everything the single-writer map ([doc 2 §2.6.1](../architecture/02-data-architecture.md#261-who-writes-what-single-writer-map)) marks as written on the field: registration status and provisional registrations, trekkers, groups (incl. splits), credentials, device bindings, scans, position fixes, patrols, video sources, telemetry, observations, zone checks, evidence metadata, alerts and actions, incidents and transitions, notifications, attention pages, shifts, no-fly changes, config versions made on the field, audit events.
 
+## 5.4b Camp kits
+
+- **Before the trek:** a camp kit is enrolled as a node of the site and pulls the full trek dataset from the **base field station** over the base LAN, using the same `/sync/v1` protocol (the base acts as the sync server for camp nodes).
+- **During the trek:** camp kits send compact messages over LoRa or satellite (architecture doc 10 §10.5); these are not Sync API calls.
+- **After the trek:** back on the base LAN, the camp kit pushes everything to the base with `/sync/v1/push`; records already received as compact messages are deduplicated by ID. The base then syncs to the cloud as usual.
+- New entities pushed: turn backs, roll calls, stage shifts, agency handovers, control-point heartbeats. New entities pulled: role assignments, agency contacts, duty roster, weather forecasts.
+
 ## 5.5 Errors
 | Code | Meaning | Agent behaviour |
 |---|---|---|

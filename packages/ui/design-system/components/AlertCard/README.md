@@ -13,3 +13,6 @@ One alert with its drone photo and the four things an operator can do: Acknowled
 
 ## Don't
 - Don't close alerts automatically.
+
+## Labels and API actions
+Acknowledge = `ack`, Look again = `reinspect`, Dismiss = `dismiss`, Escalate = `escalate` (App API §2.10).

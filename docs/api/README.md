@@ -130,6 +130,8 @@ Each request may send `X-Request-Id`. Every response returns `X-Request-Id` and 
 | API | Group | Endpoints | Spec |
 |---|---|---|---|
 | Booking | sites, treks, registrations, webhooks, billing | 11 | [01](01-booking-api.md) |
+| App: company and authority views | own bookings, groups, notices; site counts, incidents, events, export requests | 10 | [02 §2.17–2.18](02-app-api.md) |
+| App: trek operations | turn back, roll calls, stages, control points, agency handovers | 9 | [02 §2.4b, §2.11](02-app-api.md) |
 | App | session, config, treks & readiness, check-in, checkpoint, tracker, drones & patrols, uploads, observations & zones, alerts, incidents, attention, shifts, no-fly, reports, replica, health | ~70 | [02](02-app-api.md) |
 | Realtime | `/ws/app` message types, `/ws/pilot` | 20 message types | [03](03-realtime-api.md) |
 | Devices & media | device HTTP, MQTT topics, RTMP, uploads | 6 | [04](04-device-and-media-api.md) |

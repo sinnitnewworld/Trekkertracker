@@ -89,6 +89,8 @@ These are the things that change from one trek to another and affect the product
 
 ## 3. Scenario catalogue
 
+Statuses below are as found in the review, before the decisions in section 0. See section 0 for how each gap was resolved.
+
 ### 3.1 Groups and bookings
 
 | # | Scenario | Status | Current handling / what's missing |

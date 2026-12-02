@@ -18,7 +18,7 @@ This folder describes how Trekker Tracker is built. Each document covers one vie
 | 6 | [Integration architecture](06-integration-architecture.md) | Booking API, drones, wearables, SMS, maps: contracts and adapters |
 | 7 | [Operations architecture](07-operations-architecture.md) | Install, update, observe, back up, recover, scale |
 | 8 | [Architecture decision records](08-decisions.md) | Why each major choice was made, and what it costs |
-| 9 | [Data flows](09-data-flows.md) | Every path data takes (DF-01–DF-25), with the APIs that carry it |
+| 9 | [Data flows](09-data-flows.md) | Every path data takes (DF-01–DF-29), with the APIs that carry it |
 | 10 | [Trek types, multi-day and turning back](10-multi-day-and-turn-back.md) | Camps, stages, roll calls, camp kits, camp links, turning back |
 | 11 | [User roles and permissions](11-roles-and-permissions.md) | Every role, its scope, what it can do, and the rules around access |
 

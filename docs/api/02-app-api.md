@@ -61,7 +61,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | POST | `/checkin/groups/{group_id}/split` | `checkin` | `{new_group_id, trekker_ids[], label}` (D29) |
 | POST | `/checkin/groups/{group_id}/merge` | `checkin` | `{into_group_id}` |
 | POST | `/checkin/credentials/{id}/replace` | `checkin` | Lost wristband: revoke + issue (E-ID-3) |
-| POST | `/checkin/checkout/batch` | `checkin` | `base_out` scans → revoke credentials, unbind devices (TRD T-ID-5) |
+| POST | `/checkin/checkout/batch` | `checkin` | `check_out` scans at any exit (D47) → revoke credentials, unbind devices (TRD T-ID-5) |
 | GET | `/checkin/credentials/print?trek_id=` | `checkin` | Printable QR wristband sheet (TRD T-ID-4) |
 
 **Provisional registration shape (D38):**

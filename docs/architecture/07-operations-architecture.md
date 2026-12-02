@@ -112,3 +112,7 @@ The **cloud fleet view** shows each site's last heartbeat, level, versions and s
 | Footage request from authority | E-REG-1 |
 | Data deletion request | E-REG-2 |
 | Partner API key leak | E-BK-5 |
+| Camp kit setup and pre-trek data load | T-MD-6, E-MD-6 |
+| Camp not heard from | E-MD-1 |
+| Weather hold and stage shift | E-MD-4, T-WX-1 |
+| Turn back without escort | E-TB-1 |

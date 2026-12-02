@@ -28,7 +28,7 @@
 - Facial recognition or any biometric matching
 - Storing personal data
 - Long-endurance aircraft (D24)
-- Satellite communications (D16)
+- Satellite communications at the base (D16). Camps use a satellite messenger for status and SOS (D56).
 - Escalation to rescue teams without operator confirmation (D10)
 - Drone hardware
 
@@ -48,6 +48,9 @@
 | C6 | **Device Gateway** | Process on C1 (and an endpoint on C2) | Generic adapter for wearables and leader trackers | F-TRK-3, D25 |
 | C7 | **Pilot Companion** (P1) | Native Android app on the pilot's phone or controller | DJI Mobile SDK integration for Tier 3 drones: telemetry, video, waypoint patrols | F-DRN-6 |
 | C8 | **Enterprise/Dock Connectors** (P2) | Service on C2 | DJI Cloud API / FlightHub, Skydio | F-DRN-9 |
+| C9 | **Camp Kit** | One per camp on multi-day treks: edge box or laptop, drone, tablet, radio, LoRa radio, satellite messenger | The field station software in a `camp` role, owning the zones near its camp (D55, architecture doc 10) | F-MD-5 |
+| C10 | **Company View** | Served by C2 (and C1 on its LAN) | Read-only view of one trekking company's own bookings and groups (D45, D46) | F-SITE-6, F-SITE-7 |
+| C11 | **Authority View** | Served by C2 (and C1 on its LAN) | Read-only site view for forest departments and similar (D61) | F-ROLE-3 |
 
 ### 2.2 Topology
 
@@ -113,7 +116,7 @@ All tables have `id UUIDv7 PK`, `site_id` (except global tables), `created_at` a
 | `operator_account` | name (company name, not a person), status, billing_terms_ref |
 | `api_key` | operator_account_id, hashed_key, scopes, revoked_at |
 | `site` | name, utm_epsg, timezone, retention_policy (JSON, D23), field_station_id, trail_mode (`closed`/`open`, D41), billing_policy (JSON, D49) |
-| `user` | site_ids[], display_name (staff only), auth fields, role (single role `operator` in Phase 1, D2; table is ready for more roles) |
+| `user` | kind (`staff`/`company`/`authority`), display_name (staff and contacts only), auth fields (password, TOTP, guide PIN hashes), disabled_at. Roles are in `role_assignment` (§10.8, D61). |
 | `drone` | site_id, label, capability_profile (JSON, §6.1), registration_ref (Digital Sky UIN), permission_valid_until |
 | `pilot` | user_id, rpc_ref (remote pilot certificate), valid_until |
 | `permission` | site_id, type (`area_access`, `drone_ops`, …), issuer, valid_from, valid_until, document_ref (D19) |
@@ -136,9 +139,9 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 ### 4.3 Treks and identity
 | Table | Key columns |
 |---|---|
-| `trek` | route_id, route_version, date, start_time, expected_duration_min, status |
+| `trek` | route_id, route_version, start_date, end_date (multi-day, T-MD-1), start_time, expected_duration_min, status |
 | `registration` | operator_account_id, booking_ref (opaque, unique per operator; null while provisional), trek_id, participant_count, group_size, source (`api`/`import`/`onsite`, D48), provisional (bool, D38), override_extra_count (D28), status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
-| `trek_group` | registration_id, parent_group_id (split, D29), label (e.g. `G-12`), expected_size, leader_device_id |
+| `trek_group` | registration_id, parent_group_id (split or turn back, D29/D51), code (system `G-<n>`, T-SITE-11), partner_label, direction (`outbound`/`return`), exit_target_point_id, expected_size, leader_device_id |
 | `trekker` | group_id, short_code (e.g. `T-1847`), role (`trekker`/`guide`/`porter`/`cook`/`handler`, D43), status. **No other columns.** |
 | `credential` | trekker_id, kind (`qr`/`nfc`), token (random, 128-bit), issued_at, revoked_at |
 | `device` | kind (`tracker_app`/`wearable`/`leader_tracker`), adapter, external_id, bound_trekker_id or bound_group_id, bound_at, unbound_at |
@@ -146,7 +149,7 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 ### 4.4 Operations (append-only event tables)
 | Table | Key columns |
 |---|---|
-| `scan_event` | trekker_id, checkpoint_id or `base_in`/`base_out`, credential_kind, device_id, scanned_at |
+| `scan_event` | trekker_id, kind (`check_in`/`checkpoint`/`camp_in`/`camp_out`/`check_out`), point_id (entry, exit, checkpoint or camp, D47/D54), credential_kind, device_id, scanned_at |
 | `position_fix` | subject (trekker or group), source (`tracker_app`/`wearable`/`leader`), geom, accuracy_m, battery, fixed_at, received_at |
 | `patrol` | drone_id, pilot_id, mode (`manual`/`assisted`/`autonomous`), zone_ids[], status, started_at, ended_at, permission_ids[] |
 | `video_source` | patrol_id, kind (`live_rtmp`/`live_rtsp`/`sdk`/`upload`), uri, has_telemetry, has_thermal |
@@ -271,7 +274,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | **A3** Stationary | Same subject (GPS subject, or a person at the same ground location ± r across zone checks) not moving for more than t | GPS fixes, repeated zone checks | r = 10 m, t = 10 min | P0 |
 | **A4** Possible fall | Posture model says "lying" with confidence ≥ c, outside known rest areas | Person crops | c = 0.6 | P1 |
 | **A5** Group separation | Spread of a group's GPS fixes > s (per group). Visual path (closed trails only, D41): a zone's visual count < the **total** expected in that zone across all groups (D40) by ≥ 1 for two checks in a row | GPS, expected presence, A1 | s = 300 m | P1 |
-| **A6** Missing / overdue | Expected arrival window (start + checkpoint offset ± tolerance) has passed with no scan, **and** no recent GPS from the subject in or beyond that segment | Checkpoints, scans, GPS | grace = tolerance_min | P0 |
+| **A6** Missing / overdue | Expected arrival window (start + checkpoint offset ± tolerance; per stage and camp on multi-day treks, T-MD-1/2) has passed with no scan, **and** no recent GPS from the subject in or beyond that segment | Checkpoints, scans, GPS | grace = tolerance_min | P0 |
 | **A7** Restricted area | Ground point or GPS fix inside a `restricted_area` polygon, after error radius | Observations with geo, GPS | — | P0 |
 | **A8** Wildlife | Classes on the dangerous-wildlife list only (D44); distance to corridor and groups expected nearby reported | Wildlife model | c = 0.5 | P1 |
 | **A9** Fire/smoke | Fire or smoke class with confidence ≥ c; thermal hotspot above a threshold relative to surroundings | Fire-smoke model, thermal | c = 0.5 | P1 |
@@ -279,6 +282,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | **A11** Crowding | People per 100 m of corridor > n | A1 + geo, or A1 + zone length | n = 25 | P0 |
 | **A12** Night detection | A1 running on the thermal source | Thermal model | as A1 | P1 |
 | **Zone staleness** | `now − last zone_check > patrol_interval_s` turns the zone amber, "Check overdue" | `zone_check` | per zone | P0 |
+| **No drone check** | Zone status `aerial_unavailable` with a reason: `no_fly` (D34), `weather` (D57, T-WX-4) or `night` (T-MD-9). Shown grey as "No drone check" with the reason; never as "Check overdue" | Flags, forecast, dusk time | — | P0 |
 
 **Expected-presence engine (T-RULE-1, P0):** Expected presence is computed per group and then summed per zone across all routes and companies (D40). For each group, compute the expected segment at time *t* from the trek start, checkpoint offsets and the last scan or GPS fix (interpolated along the route at the group's observed pace). This feeds A5, A6 and the "expected" numbers in the patrol instructions and dashboard (PRD §6.1, §8.1).
 
@@ -366,7 +370,7 @@ Base: `https://<cloud>/api/v1`. Auth: `Authorization: Bearer <operator API key>`
 | T-ID-2 | QR credentials carry only a random token (no meaning, no personal data), encoded as `TT1:<site>:<token>`. NFC tags store the same string (NDEF text) or are bound by tag UID. | P0 |
 | T-ID-3 | Scans are validated offline against the local credential list and recorded as a `scan_event`. Duplicate scans within 60 s are merged. | P0 |
 | T-ID-4 | Supports printing QR wristband sheets and showing a QR on screen. | P0 |
-| T-ID-5 | Check-out (`base_out`) closes the trekker's day. It unbinds the device (`unbound_at`) and revokes the credential. | P0 |
+| T-ID-5 | Check-out (`check_out` at any exit, D47) closes the trekker's trek. It unbinds the device (`unbound_at`) and revokes the credential. | P0 |
 
 ### 10.3 Device gateway (D25, F-TRK-2/3)
 ```python
@@ -422,7 +426,7 @@ class DeviceReading:
 | T-SITE-11 | Group codes `G-<n>` are generated per trek, unique across all companies; a partner's `label` is stored as `partner_label` only. | P0 |
 | T-SITE-12 | A site can't be activated without at least one valid `permission` of type `drone_ops` and `area_access` (D50, extends T-DRN-7). | P0 |
 
-### 10.6 Trek types, multi-day treks and turning back (D51–D56, PRD §9.10)
+### 10.6 Trek types, multi-day treks and turning back (D51–D56, PRD §9.9)
 
 Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 
@@ -444,7 +448,7 @@ Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 | T-MD-9 | Night: after local dusk, a control point with no thermal source marks aerial checks unreliable; affected zones show "No drone check (night)" (neutral), not "Check overdue". | P0 |
 | T-MD-10 | Base dashboard shows each camp: last heard, groups present and expected, open alerts and incidents. A camp not heard from within its interval shows amber "No update". | P0 |
 
-### 10.7 Weather, power, rescue agencies and minors (D57–D60, PRD §9.11)
+### 10.7 Weather, power, rescue agencies and minors (D57–D60, PRD §9.10)
 | ID | Requirement | Priority |
 |---|---|---|
 | T-WX-1 | Drone capability profile gains `limits: {rain: none|light, max_wind_ms, min_temp_c, max_temp_c}`. Patrol start requires current conditions: from the forecast cache if fresh, otherwise entered by the pilot (rain, wind estimate, temperature). Outside limits → `423 patrol_start_blocked: weather` with the reason and a prompt to set the no-fly flag. | P0 |
@@ -458,7 +462,7 @@ Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 | T-MIN-1 | Booking schema gains `minors_present: boolean` (required) and `guardian_consent_confirmed: boolean` (required true when minors are present, else `422 consent_required`). On-site registrations ask the same two questions. No documents or names stored. | P0 |
 | T-MIN-2 | Evidence linked (by zone and time) to a group with minors uses `routine_evidence_days` set to the site's minimum (the shortest allowed by its policy), unless an incident holds it. | P0 |
 
-### 10.8 Roles and permissions (D61, PRD §9.12)
+### 10.8 Roles and permissions (D61, PRD §9.11)
 
 Design: [architecture doc 11](architecture/11-roles-and-permissions.md).
 
@@ -586,21 +590,24 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 
 ---
 
-## 18. Build plan (follows PRD §16 build order)
+## 18. Build plan
+
+Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sample data, so it can be checked without flying.
 
 | Step | Deliverable | Covers | Done when |
 |---|---|---|---|
-| 1 | Repo skeleton, multi-site data model, migrations, CI | §4, §16, T-PRV-1 | Migrations apply; schema test passes; CI green |
-| 2 | Route/zone/checkpoint editor, offline pack, map panel | T-UI-3/5/6 | Sample route drawn, zones auto-split, map works offline |
-| 3 | Booking API, personal-data screen, check-in PWA, credentials, device gateway, billing counts | §10 | Sample registrations pushed → synced → checked in offline → billing count correct |
-| 4 | Expected-presence engine; GPS/scan rules A2, A3, A6, A7 (GPS side) | §7.3 | Scripted overdue and off-route scenarios raise the right alerts |
-| 5 | Media server, video pipeline, person detector + tracker, live overlay | §6.2, T-AI-1/3/4 | Sample clip streamed over RTMP shows boxes ≤ 1 s behind frame arrival; A1 count correct |
-| 6 | Telemetry (SRT), georeferencing, zone checks, patrol planner (assisted) | §6.1, §7.2, §8 | Sample clip + SRT places detections within the expected error radius; A2/A7/A11 visual alerts |
-| 7 | Alerts, dedup, incidents, notifications (radio script, onsite, SMS queue), audit chain | §9, T-SEC-6 | PRD §12 e2e scenario passes offline |
-| 8 | Sync push/pull, conflict rules, evidence upload, retention job | §5, §12 | Field ↔ cloud round trip after a 24 h offline period with no loss |
-| 9+ | Phase 1b: Pilot Companion, A4/A5/A8/A9/A10/A12, thermal, CSV fallback, reports, multi-drone | P1 items | Per item |
-
----
+| 1 | Repo skeleton, CI, **full data model** to D61 (site-level zones, route points, camps and stages, staff roles, turn backs, role assignments, agencies, minors flags), migrations | §4, §10.4–10.8, T-PRV-1 | Migrations apply; schema and scope tests pass |
+| 2 | Map editor: site zones, routes, entry/exit/turnaround points, checkpoints, camps, restricted/allowed/populated areas; offline pack; map panel | T-UI-3/5/6, T-SITE-1/3/8 | Sample site with two routes sharing zones works offline |
+| 3 | Roles and login: role assignments, scopes in the data layer, step-up, guide PINs, offline verifiers | §10.8, T-SEC-1–5 | Scope tests: every role reads only its slice |
+| 4 | Booking API (minors, consent), PII screen, on-site and provisional registration, check-in PWA with staff, credentials, device gateway, billing per site policy | §10.1–10.3, T-SITE-4/9/10/11, T-MIN-1 | Two companies' bookings on one trek → checked in offline → billing correct per payer |
+| 5 | Expected-presence engine (per group, summed per zone, stages, return legs); GPS and scan rules A2, A3, A6, A7; open/closed trails; roll calls; turn back; trek close | §7.3, T-SITE-2, T-MD-1–4, T-TB-1–4, T-EDGE-4 | Scripted multi-day trek with a turn back raises exactly the expected alerts |
+| 6 | Media server, video pipeline, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models | §6.2, §7.1, T-AI-1–4, T-OPS-3 | Sample clip shows boxes ≤ 1 s behind frame arrival; model chosen |
+| 7 | Telemetry (SRT), georeferencing, zone checks, count mismatch, populated-area exclusion, patrol planner, weather limits, night rule | §6.1, §7.2, §8, T-WX-1/2/4, T-MD-9 | Sample clip + SRT places detections within the error radius |
+| 8 | Alerts, dedup, incidents, radio script, briefing, SMS queue, agency handover, attention paging, shift handover, no-fly, readiness, paper pack | §9, T-EDGE-*, T-RES-1–3 | PRD §12 scenario passes offline |
+| 9 | Company view and incident notices, authority view, reports | T-SITE-6/7, T-ROLE-7 | Company A never sees Company B's data (automated test) |
+| 10 | Camp kits: control points, zone ownership, handover, pre-trek dataset, camp status on the base dashboard | T-MD-5/6/10 | Base + two camp kits run a 3-day sample trek offline and merge cleanly |
+| 11 | Sync push/pull (base ↔ cloud, camp ↔ base), conflict rules, evidence upload, retention job, minors retention | §5, §12, T-MIN-2 | Round trip after 24 h offline with no loss |
+| 12+ | Phase 1b items (PRD §13) | P1 | Per item |
 
 ## 19. Traceability (PRD → TRD)
 
@@ -651,3 +658,4 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ4 | **Which drone app pushes RTMP for Tier 1/2 in the pilot** (e.g. DJI Fly's live-stream option, where the model supports it) vs waiting for the Pilot Companion. Confirm on the Mini 3 | TRD | Step 5 field validation |
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
+| TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |

@@ -52,3 +52,8 @@ Server modules communicate through domain events (architecture doc 1 §1.3). Eve
 | platform | `platform.health.level_changed` | L0–L4, reasons | WS, heartbeat |
 | | `platform.clock.offset_changed` | offset_s (D35) | safety (trek start gate), WS |
 | sync | `sync.status_changed` | online, queued | WS |
+| aerial_ops | `aerial.weather.blocked` | drone, limit exceeded (D57) | WS, planner |
+| platform | `platform.weather.forecast_updated` | site, age, warnings | WS |
+| safety | `safety.incident.handover_recorded` | incident, agency, channel (D59) | WS, audit |
+| platform | `platform.controlpoint.heard` | control point, last heard (D55) | WS, base dashboard |
+| platform | `platform.role.changed` | user, role, scope, by (D61) | audit, sync |

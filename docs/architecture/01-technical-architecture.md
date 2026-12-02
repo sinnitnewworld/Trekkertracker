@@ -123,6 +123,8 @@ flowchart TB
 | **MediaMTX** | Ingest RTMP/RTSP, recording segments, WebRTC to browsers | — | Restart; pilot re-pushes |
 | **Mosquitto** | MQTT for wearable gateways (D25) | — | Restart; devices reconnect and buffer |
 | **Postgres** | System of record on the site; job queue; LISTEN/NOTIFY bus | Vertical | WAL + fsync; see doc 3 power loss |
+| **Camp kit** (multi-day treks) | The same containers in a `camp` role on lighter hardware, owning its camp's zones; links to the base by LoRa and satellite. See [doc 10](10-multi-day-and-turn-back.md). | One per camp | Runs offline for the whole trek; merges on return |
+| **Company and authority views** | Read-only views served by the cloud API (and the field API on its LAN), filtered by role scope. See [doc 11](11-roles-and-permissions.md). | With the API | Show "as of" time when the site is offline |
 
 ---
 

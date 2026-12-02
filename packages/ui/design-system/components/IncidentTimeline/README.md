@@ -8,3 +8,6 @@ The progress of an incident, step by step: Opened, Team told, On the way, Arrive
 
 ## Don't
 - Don't hide the steps still to come.
+
+## Labels and system states
+The screen uses plain words; the API and database use state names (TRD §9.3): Opened = `open`, Team told = `team_notified`, On the way = `en_route`, Arrived = `on_scene`, Resolved = `resolved`, False alarm = `false_alarm`.

@@ -37,6 +37,13 @@ Two WebSocket endpoints on the field station. Both use JSON text frames with a s
 | `noflight.state` | ✅ | `{active, reason, until}` | D34 |
 | `shift.changed` | ✅ | `{operator_user_id, at}` | D33 |
 | `config.published` | ✅ | `{version}` | DF-01 |
+| `turnback.recorded` | ✅ | `{group_code, new_group_code, count, reason_class: info|health, exit}` | DF-27 |
+| `turnback.approval_requested` | ✅ | `{turn_back_id, group_code, count}` (no escort, D51) | DF-27 |
+| `rollcall.recorded` | ✅ | `{camp, group_code, present, missing}` | DF-27 |
+| `controlpoint.status` | ✅ | `{control_point_id, kind: base|camp, last_heard, groups_present, open_alerts}` | DF-26 |
+| `weather.update` | ✅ | `{forecast_age_min, warnings[], drone_limits_exceeded: bool}` | DF-28 |
+
+Company and authority views don't use the WebSocket; they read their REST endpoints (App API §2.17, §2.18), which keeps the scope rules in one place.
 
 The replica gets only the channels it is allowed (`zones`, `alerts`, `incidents`, `map`, `sync`, `health`), and never `overlay`.
 

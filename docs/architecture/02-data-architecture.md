@@ -170,6 +170,9 @@ Conflicts are avoided mainly by giving each entity **one place where it is writt
 | billing_count | Cloud (from synced scans) | Cloud | — |
 | retention policy | Cloud | Field | ↓ |
 | model manifests, offline packs | Cloud | Field | ↓ |
+| role assignments, users, agency contacts, duty roster | Cloud (admin); duty roster also on field | Field, camp kits | ↓ (roster ↕) |
+| weather forecasts | Cloud | Field, camp kits | ↓ |
+| turn backs, roll calls, stage shifts, agency handovers | The control point where they happen (base or camp kit) | Base, cloud | ↑ (camp → base → cloud) |
 
 ### 2.6.2 Envelope
 

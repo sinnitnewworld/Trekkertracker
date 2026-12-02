@@ -152,7 +152,7 @@ const STATUS: Record<ZoneStatus, { tone: Tone; icon: IconName; label: string; so
   stale: { tone: 'warning', icon: 'stale', label: 'Check overdue' },
   alert: { tone: 'alert', icon: 'alert', label: 'Alert', solid: true },
   unknown: { tone: 'neutral', icon: 'unknown', label: 'Not checked' },
-  aerial_unavailable: { tone: 'neutral', icon: 'noFly', label: 'No-fly' },
+  aerial_unavailable: { tone: 'neutral', icon: 'noFly', label: 'No drone check' },
 };
 
 /** Plain-language label for a zone status. */
@@ -160,7 +160,7 @@ export const statusLabel = (s: ZoneStatus) => STATUS[s].label;
 
 export interface StatusBadgeProps {
   status: ZoneStatus;
-  /** A more specific word, e.g. "Count mismatch" or "Late 18 min". */
+  /** A more specific word, e.g. "Count mismatch", "Late 18 min", or for aerial_unavailable "No-fly", "Weather", "Night". */
   label?: string;
   className?: string;
 }
