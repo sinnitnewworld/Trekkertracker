@@ -135,7 +135,7 @@ def _dump(db: Session, version: ConfigVersion) -> dict:
         pts = db.scalars(select(RoutePoint).where(RoutePoint.route_id == r.id)).all()
         cps = db.scalars(select(Checkpoint).where(Checkpoint.route_id == r.id).order_by(Checkpoint.seq)).all()
         out_routes.append({
-            "id": r.id, "name": r.name, "geometry": to_geojson(db, r.geom),
+            "id": r.id, "stable_id": r.stable_id, "name": r.name, "geometry": to_geojson(db, r.geom),
             "segments": [{"seq": s.seq, "corridor_width_m": s.corridor_width_m, "geometry": to_geojson(db, s.geom)}
                          for s in segs],
             "zone_ids": [z.zone_id for z in rz],
@@ -201,7 +201,8 @@ def _copy_version(db: Session, src: ConfigVersion, dst: ConfigVersion) -> None:
         db.add(nz)
     db.flush()
     for r in db.scalars(select(Route).where(Route.config_version_id == src.id)).all():
-        nr = Route(id=uuid7(), site_id=r.site_id, config_version_id=dst.id, name=r.name, geom=r.geom)
+        nr = Route(id=uuid7(), site_id=r.site_id, config_version_id=dst.id, stable_id=r.stable_id, name=r.name,
+                   geom=r.geom)
         db.add(nr)
         db.flush()
         for s in db.scalars(select(RouteSegment).where(RouteSegment.route_id == r.id)).all():
@@ -272,7 +273,7 @@ def _save_route(db: Session, d: ConfigVersion, site_id: uuid.UUID, route_id: uui
     if r is not None and r.config_version_id != d.id:
         raise problem(409, "conflict", "Route belongs to another version")
     if r is None:
-        r = Route(id=route_id, site_id=site_id, config_version_id=d.id)
+        r = Route(id=route_id, site_id=site_id, config_version_id=d.id, stable_id=route_id)
         db.add(r)
     r.name, r.geom = name, line
     db.flush()

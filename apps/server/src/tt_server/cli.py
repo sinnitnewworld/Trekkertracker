@@ -5,18 +5,21 @@
   tt-admin set-pin --username ravi                                                        # prompts for 6 digits
   tt-admin assign-role --username asha --role site_lead --scope site --site-id <uuid>
   tt-admin enrol-device --site-id <uuid> --kind checkpoint --label "Base phone 1"         # prints device token
+  tt-admin create-account --name "Trek Co"; tt-admin link-site --account-id <a> --site-id <s>
+  tt-admin issue-api-key --account-id <a>                                                  # prints key once
 """
 import argparse
 import getpass
+import secrets
 import uuid
 
 from sqlalchemy import select
 
 from . import audit
 from .auth.roles import ROLE_SCOPES
-from .auth.security import hash_secret, new_token, new_totp_secret, valid_pin
+from .auth.security import hash_secret, new_token, new_totp_secret, token_hash, valid_pin
 from .db import engine, get_session
-from .models.platform import DeviceEnrolment, RoleAssignment, Site, User
+from .models.platform import ApiKey, DeviceEnrolment, OperatorAccount, OperatorSite, RoleAssignment, Site, User
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -37,6 +40,13 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--scope", choices=["platform", "site", "control_point", "company", "company_site"], required=True)
     r.add_argument("--site-id")
     r.add_argument("--operator-account-id")
+    ac = sub.add_parser("create-account")
+    ac.add_argument("--name", required=True)
+    ls = sub.add_parser("link-site")
+    ls.add_argument("--account-id", required=True)
+    ls.add_argument("--site-id", required=True)
+    ik = sub.add_parser("issue-api-key")
+    ik.add_argument("--account-id", required=True)
     d = sub.add_parser("enrol-device")
     d.add_argument("--site-id", required=True)
     d.add_argument("--kind", choices=["checkpoint", "replica", "field_station", "camp_kit", "gateway"], required=True)
@@ -78,6 +88,24 @@ def main(argv: list[str] | None = None) -> None:
         audit.record(db, action="role.assign", actor_kind="system", entity="user", entity_id=str(user.id),
                      payload={"role": a.role, "scope": a.scope})
         db.commit()
+    elif a.cmd == "create-account":
+        acct = OperatorAccount(name=a.name)
+        db.add(acct)
+        audit.record(db, action="account.create", actor_kind="system", entity="operator_account", entity_id=str(acct.id))
+        db.commit()
+        print(acct.id)
+    elif a.cmd == "link-site":
+        db.add(OperatorSite(operator_account_id=uuid.UUID(a.account_id), site_id=uuid.UUID(a.site_id)))
+        db.commit()
+    elif a.cmd == "issue-api-key":
+        prefix = secrets.token_hex(4)
+        key = f"tt_{prefix}_{secrets.token_urlsafe(32)}"
+        db.add(ApiKey(operator_account_id=uuid.UUID(a.account_id), prefix=prefix, key_hash=token_hash(key),
+                      scopes=["registrations:write", "registrations:read"]))
+        audit.record(db, action="api_key.issue", actor_kind="system", entity="operator_account",
+                     entity_id=a.account_id)
+        db.commit()
+        print(f"API key (shown once): {key}")
     elif a.cmd == "enrol-device":
         token, h = new_token()
         dev = DeviceEnrolment(site_id=uuid.UUID(a.site_id), kind=a.kind, label=a.label, token_hash=h)

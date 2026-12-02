@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import JSON, Boolean, Float, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Float, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created, fk, pk
@@ -42,6 +42,8 @@ class Route(Base):
     id: Mapped[uuid.UUID] = pk()
     site_id: Mapped[uuid.UUID] = fk("platform.site.id")
     config_version_id: Mapped[uuid.UUID] = fk("site_config.config_version.id")
+    # Same across map versions; booking partners and treks refer to routes by this.
+    stable_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     name: Mapped[str] = mapped_column(String(120))
     geom = mapped_column(Geometry("LINESTRING", srid=4326), nullable=False)
 

@@ -175,3 +175,15 @@ class PositionFix(Base):
     battery_pct: Mapped[float | None] = mapped_column(Float)
     fixed_at: Mapped[datetime] = ts(nullable=False)
     received_at: Mapped[datetime] = created()
+
+
+class TrackerSession(Base):
+    """Tracker App session for one group, started by scanning a wristband; ends at check-out (T-TRK-1)."""
+    __tablename__ = "tracker_session"
+    __table_args__ = {"schema": "identity"}
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    group_id: Mapped[uuid.UUID] = fk("identity.trek_group.id")
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True)
+    created_at: Mapped[datetime] = created()
+    ended_at: Mapped[datetime | None] = ts()

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import get_settings
-from . import config, session
+from . import booking, checkin, config, session, tracker, treks
 
 
 def create_app() -> FastAPI:
@@ -22,6 +22,10 @@ def create_app() -> FastAPI:
 
     app.include_router(session.router)
     app.include_router(config.router)
+    app.include_router(treks.router)
+    app.include_router(checkin.router)
+    app.include_router(tracker.router)
+    app.include_router(booking.router)
     return app
 
 

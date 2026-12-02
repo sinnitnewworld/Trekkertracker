@@ -31,3 +31,14 @@ def test_cli_refuses_role_at_wrong_scope(database):
 
     with pytest.raises(SystemExit, match="can't be assigned at scope"):
         cli.main(["assign-role", "--username", "x", "--role", "site_lead", "--scope", "platform"])
+
+
+def test_cli_account_site_link_and_api_key(database, db, capsys):
+    cli.main(["create-site", "--name", "Key site", "--utm-epsg", "32643"])
+    site_id = capsys.readouterr().out.strip()
+    cli.main(["create-account", "--name", "Trek Co"])
+    acct = capsys.readouterr().out.strip()
+    cli.main(["link-site", "--account-id", acct, "--site-id", site_id])
+    cli.main(["issue-api-key", "--account-id", acct])
+    out = capsys.readouterr().out
+    assert re.search(r"API key \(shown once\): tt_[0-9a-f]{8}_\S+", out)

@@ -59,3 +59,18 @@ def require(permission: str) -> Callable[..., Principal]:
         return p
 
     return check
+
+
+def require_any(*permissions: str) -> Callable[..., Principal]:
+    """Passes if the caller has any one of the permissions at the request's site (no step-up)."""
+
+    def check(request: Request, p: Principal = Depends(current_principal)) -> Principal:
+        import uuid
+
+        raw = request.path_params.get("site_id") or get_settings().site_id
+        site_id = uuid.UUID(str(raw)) if raw else None
+        if not any(p.can(perm, site_id) for perm in permissions):
+            raise problem(status.HTTP_403_FORBIDDEN, "forbidden", "You don't have permission for this action")
+        return p
+
+    return check

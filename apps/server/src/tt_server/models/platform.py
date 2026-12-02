@@ -180,3 +180,25 @@ class DutyRoster(Base):
     phone: Mapped[str | None] = mapped_column(String(40))
     starts_at: Mapped[datetime] = ts(nullable=False)
     ends_at: Mapped[datetime | None] = ts()
+
+
+class OperatorSite(Base):
+    """Which sites a trekking company may book (Booking API GET /sites)."""
+    __tablename__ = "operator_site"
+    __table_args__ = (UniqueConstraint("operator_account_id", "site_id"), S)
+    id: Mapped[uuid.UUID] = pk()
+    operator_account_id: Mapped[uuid.UUID] = fk("platform.operator_account.id")
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+
+
+class IdempotencyRecord(Base):
+    """Stored responses for Idempotency-Key retries, kept 7 days (API README §2.3)."""
+    __tablename__ = "idempotency_record"
+    __table_args__ = (UniqueConstraint("caller", "key"), S)
+    id: Mapped[uuid.UUID] = pk()
+    caller: Mapped[str] = mapped_column(String(64))
+    key: Mapped[str] = mapped_column(String(128))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    status_code: Mapped[int] = mapped_column(Integer)
+    body: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = created()
