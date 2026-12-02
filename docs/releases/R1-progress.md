@@ -28,7 +28,7 @@
 | Server tests | **69 passed**, 0 failed (29 from R0 + 40 new) |
 | Lint | Clean |
 | Every migration applies, matches the models and rolls back | Yes |
-| GitHub Actions CI | Passed on every commit up to step 6; the step 8 commit was still running when these notes were written (check the repository's Actions tab) |
+| GitHub Actions CI | **Passed on every commit**, including steps 4, 5, 6 and 8 (`faf74c7`) and these notes (`720e93d`) |
 
 **Bugs found by tests and fixed in this round:**
 1. Spatial checks passed geometries back into PostGIS in a form it couldn't read. All map calculations now run in SQL.
