@@ -52,6 +52,18 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Status:** Accepted (D10)
 - **Decision:** `notification` only accepts user-originated incident events. An architecture test fails the build on any other path.
 - **Consequences:** Some delay before outside notification, which the PRD accepts by design.
+- **Amendment (D32):** paging a backup **staff member** about an unacknowledged alert is allowed, through a separate `attention` module (ADR-015). The architecture test covers both modules: `notification` accepts only user-escalated incidents, and `attention` can only address staff on the site's duty roster.
+
+### ADR-015 — Staff-only attention paging, separate from notification
+- **Status:** Accepted (D32)
+- **Context:** An alert may go unacknowledged while the operator is away. The PRD requires a human before anything goes to rescue teams.
+- **Decision:** A dedicated `attention` module escalates locally (sound, banner), then pages the on-duty backup staff member by LAN push or SMS. Its recipients come only from the staff duty roster, and its messages carry no evidence. It shares the SMS provider adapter with `notification`, but not its recipient lists.
+- **Consequences:** A missed alert still gets human eyes on it quickly, and the human-gated rescue path stays intact.
+
+### ADR-016 — Read-only dashboard replica on staff devices
+- **Status:** Accepted (D37)
+- **Decision:** The dashboard can be installed as a PWA in read-only replica mode. It caches a snapshot from the field station over the LAN every 30 s and keeps it if the station disappears.
+- **Consequences:** The last-known picture survives a station failure. The replica is clearly marked "as of HH:MM" so stale data isn't mistaken for live.
 
 ### ADR-010 — Capability profiles instead of drone-model logic
 - **Status:** Accepted (D5, D6)
@@ -90,26 +102,27 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 | O5 price / retention defaults | `site.retention_policy`; billing counts | Wizard requires explicit values |
 | O6 booking partners | Booking API + sandbox | Partner-agnostic API |
 | TQ1 SMS provider | `NotificationProvider` | Fake provider; SMS stays queued |
-| TQ2 offline walk-ins | Site flag `allow_provisional_registration` | `false` (refuse) |
+| ~~TQ2~~ offline walk-ins | **Decided (D38):** provisional registration | — |
 | TQ3 cloud provider | Infrastructure as code + `ObjectStore` interface | Any S3-compatible storage + managed Postgres |
 | TQ4 Mini 3 RTMP | `VideoSource` (RTMP or upload) | Upload path always available |
 | TQ5 map source | `MapPackSource` | Developer tiles for samples only |
 
 ---
 
-## Behaviours in the edge-case architecture that go beyond the PRD
+## Edge-case product decisions
 
-[Doc 3](03-edge-case-architecture.md) proposes some product behaviours that the PRD doesn't specify. They are **proposals for your sign-off**, not decisions. Each was added because a failure mode needed a defined response.
+Decided on 2 Dec 2026. Recorded in PRD D28–D38 and TRD §10.4.
 
-| # | Proposal | Edge case | Why |
-|---|---|---|---|
-| X1 | Supervisor override to check in more people than booked, flagged for billing | E-ID-1 | Otherwise extra people go untracked |
-| X2 | Guide can split a group in the app | E-ID-6 | Groups legitimately separate; avoids constant A5 alerts |
-| X3 | `allowed_area` polygons (viewpoints, toilets) where off-route doesn't alert | E-ID-7 | Reduces predictable false alerts |
-| X4 | Treks can't be closed while trekkers are unresolved or incidents are open | E-ID-8, E-ALT-5 | Nobody is forgotten at the end of the day |
-| X5 | Local escalating sound and full-screen banner for unacknowledged alerts | E-ALT-2 | Operator away from screen |
-| X6 | Shift handover screen that must be acknowledged | E-ALT-7 | Continuity between operators |
-| X7 | Site-wide "no flying" flag showing "aerial unavailable" | E-REG-3 | Distinguishes "not allowed" from "not checked" |
-| X8 | Block trek start if the clock is off by more than 60 s | E-SYN-3 | Overdue rules depend on correct time |
-| X9 | Count-mismatch warning when the drone sees fewer people than expected | E-AI-2 | Tree cover hides people; avoids false "clear" |
-| X10 | L4 paper procedure with printed QR lists exported at readiness | §3.2 | Total station failure |
+| # | Question | Decision | PRD | TRD | Edge case |
+|---|---|---|---|---|---|
+| X1 | More people than booked | Supervisor override; extras tracked and flagged for billing | D28 | T-EDGE-1 | E-ID-1 |
+| X2 | Planned group split | Guide splits in the app | D29 | T-EDGE-2 | E-ID-6 |
+| X3 | Known off-trail spots | Allowed areas **with a time limit** | D30 | T-EDGE-3 | E-ID-7 |
+| X4 | Closing with unresolved items | Blocked until resolved | D31 | T-EDGE-4 | E-ID-8, E-ALT-5 |
+| X5 | Unacknowledged alert | Sound + banner, **then page a backup staff phone** (staff only) | D32 | T-EDGE-5 | E-ALT-2 |
+| X6 | Shift handover | Required handover screen | D33 | T-EDGE-6 | E-ALT-7 |
+| X7 | Flying not allowed | Site-wide no-fly flag | D34 | T-EDGE-7 | E-REG-3 |
+| X8 | Wrong clock | Block trek start if > 60 s off | D35 | T-EDGE-8 | E-SYN-3 |
+| X9 | Drone sees fewer than expected | Count-mismatch warning | D36 | T-EDGE-9 | E-AI-2 |
+| X10 | Total station failure | **All three**: paper pack, read-only phone copy, spare station | D37 | T-EDGE-10 | §3.2 L4, E-HW-3 |
+| TQ2 | Booking not on offline station | Provisional registration | D38 | T-EDGE-11 | E-NET-5 |

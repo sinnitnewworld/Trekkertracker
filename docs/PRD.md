@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.2 draft |
+| **Document** | Product Requirements Document (PRD), v0.3 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D27 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D38 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -98,6 +98,17 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D25 | Wearables | **In the first pilot**; device type not chosen, so build a generic device adapter |
 | D26 | AI model licence | **Decide later**. Models sit behind a swappable interface; licence chosen before launch |
 | D27 | Product name | **Trekker Tracker** |
+| D28 | More people than booked at check-in | **Supervisor override**: extras get Trekker IDs and are tracked; flagged for billing reconciliation |
+| D29 | Planned group split on trail | **Guide splits the group in the app**; the new sub-group gets its own expected position |
+| D30 | Known off-trail spots (viewpoints, toilets, streams) | **Allowed areas with a time limit**: no off-route alert inside them, but a stationary alert if someone stays longer than the limit |
+| D31 | Closing a trek with unaccounted trekkers or open incidents | **Blocked** until every trekker is resolved with a reason and every incident is closed |
+| D32 | Unacknowledged high-severity alert | **Escalating sound and full-screen banner, then a page to a backup staff member's phone.** Staff only, never rescue teams |
+| D33 | Shift handover | **Required handover screen** that the incoming operator must acknowledge |
+| D34 | Flying temporarily not allowed | **Site-wide no-fly flag** with a reason; zones show "aerial unavailable" instead of stale |
+| D35 | Field station clock wrong | **Block trek start** if the clock is off by more than 60 seconds |
+| D36 | Drone sees fewer people than expected | **Count-mismatch warning** (not "clear", not a full alert); planner suggests a re-check |
+| D37 | Field station fails completely | **All three backups**: printed paper pack, read-only copy on a staff phone/tablet, and a spare field station |
+| D38 | Booking not yet on an offline field station | **Provisional registration** (head count only), matched to the cloud booking on next sync |
 
 ---
 
@@ -279,7 +290,22 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-ALT-7 | Automatic re-inspection request: when an alert fires, the patrol planner puts that zone next | P1 |
 | F-ALT-8 | Alert de-duplication so the same person does not create repeated alerts | P0 |
 
-### 9.7 Command-centre dashboard (D2, D13)
+### 9.7 Edge-case behaviours (D28–D38)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-EDGE-1 | Supervisor override to check in more people than booked; extras tracked and flagged for billing reconciliation (D28) | P0 |
+| F-EDGE-2 | Guide can split a group in the Checkpoint App; sub-group linked to parent with its own expected position (D29) | P1 |
+| F-EDGE-3 | Allowed areas drawn on the map, each with a time limit; inside them no off-route alert, but a stationary alert after the limit (D30) | P0 |
+| F-EDGE-4 | Trek close is blocked while any trekker is unaccounted for or any incident is open (D31) | P0 |
+| F-EDGE-5 | Unacknowledged high-severity alerts: escalating sound, full-screen banner, then a page to a backup staff member's phone; staff only (D32) | P0 |
+| F-EDGE-6 | Required shift handover screen, acknowledged by the incoming operator (D33) | P0 |
+| F-EDGE-7 | Site-wide no-fly flag with reason; zones show "aerial unavailable" (D34) | P0 |
+| F-EDGE-8 | Trek start blocked if the field station clock is off by more than 60 s (D35) | P0 |
+| F-EDGE-9 | Count-mismatch warning when the drone sees fewer people than expected in a zone (D36) | P0 |
+| F-EDGE-10 | Backup for total field station failure: printable paper pack, read-only phone/tablet copy, spare station restore (D37) | P0 |
+| F-EDGE-11 | Provisional registration at check-in when the booking hasn't reached the field station, matched on sync (D38) | P0 |
+
+### 9.8 Command-centre dashboard (D2, D13)
 | ID | Requirement | Priority |
 |---|---|---|
 | F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |

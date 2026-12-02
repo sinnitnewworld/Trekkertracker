@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | v0.1 draft, 2 December 2026 |
-| **Based on** | [PRD v0.2](../PRD.md), [TRD v0.1](../TRD.md) |
+| **Based on** | [PRD v0.3](../PRD.md), [TRD v0.2](../TRD.md) |
 | **Diagrams** | Mermaid (renders on GitHub and in most Markdown viewers) |
 
 This folder describes how Trekker Tracker is built. Each document covers one view of the same system:
@@ -67,8 +67,8 @@ These follow from the PRD decisions and the TRD. Every design choice in this fol
 | P10 | **Boring, offline-friendly technology** | D9, D21 | Postgres for data *and* job queue *and* change notifications on the field station. No extra brokers that can fail on a laptop in a forest. |
 
 ## Status of decisions referenced here
-- **Confirmed (PRD):** D1–D27.
+- **Confirmed (PRD):** D1–D38 (D28–D38 are the edge-case decisions, including TQ2).
 - **Open (PRD):** O1 pilot trail · O2 wearable device · O3 field hardware · O4 model licence · O5 price and default retention · O6 first booking partners.
-- **Open (TRD):** TQ1 SMS provider · TQ2 offline walk-in bookings · TQ3 cloud provider · TQ4 Mini 3 RTMP path · TQ5 map tile source.
+- **Open (TRD):** TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 RTMP path · TQ5 map tile source.
 
 The architecture is designed so that **none of the open items blocks building**. Each one maps to a named adapter or configuration value (see [08-decisions.md](08-decisions.md), "Seams").

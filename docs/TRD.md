@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.1 draft |
+| **Document** | Technical Requirements Document (TRD), v0.2 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.2](PRD.md) (decisions D1–D27, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.3](PRD.md) (decisions D1–D38, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -125,7 +125,7 @@ All tables have `id UUIDv7 PK`, `site_id` (except global tables), `created_at` a
 | `route_segment` | route_id, seq, geom, corridor_width_m (F-MAP-1: width per segment) |
 | `zone` | route_id, seq, label, geom POLYGON (corridor area for that section), patrol_interval_s, reference_image_ids[] (F-MAP-6) |
 | `checkpoint` | route_id, seq, label, geom POINT, expected_offset_min, tolerance_min (F-MAP-3) |
-| `restricted_area` | label, kind (`restricted`/`hazard`), geom POLYGON |
+| `restricted_area` | label, kind (`restricted`/`hazard`/`allowed`), geom POLYGON, max_dwell_min (for `allowed`, D30) |
 | `offline_pack` | site_id, pmtiles_uri, dem_uri, bbox, built_at (F-MAP-5) |
 | `alert_rule_config` | site_id, rule (A1–A12), params JSON, enabled (F-ALT-1) |
 
@@ -135,8 +135,8 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 | Table | Key columns |
 |---|---|
 | `trek` | route_id, route_version, date, start_time, expected_duration_min, status |
-| `registration` | operator_account_id, booking_ref (opaque, unique per operator), trek_id, participant_count, group_size, status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
-| `trek_group` | registration_id, label (e.g. `G-12`), expected_size, leader_device_id |
+| `registration` | operator_account_id, booking_ref (opaque, unique per operator; null while provisional), trek_id, participant_count, group_size, provisional (bool, D38), override_extra_count (D28), status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
+| `trek_group` | registration_id, parent_group_id (split, D29), label (e.g. `G-12`), expected_size, leader_device_id |
 | `trekker` | group_id, short_code (e.g. `T-1847`), status. **No other columns.** |
 | `credential` | trekker_id, kind (`qr`/`nfc`), token (random, 128-bit), issued_at, revoked_at |
 | `device` | kind (`tracker_app`/`wearable`/`leader_tracker`), adapter, external_id, bound_trekker_id or bound_group_id, bound_at, unbound_at |
@@ -389,6 +389,21 @@ class DeviceReading:
 
 ---
 
+### 10.4 Edge-case requirements (D28–D38, PRD §9.7)
+| ID | Requirement | Priority |
+|---|---|---|
+| T-EDGE-1 | Check-in beyond `participant_count` needs a supervisor credential (a staff user with the `supervisor` permission entering their PIN on the device, verified offline). Extras are recorded in `override_extra_count`, included in `billing_count` and listed on a reconciliation report (D28). | P0 |
+| T-EDGE-2 | Group split: the Checkpoint App picks trekkers into a new `trek_group` with `parent_group_id`. The expected-presence engine tracks each part separately. Merge is the reverse action. Both are audited (D29). | P1 |
+| T-EDGE-3 | `restricted_area.kind = allowed` suppresses A2 for points inside it. A3 still applies, with `max_dwell_min` as its threshold inside that area (D30). | P0 |
+| T-EDGE-4 | Trek close is refused while any trekker is not `checked_out`/`closed_manual` or any incident is open. Manual closure of a trekker needs a reason from a fixed list plus a note (D31). | P0 |
+| T-EDGE-5 | Attention escalation for unacknowledged high-severity alerts: sound at T+0, louder sound and full-screen banner at T+1 min, **page to the on-duty backup staff member** at T+3 min (timings configurable). Paging goes through a separate `attention` module, **not** `notification`. It can only address staff users on the site's duty roster and only carries "unacknowledged alert at <site>, <zone>". Delivery: push to the staff phone over the LAN, or SMS when there's signal. It cannot create incidents or reach rescue contacts, which T-ALT-5 keeps for operator-escalated incidents (D32). | P0 |
+| T-EDGE-6 | Handover: a "take over shift" action shows open alerts, open incidents, stale zones, unsynced devices and queued notifications. The new operator must acknowledge before their session becomes the active operator. Recorded in the audit log (D33). | P0 |
+| T-EDGE-7 | Site no-fly flag (reason, set by, from, until). While set, zone status is `aerial_unavailable`, patrol start is blocked, and GPS/scan rules continue (D34). | P0 |
+| T-EDGE-8 | Trek start is refused if the field station's clock offset versus GPS or cloud time is over 60 s. If no reference time is available, the operator confirms the time manually, which is audited (D35). | P0 |
+| T-EDGE-9 | When expected presence for a zone exceeds the visual count of a valid check, the zone becomes `warning` with reason `count_mismatch`, and the planner raises that zone's priority. It is not an alert (D36). | P0 |
+| T-EDGE-10 | Total-failure backups (D37): (a) **paper pack**: PDF generated at pre-trek readiness with the route map and zones, expected groups with QR codes, radio log and incident forms; (b) **read-only replica**: the dashboard installed as a PWA on a staff phone or tablet, keeping a cached snapshot that refreshes every 30 s over the LAN and shows "as of HH:MM" when the station is gone; (c) **spare station**: restore from the cloud (TRD §15, architecture doc 7). | P0 |
+| T-EDGE-11 | Provisional registration (D38): a guide creates a registration on the field station with head count and group size only, `provisional = true`, no `booking_ref`. It's tracked like any other. On sync, the cloud matches it to a booking (same trek, operator and head count, or the guide enters the `booking_ref` once known). Unmatched provisional registrations go to a reconciliation list and are billed only once matched. | P0 |
+
 ## 11. Dashboard (C3) — D13, F-UI-*
 
 | ID | Requirement | Priority |
@@ -538,6 +553,7 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 | D23 retention | T-PRV-2, T-PRV-3 |
 | D25 / O2 wearables | §10.3 |
 | D26 / O4 model licence | §7.1, T-AI-2 |
+| F-EDGE-1–11, D28–D38 | §10.4 (T-EDGE-1–11) |
 
 ---
 
@@ -554,7 +570,7 @@ Items carried over from the PRD stay open. The others are new technical question
 | O5 | Default retention values for new customers (each customer can still change them) | PRD | Site go-live wizard defaults |
 | O6 | First booking partners | PRD | Partner onboarding (API ships regardless) |
 | TQ1 | **SMS/push provider** for India (DLT-registered sender for SMS) | TRD | Sending SMS in production (queue works without it) |
-| TQ2 | **Walk-in or late bookings when the field station is offline.** The PRD has no rule for check-in of a booking that hasn't synced to the field station yet. Options: refuse, or allow a provisional registration reconciled on sync | TRD | T-ID-1 edge case |
+| ~~TQ2~~ | **Decided (D38):** provisional registration, see T-EDGE-11 | — | — |
 | TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
 | TQ4 | **Which drone app pushes RTMP for Tier 1/2 in the pilot** (e.g. DJI Fly's live-stream option, where the model supports it) vs waiting for the Pilot Companion. Confirm on the Mini 3 | TRD | Step 5 field validation |
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |

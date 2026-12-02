@@ -54,7 +54,7 @@ stateDiagram-v2
 | Booking intake | ✅ (cloud) | ✅ cloud accepts; field gets it later | ✅ | ✅ | ✅ cloud |
 | Remote view | ✅ | stale, with "as of" banner | ✅ | ✅ | stale |
 
-**L4 manual procedure** (an operational runbook, not software): a printed route map with zones, a printed list of expected groups with their QR codes (exported at the pre-trek readiness check), a radio log sheet, and paper incident forms. After recovery, the operator records what happened on paper as backdated incidents, which are marked `entered_after_outage`.
+**L4 backups** (D37, TRD T-EDGE-10). There are three layers: (1) a **read-only replica** of the dashboard on a staff phone or tablet, showing the last state it received ("as of HH:MM"); (2) a **spare field station** restored from the cloud (E-HW-3); (3) a **printed paper pack** generated at pre-trek readiness: route map with zones, expected groups with QR codes, radio log sheet and incident forms. After recovery, the operator records what happened on paper as backdated incidents, which are marked `entered_after_outage`.
 
 ---
 
@@ -70,7 +70,7 @@ Each entry gives the scenario, how it is detected, what the system does, and how
 | E-NET-2 | Uplink flaps every few seconds | Many short sessions | Batches stay small (≤ 1 MB) and are idempotent, so a cut mid-batch is harmless. Exponential backoff with jitter. | Network chaos test |
 | E-NET-3 | Uplink back after days offline | Large outbox | Event data syncs first, then evidence (lowest priority). Uploads are rate-limited so they don't starve SMS sending. | Backlog test (24 h+) |
 | E-NET-4 | Field LAN router fails | Devices disconnect; health check on gateway | PWAs keep working offline. The pilot can't stream, so the site drops to L3. Dashboard shows "LAN down". The operator can use the laptop's built-in hotspot as a fallback (runbook). | Manual drill |
-| E-NET-5 | A booking arrives after the field station went offline | Pre-trek readiness shows registrations missing, or a guide scans an unknown booking | **Open item TQ2.** Architecture supports both options behind one setting: (a) refuse, and the guide uses a paper list; (b) create a *provisional* registration on the field station marked `provisional=true`, reconciled with the cloud on sync. Default until decided: (a). | Both paths tested |
+| E-NET-5 | A booking arrives after the field station went offline | Pre-trek readiness shows registrations missing, or a guide can't find the booking | **Provisional registration** (D38, TRD T-EDGE-11): head count only, tracked normally, matched to the cloud booking on next sync. Unmatched ones go to reconciliation and aren't billed until matched. | Match, no-match and duplicate tests |
 
 ### 3.3.2 Power and hardware
 
@@ -128,7 +128,7 @@ Each entry gives the scenario, how it is detected, what the system does, and how
 | E-ID-4 | Checkpoint phone offline for hours | Scans stored in IndexedDB with their real capture time. Overdue rules use capture time once synced. **Until then, A6 may fire for a group that was actually scanned.** The alert shows "checkpoint device not synced since HH:MM" so the operator can judge. |
 | E-ID-5 | Checkpoint phone lost or broken with unsynced scans | Scans lost. Those trekkers appear overdue, which is the fail-safe direction (R1). The device is revoked remotely. |
 | E-ID-6 | Group splits on purpose (faster and slower walkers) | Guide can split a group in the app: a new `trek_group` linked to the parent, with expected presence calculated separately. Without a split, A5 separation fires, which is correct. |
-| E-ID-7 | Trekker leaves the trail legitimately (toilet, viewpoint) | A2 off-route fires. The operator dismisses with reason "legitimate". Recurring legitimate spots can be added as `allowed_area` polygons (part of route config, the inverse of restricted areas). |
+| E-ID-7 | Trekker leaves the trail legitimately (toilet, viewpoint) | Known spots are `allowed` areas (D30): no off-route alert inside them, but a stationary alert once someone stays longer than the area's time limit. Elsewhere A2 fires and the operator dismisses with reason "legitimate". |
 | E-ID-8 | Trekker exits by another route or vehicle and never checks out | End-of-day reconciliation lists "checked in, not checked out" as **open items that block closing the trek**. The operator must resolve each one (confirmed by group leader / guide / other). |
 | E-ID-9 | Wristband reused on another day | Credential revoked at check-out, so the scan is rejected with "expired credential". |
 | E-DEV-1 | Wearable battery dies | Last-seen time and last battery level shown. "Device silent" is a **warning, not an alert** (it's common), but it removes that trekker's GPS confidence, so overdue rules rely on scans and drone. |
@@ -162,7 +162,7 @@ Each entry gives the scenario, how it is detected, what the system does, and how
 | ID | Scenario | Behaviour |
 |---|---|---|
 | E-ALT-1 | Alert storm (many alerts at once) | Dedup + grouping by zone. Alerts are ordered by severity, then age. A storm banner shows the count. Nothing is auto-dismissed (R5). |
-| E-ALT-2 | Operator away from the screen | Unacknowledged high-severity alerts escalate the **local** attention signal: sound, then louder sound and full-screen banner. This never notifies outward (P2). |
+| E-ALT-2 | Operator away from the screen | Unacknowledged high-severity alerts: sound, then louder sound and full-screen banner, then a **page to the on-duty backup staff member's phone** (D32, TRD T-EDGE-5). The page goes through the staff-only `attention` module and can never reach rescue contacts or create an incident (P2). |
 | E-ALT-3 | Operator escalates by mistake | Incident can be moved to `false_alarm` with a note. If an SMS is still queued, it can be cancelled; already-sent messages can't be. Audit keeps everything. |
 | E-ALT-4 | Two operators act on the same alert | Optimistic concurrency (version column). The second gets "already escalated by X" and is shown the current state. |
 | E-ALT-5 | Incident is never closed | Open incidents block closing the trek. A daily report lists them. |
@@ -267,9 +267,9 @@ Moving backwards (e.g. OnScene → EnRoute) is allowed only with a note (TRD §9
 
 ---
 
-## 3.6 Proposals needing product sign-off
+## 3.6 Edge-case product decisions
 
-Some responses above add product behaviour the PRD doesn't specify: X1–X10, listed in [08-decisions.md](08-decisions.md#behaviours-in-the-edge-case-architecture-that-go-beyond-the-prd). They are proposals until you approve them, and they'd then be added to the PRD and TRD.
+The product behaviours behind several responses above (X1–X10 and TQ2) were decided on 2 Dec 2026 as PRD D28–D38 and specified in TRD §10.4. See [08-decisions.md](08-decisions.md#edge-case-product-decisions).
 
 ## 3.7 Verification
 

@@ -180,7 +180,7 @@ flowchart LR
 | `sync` | outbox, sync_cursor | — | all outbox rows |
 | `platform/audit` | audit_event | — | every user action |
 
-**Dependency rule:** `notification` accepts work only from `safety.incident` events whose originating actor is a *user* (P2). This is enforced in code and by an architecture test that imports the module graph and fails if any worker module calls `notification` directly.
+**Dependency rule:** an `attention` module (staff-only paging for unacknowledged alerts, D32, ADR-015) sits beside `notification` and may only address staff on the duty roster. `notification` accepts work only from `safety.incident` events whose originating actor is a *user* (P2). This is enforced in code and by an architecture test that imports the module graph and fails if any worker module calls `notification` directly.
 
 ---
 
