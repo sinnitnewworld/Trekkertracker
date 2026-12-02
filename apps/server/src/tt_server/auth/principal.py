@@ -1,0 +1,65 @@
+"""Who is calling, what they may do, and where (T-ROLE-1, T-ROLE-2)."""
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models.platform import RoleAssignment, User
+from .roles import ROLE_PERMISSIONS
+
+
+@dataclass(frozen=True)
+class Grant:
+    role: str
+    scope_type: str
+    site_id: uuid.UUID | None
+    control_point_id: uuid.UUID | None
+    operator_account_id: uuid.UUID | None
+
+
+@dataclass
+class Principal:
+    user_id: uuid.UUID
+    kind: str
+    grants: list[Grant] = field(default_factory=list)
+    stepped_up: bool = False
+
+    def permissions(self, site_id: uuid.UUID | None = None) -> set[str]:
+        """Permissions that apply at a site (or platform-wide when site_id is None)."""
+        perms: set[str] = set()
+        for g in self.grants:
+            if g.scope_type == "platform" or (
+                site_id is not None and g.site_id == site_id and g.scope_type in {"site", "control_point", "company_site"}
+            ) or g.scope_type == "company":
+                perms |= ROLE_PERMISSIONS[g.role]
+        return perms
+
+    def can(self, permission: str, site_id: uuid.UUID | None = None) -> bool:
+        return permission in self.permissions(site_id)
+
+    def site_ids(self) -> set[uuid.UUID] | None:
+        """Sites this principal may read. None means every site (platform scope)."""
+        if any(g.scope_type == "platform" for g in self.grants):
+            return None
+        return {g.site_id for g in self.grants if g.site_id is not None}
+
+    def operator_account_ids(self) -> set[uuid.UUID]:
+        """Company scoping (ADR-018): company roles see only these accounts' data."""
+        return {g.operator_account_id for g in self.grants if g.operator_account_id is not None}
+
+    @property
+    def is_company_only(self) -> bool:
+        return bool(self.grants) and all(g.scope_type in {"company", "company_site"} for g in self.grants)
+
+
+def load_principal(db: Session, user: User, at: datetime | None = None) -> Principal:
+    at = at or datetime.now(UTC)
+    rows = db.scalars(select(RoleAssignment).where(RoleAssignment.user_id == user.id)).all()
+    grants = [
+        Grant(r.role, r.scope_type, r.scope_id, r.control_point_id, r.operator_account_id)
+        for r in rows
+        if (r.valid_from is None or r.valid_from <= at) and (r.valid_until is None or r.valid_until > at)
+    ]
+    return Principal(user_id=user.id, kind=user.kind, grants=grants)

@@ -1,0 +1,11 @@
+# Trekker Tracker
+
+Safety monitoring for trekking routes: bookings without personal data, wristband scans, GPS, and drone patrols with AI, run offline at each trail with a human deciding every escalation.
+
+| Folder | What |
+|---|---|
+| [`docs/`](docs/) | PRD, TRD, architecture (docs 01–12), APIs, scenarios, roadmap, releases |
+| [`apps/server/`](apps/server/) | Server: field station, camp kit and cloud roles |
+| [`packages/ui/`](packages/ui/) | Design system and React component library |
+
+Roadmap: releases R0–R4, then Phase 2 ([PRD §13](docs/PRD.md#13-roadmap-d66)). Current release notes: [`docs/releases/`](docs/releases/).

@@ -1,0 +1,327 @@
+"""Drones, patrols, perception, safety workflow, notifications, billing, audit and sync
+(TRD §4.1, §4.4, §9, §10.4–10.9)."""
+import uuid
+from datetime import datetime
+
+from geoalchemy2 import Geometry
+from sqlalchemy import JSON, BigInteger, Boolean, Float, Identity, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .base import Base, created, fk, pk, ts
+
+# ---------------- aerial ----------------
+A = {"schema": "aerial"}
+
+
+class ControlPoint(Base):
+    """Base field station or camp kit, owning a set of zones (D55, T-MD-5)."""
+    __tablename__ = "control_point"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    kind: Mapped[str] = mapped_column(String(8))  # base | camp
+    label: Mapped[str] = mapped_column(String(80))
+    node_id: Mapped[uuid.UUID | None] = fk("platform.device_enrolment.id", nullable=True)
+    zone_ids: Mapped[list] = mapped_column(JSON, default=list)
+    last_heard_at: Mapped[datetime | None] = ts()
+
+
+class Drone(Base):
+    __tablename__ = "drone"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    label: Mapped[str] = mapped_column(String(80))
+    model: Mapped[str] = mapped_column(String(80))  # e.g. "Potensic Atom 2", "DJI Avata 360"
+    capability_profile: Mapped[dict] = mapped_column(JSON)  # architecture doc 12 §12.2
+    registration_ref: Mapped[str | None] = mapped_column(String(60))  # UIN (micro and above)
+    permission_valid_until: Mapped[datetime | None] = ts()
+
+
+class Pilot(Base):
+    __tablename__ = "pilot"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    rpc_ref: Mapped[str | None] = mapped_column(String(60))  # remote pilot certificate
+    valid_until: Mapped[datetime | None] = ts()
+
+
+class Patrol(Base):
+    __tablename__ = "patrol"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    control_point_id: Mapped[uuid.UUID | None] = fk("aerial.control_point.id", nullable=True)
+    drone_id: Mapped[uuid.UUID] = fk("aerial.drone.id")
+    pilot_id: Mapped[uuid.UUID] = fk("aerial.pilot.id")
+    observer_name: Mapped[str | None] = mapped_column(String(120))  # FPV goggles need a visual observer (T-TD-8)
+    mode: Mapped[str] = mapped_column(String(12))  # manual | assisted | autonomous
+    zone_ids: Mapped[list] = mapped_column(JSON, default=list)
+    stream_key_hash: Mapped[str | None] = mapped_column(String(128))
+    battery_start_pct: Mapped[int | None] = mapped_column(Integer)  # entered by pilot (T-TD-7)
+    status: Mapped[str] = mapped_column(String(12), default="active")
+    started_at: Mapped[datetime] = created()
+    ended_at: Mapped[datetime | None] = ts()
+
+
+class NoFlyFlag(Base):
+    """D34, with reason (no_fly, weather, night)."""
+    __tablename__ = "no_fly_flag"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    reason: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(Text)
+    set_by: Mapped[uuid.UUID | None] = fk("platform.user.id", nullable=True)
+    starts_at: Mapped[datetime] = created()
+    ends_at: Mapped[datetime | None] = ts()
+
+
+class PlannerInstruction(Base):
+    __tablename__ = "planner_instruction"
+    __table_args__ = A
+    id: Mapped[uuid.UUID] = pk()
+    patrol_id: Mapped[uuid.UUID] = fk("aerial.patrol.id")
+    zone_id: Mapped[uuid.UUID] = fk("site_config.zone.id")
+    target = mapped_column(Geometry("POINT", srid=4326), nullable=False)
+    alt_m: Mapped[float] = mapped_column(Float)
+    pitch_deg: Mapped[float] = mapped_column(Float)
+    scan_s: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="issued")  # issued|scanning|done|skipped
+    scan_started_at: Mapped[datetime | None] = ts()
+    at_instructed_point: Mapped[bool | None] = mapped_column(Boolean)  # T-TD-3
+
+
+# ---------------- perception ----------------
+P = {"schema": "perception"}
+
+
+class VideoSource(Base):
+    __tablename__ = "video_source"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    patrol_id: Mapped[uuid.UUID] = fk("aerial.patrol.id")
+    kind: Mapped[str] = mapped_column(String(16))  # live_rtmp|live_rtsp|live_srt|window|upload|upload_360
+    relay_mask: Mapped[str | None] = mapped_column(String(40))  # D63
+    has_telemetry: Mapped[bool] = mapped_column(Boolean, default=False)
+    has_thermal: Mapped[bool] = mapped_column(Boolean, default=False)
+    camera: Mapped[str] = mapped_column(String(12), default="perspective")  # perspective | 360
+
+
+class TelemetrySample(Base):
+    __tablename__ = "telemetry_sample"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    video_source_id: Mapped[uuid.UUID] = fk("perception.video_source.id")
+    t: Mapped[datetime] = ts(nullable=False)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    alt_rel_m: Mapped[float | None] = mapped_column(Float)
+    alt_abs_m: Mapped[float | None] = mapped_column(Float)
+    yaw_deg: Mapped[float | None] = mapped_column(Float)
+    gimbal_pitch_deg: Mapped[float | None] = mapped_column(Float)
+    gimbal_yaw_deg: Mapped[float | None] = mapped_column(Float)
+    focal_mm: Mapped[float | None] = mapped_column(Float)
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    kind: Mapped[str] = mapped_column(String(8))  # frame | clip
+    object_uri: Mapped[str] = mapped_column(String(400))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    captured_at: Mapped[datetime] = ts(nullable=False)
+    retention_class: Mapped[str] = mapped_column(String(12), default="routine")  # routine|incident|minors
+
+
+class Observation(Base):
+    __tablename__ = "observation"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    video_source_id: Mapped[uuid.UUID] = fk("perception.video_source.id")
+    frame_t: Mapped[datetime] = ts(nullable=False)
+    cls: Mapped[str] = mapped_column("class", String(32))
+    confidence: Mapped[float] = mapped_column(Float)
+    bbox_px: Mapped[list] = mapped_column(JSON)
+    track_id: Mapped[int | None] = mapped_column(BigInteger)
+    geom = mapped_column(Geometry("POINT", srid=4326), nullable=True)
+    geo_quality: Mapped[str] = mapped_column(String(8), default="none")  # none | coarse | fine
+    error_radius_m: Mapped[float | None] = mapped_column(Float)
+    zone_id: Mapped[uuid.UUID | None] = fk("site_config.zone.id", nullable=True)
+    model_id: Mapped[str] = mapped_column(String(60))
+    model_version: Mapped[str] = mapped_column(String(40))
+    evidence_id: Mapped[uuid.UUID | None] = fk("perception.evidence.id", nullable=True)
+
+
+class ZoneCheck(Base):
+    __tablename__ = "zone_check"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    zone_id: Mapped[uuid.UUID] = fk("site_config.zone.id")
+    patrol_id: Mapped[uuid.UUID | None] = fk("aerial.patrol.id", nullable=True)
+    checked_at: Mapped[datetime] = ts(nullable=False)
+    people_count: Mapped[int] = mapped_column(Integer)
+    coverage_fraction: Mapped[float] = mapped_column(Float)
+
+
+# ---------------- safety ----------------
+SF = {"schema": "safety"}
+
+
+class Alert(Base):
+    __tablename__ = "alert"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    rule: Mapped[str] = mapped_column(String(32))
+    severity: Mapped[str] = mapped_column(String(8))  # critical | warning | info
+    status: Mapped[str] = mapped_column(String(12), default="open")  # open|acknowledged|dismissed|escalated
+    geom = mapped_column(Geometry("POINT", srid=4326), nullable=True)
+    zone_id: Mapped[uuid.UUID | None] = fk("site_config.zone.id", nullable=True)
+    group_ids: Mapped[list] = mapped_column(JSON, default=list)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    dedup_key: Mapped[str] = mapped_column(String(120), index=True)
+    evidence_ids: Mapped[list] = mapped_column(JSON, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=1)  # optimistic concurrency (E-ALT-4)
+    first_seen: Mapped[datetime] = created()
+    last_seen: Mapped[datetime] = created()
+
+
+class AlertAction(Base):
+    __tablename__ = "alert_action"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    alert_id: Mapped[uuid.UUID] = fk("safety.alert.id")
+    user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    action: Mapped[str] = mapped_column(String(12))  # ack | dismiss | reinspect | escalate
+    reason: Mapped[str | None] = mapped_column(String(24))
+    note: Mapped[str | None] = mapped_column(Text)
+    at: Mapped[datetime] = created()
+
+
+class Incident(Base):
+    """Created ONLY by a user's escalate action (T-ALT-5, ADR-009)."""
+    __tablename__ = "incident"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    alert_id: Mapped[uuid.UUID] = fk("safety.alert.id")
+    code: Mapped[str] = mapped_column(String(16))  # INC-0412
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    opened_by: Mapped[uuid.UUID] = fk("platform.user.id")
+    opened_at: Mapped[datetime] = created()
+    resolved_at: Mapped[datetime | None] = ts()
+    outcome: Mapped[str | None] = mapped_column(String(16))  # resolved | false_alarm | evacuated
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class IncidentTransition(Base):
+    __tablename__ = "incident_transition"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    incident_id: Mapped[uuid.UUID] = fk("safety.incident.id")
+    from_status: Mapped[str] = mapped_column(String(16))
+    to_status: Mapped[str] = mapped_column(String(16))
+    user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    note: Mapped[str | None] = mapped_column(Text)
+    at: Mapped[datetime] = created()
+
+
+class IncidentHandover(Base):
+    """D59: which outside agency was told, how and when."""
+    __tablename__ = "incident_handover"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    incident_id: Mapped[uuid.UUID] = fk("safety.incident.id")
+    agency_id: Mapped[uuid.UUID] = fk("platform.site_agency.id")
+    channel: Mapped[str] = mapped_column(String(12))  # radio | phone | sms | in_person
+    by_user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    at: Mapped[datetime] = created()
+
+
+class AttentionPage(Base):
+    """D32: staff-only paging for unacknowledged alerts (ADR-015)."""
+    __tablename__ = "attention_page"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    alert_id: Mapped[uuid.UUID] = fk("safety.alert.id")
+    staff_user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    channel: Mapped[str] = mapped_column(String(8))  # lan_push | sms
+    sent_at: Mapped[datetime] = created()
+    acked_at: Mapped[datetime | None] = ts()
+
+
+class Shift(Base):
+    __tablename__ = "shift"
+    __table_args__ = SF
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    control_point_id: Mapped[uuid.UUID | None] = fk("aerial.control_point.id", nullable=True)
+    operator_user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    summary_hash: Mapped[str] = mapped_column(String(64))
+    started_at: Mapped[datetime] = created()
+
+
+# ---------------- notification ----------------
+class Notification(Base):
+    __tablename__ = "notification"
+    __table_args__ = {"schema": "notification"}
+    id: Mapped[uuid.UUID] = pk()
+    incident_id: Mapped[uuid.UUID] = fk("safety.incident.id")
+    channel: Mapped[str] = mapped_column(String(16))  # radio_script|sms|push|onsite_briefing
+    recipient_ref: Mapped[str | None] = mapped_column(String(80))  # roster entry id, never a trekker
+    payload: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(10), default="queued")
+    queued_at: Mapped[datetime] = created()
+    sent_at: Mapped[datetime | None] = ts()
+
+
+# ---------------- billing ----------------
+class BillingCount(Base):
+    __tablename__ = "billing_count"
+    __table_args__ = {"schema": "billing"}
+    id: Mapped[uuid.UUID] = pk()
+    registration_id: Mapped[uuid.UUID] = fk("booking.registration.id")
+    payer: Mapped[str] = mapped_column(String(16))  # company | site_authority | onsite_fee | none (D49)
+    billable_trekkers: Mapped[int] = mapped_column(Integer)
+    extra_over_booking: Mapped[int] = mapped_column(Integer, default=0)
+    finalised_at: Mapped[datetime | None] = ts()
+
+
+# ---------------- audit ----------------
+class AuditEvent(Base):
+    """Append-only, hash-chained (T-SEC-6)."""
+    __tablename__ = "audit_event"
+    __table_args__ = {"schema": "audit"}
+    id: Mapped[uuid.UUID] = pk()
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
+    site_id: Mapped[uuid.UUID | None] = fk("platform.site.id", nullable=True)
+    actor_kind: Mapped[str] = mapped_column(String(12))  # user | device | system | partner | node
+    actor_id: Mapped[str | None] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(64))
+    entity: Mapped[str | None] = mapped_column(String(64))
+    entity_id: Mapped[str | None] = mapped_column(String(64))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = created()
+
+
+# ---------------- sync ----------------
+class Outbox(Base):
+    """Written in the same transaction as each change (T-SYNC-1)."""
+    __tablename__ = "outbox"
+    __table_args__ = {"schema": "sync"}
+    seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    record_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    site_id: Mapped[uuid.UUID | None] = fk("platform.site.id", nullable=True)
+    entity: Mapped[str] = mapped_column(String(64))
+    op: Mapped[str] = mapped_column(String(8))
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = created()
+    pushed_at: Mapped[datetime | None] = ts()

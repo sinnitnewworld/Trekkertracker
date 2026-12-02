@@ -1,0 +1,137 @@
+"""Login, guide PIN login, step-up, logout, me (App API §2.1, T-SEC-1, T-ROLE-4, T-ROLE-5)."""
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, Depends, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import audit
+from ..auth.principal import Principal
+from ..auth.security import new_token, token_hash, valid_pin, verify_secret, verify_totp
+from ..config import get_settings
+from ..db import get_session
+from ..models.platform import AuthSession, DeviceEnrolment, PinAttempt, User
+from .deps import COOKIE, current_principal, current_session, problem
+
+router = APIRouter(prefix="/app/v1/session", tags=["session"])
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+    totp: str = Field(min_length=6, max_length=8)
+
+
+class PinIn(BaseModel):
+    device_token: str
+    username: str
+    pin: str
+
+
+class StepUpIn(BaseModel):
+    totp: str
+
+
+class MeOut(BaseModel):
+    user_id: uuid.UUID
+    kind: str
+    roles: list[dict]
+    permissions_platform: list[str]
+
+
+def _open_session(db: Session, user: User, method: str, device_id: uuid.UUID | None, hours: float) -> str:
+    token, h = new_token()
+    now = datetime.now(UTC)
+    db.add(AuthSession(user_id=user.id, token_hash=h, method=method, device_id=device_id,
+                       expires_at=now + timedelta(hours=hours),
+                       last_stepup_at=now if method == "password_totp" else None))
+    return token
+
+
+def _usable(user: User | None) -> bool:
+    return user is not None and user.disabled_at is None and user.locked_local_at is None
+
+
+@router.post("/login", response_model=MeOut)
+def login(body: LoginIn, response: Response, db: Session = Depends(get_session)):
+    user = db.scalars(select(User).where(User.username == body.username)).first()
+    if not _usable(user) or not verify_secret(user.password_hash, body.password) or not verify_totp(
+        user.totp_secret, body.totp
+    ):
+        audit.record(db, action="login.failed", actor_kind="user", actor_id=body.username[:64])
+        db.commit()
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong username, password or code")
+    token = _open_session(db, user, "password_totp", None, get_settings().session_hours)
+    audit.record(db, action="login", actor_kind="user", actor_id=str(user.id))
+    db.commit()
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=False)
+    return _me(db, user)
+
+
+@router.post("/pin", response_model=MeOut)
+def pin_login(body: PinIn, response: Response, db: Session = Depends(get_session)):
+    """Guide PIN on a shared, enrolled Checkpoint device (T-ROLE-5)."""
+    device = db.scalars(select(DeviceEnrolment).where(DeviceEnrolment.token_hash == token_hash(body.device_token))).first()
+    if device is None or device.revoked_at is not None or device.kind != "checkpoint":
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "This device isn't enrolled")
+    user = db.scalars(select(User).where(User.username == body.username)).first()
+    if not _usable(user):
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong guide or PIN")
+    att = db.scalars(select(PinAttempt).where(PinAttempt.user_id == user.id, PinAttempt.device_id == device.id)).first()
+    if att is None:
+        att = PinAttempt(user_id=user.id, device_id=device.id, failures=0, locked=False)
+        db.add(att)
+    if att.locked:
+        raise problem(status.HTTP_423_LOCKED, "pin_locked", "Too many wrong PINs on this device. Ask the site lead.")
+    if not valid_pin(body.pin) or not verify_secret(user.pin_hash, body.pin):
+        att.failures += 1
+        att.locked = att.failures >= get_settings().pin_max_attempts
+        audit.record(db, action="pin.failed", actor_kind="user", actor_id=str(user.id), entity="device",
+                     entity_id=str(device.id))
+        db.commit()
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong guide or PIN")
+    att.failures = 0
+    # Idle lock is enforced by the app; the server session lasts one shift.
+    token = _open_session(db, user, "pin", device.id, get_settings().session_hours)
+    audit.record(db, action="login.pin", actor_kind="user", actor_id=str(user.id), entity="device",
+                 entity_id=str(device.id))
+    db.commit()
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=False)
+    return _me(db, user)
+
+
+@router.post("/stepup", status_code=204)
+def step_up(body: StepUpIn, sess: AuthSession = Depends(current_session), db: Session = Depends(get_session)):
+    user = db.get(User, sess.user_id)
+    if not verify_totp(user.totp_secret, body.totp):
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong code")
+    sess.last_stepup_at = datetime.now(UTC)
+    audit.record(db, action="stepup", actor_kind="user", actor_id=str(user.id))
+    db.commit()
+
+
+@router.post("/logout", status_code=204)
+def logout(response: Response, sess: AuthSession = Depends(current_session), db: Session = Depends(get_session)):
+    sess.revoked_at = datetime.now(UTC)
+    db.commit()
+    response.delete_cookie(COOKIE)
+
+
+@router.get("/me", response_model=MeOut)
+def me(p: Principal = Depends(current_principal), db: Session = Depends(get_session)):
+    return _me(db, db.get(User, p.user_id))
+
+
+def _me(db: Session, user: User) -> MeOut:
+    from ..auth.principal import load_principal
+
+    p = load_principal(db, user)
+    return MeOut(
+        user_id=user.id,
+        kind=user.kind,
+        roles=[{"role": g.role, "scope_type": g.scope_type, "site_id": g.site_id,
+                "operator_account_id": g.operator_account_id} for g in p.grants],
+        permissions_platform=sorted(p.permissions(None)),
+    )

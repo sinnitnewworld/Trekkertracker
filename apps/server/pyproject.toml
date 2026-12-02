@@ -1,0 +1,36 @@
+[project]
+name = "tt-server"
+version = "0.1.0"
+description = "Trekker Tracker server (field station and cloud roles)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn==0.32.1",
+  "sqlalchemy==2.0.36",
+  "psycopg[binary]==3.2.3",
+  "geoalchemy2==0.16.0",
+  "alembic==1.14.0",
+  "pydantic==2.10.3",
+  "pydantic-settings==2.6.1",
+  "argon2-cffi==23.1.0",
+  "pyotp==2.9.0",
+]
+
+[project.scripts]
+tt-admin = "tt_server.cli:main"
+
+[dependency-groups]
+dev = ["pytest==8.3.4", "httpx==0.28.1", "ruff==0.8.4"]
+
+[build-system]
+requires = ["hatchling==1.26.3"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tt_server"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
