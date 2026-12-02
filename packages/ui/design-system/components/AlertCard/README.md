@@ -2,7 +2,7 @@ One alert with its drone photo and the four things an operator can do: Acknowled
 
 ## Props
 - `alert`: `{ id, title, rule, zone, severity, confidence?, ageMin, coords?, context?, status }`. Leave `confidence` out for alerts from GPS or scans; the AI confidence bar only shows when it is set.
-- `evidence`: the drone photo or clip
+- `evidence`: the drone photo or clip. Leave it out for alerts from GPS or scans: the card then shows text only, with no empty photo box.
 - `threshold`: the site's alert threshold
 - `onAcknowledge`, `onReinspect`, `onDismiss`, `onEscalate`
 

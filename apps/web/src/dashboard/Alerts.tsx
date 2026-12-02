@@ -12,7 +12,9 @@ export function alertSummary(a: AlertDto): AlertSummary {
     id: a.id,
     title: a.title || RULE_LABEL[a.rule] || a.rule,
     rule: RULE_LABEL[a.rule] ?? a.rule,
-    zone: lm ? `About ${Math.round(lm.distance_m / 10) * 10} m ${lm.direction} of ${lm.label}` : 'Location from last check-in or scan',
+    zone: lm
+      ? `${a.rule === 'A6' ? 'Last known: about' : 'About'} ${lm.distance_m} m ${lm.direction} of ${lm.label}`
+      : 'No position yet',
     severity: a.severity,
     confidence: a.confidence,
     ageMin: minutesSince(a.first_seen),

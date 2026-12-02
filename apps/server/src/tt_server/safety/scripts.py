@@ -45,7 +45,9 @@ def radio_script(db: Session, inc: Incident, alert: Alert) -> dict:
     lines = [f"Ground team, this is control. Incident {inc.code.removeprefix('INC-')}.", f"{alert.title}."]
     if loc and loc.get("landmark"):
         lm = loc["landmark"]
-        lines.append(f"About {lm['distance_m']} metres {lm['direction']} of {lm['label']}.")
+        where = f"About {lm['distance_m']} metres {lm['direction']} of {lm['label']}."
+        # Late alerts carry where the group was last seen, not where it is now.
+        lines.append(f"Last known position: {where[0].lower()}{where[1:]}" if alert.rule == "A6" else where)
     lines.append("Confirm when you are on the way.")
     return {"incident_id": inc.id, "code": inc.code, "lines": lines, "coords": loc["coords"] if loc else None}
 

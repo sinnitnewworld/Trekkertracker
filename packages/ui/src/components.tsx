@@ -494,8 +494,8 @@ export function AlertCard({ alert, evidence, threshold, onAcknowledge, onDismiss
         {alert.status === 'acknowledged' && <Badge tone="neutral" icon="tick">Acknowledged</Badge>}
         <span className="text-small tt-muted tt-alert__age"><Icon name="timer" size={14} /> {alert.ageMin} min ago</span>
       </header>
-      <div className="tt-alert__body">
-        <div className="tt-alert__evidence">{evidence ?? <span className="text-small"><Icon name="crosshair" size={20} /><br />Drone photo</span>}</div>
+      <div className={cx('tt-alert__body', !evidence && 'is-text-only')}>
+        {evidence && <div className="tt-alert__evidence">{evidence}</div>}
         <div className="tt-alert__text">
           <h3 className="text-title">{alert.title}</h3>
           <p className="text-body">

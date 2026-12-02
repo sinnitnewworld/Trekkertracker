@@ -32,7 +32,7 @@ a { color: var(--brand); }
 .counter { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); }
 .counter output { text-align: center; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 639px) { .hide-phone { display: none; } }
-.num { text-align: right; }
+.num, .table .num { text-align: right; white-space: nowrap; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .list li { display: flex; justify-content: space-between; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .list li:last-child { border-bottom: 0; }

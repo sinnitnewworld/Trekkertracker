@@ -24,6 +24,7 @@ export function ScanForm({ pack, add, mode }: { pack: DayPack; add: (url: string
       ? trek.checkpoints.map((c) => ({ id: c.id, label: `${c.seq}. ${c.label}` }))
       : trek.points.filter((p) => p.kind === 'camp').map((p) => ({ id: p.id, label: p.label ?? 'Camp' }));
 
+  const placeLabel = mode === 'checkout' ? 'Exit point' : kind === 'checkpoint' ? 'Checkpoint' : 'Camp';
   if (treks.length === 0) return <Card><EmptyState icon="route" title="No open treks today" /></Card>;
 
   function record(e?: React.FormEvent) {
@@ -48,22 +49,22 @@ export function ScanForm({ pack, add, mode }: { pack: DayPack; add: (url: string
         <div className="stack">
           {treks.length > 1 && (
             <label className="field-label">Trek
-              <select className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setPlace(''); }}>
+              <select aria-label="Trek" className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setPlace(''); }}>
                 {treks.map((t) => <option key={t.id} value={t.id}>{t.route}, {t.start_time}</option>)}
               </select>
             </label>
           )}
           {mode === 'trail' && (
             <label className="field-label">What is this scan?
-              <select className="select" value={kind} onChange={(e) => { setKind(e.target.value as Kind); setPlace(''); }}>
+              <select aria-label="What is this scan?" className="select" value={kind} onChange={(e) => { setKind(e.target.value as Kind); setPlace(''); }}>
                 <option value="checkpoint">Passing a checkpoint</option>
                 <option value="camp_in">Arriving at camp (roll call)</option>
                 <option value="camp_out">Leaving camp</option>
               </select>
             </label>
           )}
-          <label className="field-label">{mode === 'checkout' ? 'Exit point' : kind === 'checkpoint' ? 'Checkpoint' : 'Camp'}
-            <select className="select" value={place} onChange={(e) => setPlace(e.target.value)} required>
+          <label className="field-label">{placeLabel}
+            <select aria-label={placeLabel} className="select" value={place} onChange={(e) => setPlace(e.target.value)} required>
               <option value="">Choose</option>
               {places.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>

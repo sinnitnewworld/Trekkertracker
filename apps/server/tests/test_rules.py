@@ -52,6 +52,18 @@ def test_overdue_at_checkpoint_rises_and_deduplicates(client, make, db):
     assert db.scalar(select(func.count()).select_from(Alert).where(Alert.site_id == site.id)) == 1
 
 
+def test_late_alert_carries_last_known_position(client, make, db):
+    site, cfg, trek, gid, *_ = started_group(client, make, db)
+    evaluate(db, site.id, at(60))
+    login_as(client, make, "operator", site)
+    loc = client.get(f"/app/v1/sites/{site.id}/alerts").json()[0]["location"]
+    assert loc["landmark"]["label"] == "Entry" and loc["landmark"]["distance_m"] == 0  # last scan: the entry point
+    add_fix(db, site, gid, 62, 75.705, 13.2001)  # GPS before Checkpoint 1
+    evaluate(db, site.id, at(63))
+    loc = client.get(f"/app/v1/sites/{site.id}/alerts").json()[0]["location"]
+    assert loc["coords"] == "13.20010, 75.70500"
+
+
 def test_partial_scan_names_how_many_are_missing(client, make, db):
     site, cfg, trek, gid, trekkers, creds, _ = started_group(client, make, db, n=2)
     cp = cfg["routes"][0]["checkpoints"][0]["id"]

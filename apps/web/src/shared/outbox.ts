@@ -3,7 +3,7 @@
  * sending the same item twice is safe. Items stay until the server accepts them.
  */
 import { useEffect, useState } from 'react';
-import { ApiError, api } from './api';
+import { ApiError, api, uuid } from './api';
 
 export interface OutboxItem {
   id: string;
@@ -46,7 +46,7 @@ export class Outbox {
   }
 
   add(item: Omit<OutboxItem, 'id' | 'createdAt'>) {
-    this.items.push({ ...item, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+    this.items.push({ ...item, id: uuid(), createdAt: new Date().toISOString() });
     this.save();
     void this.flush();
   }

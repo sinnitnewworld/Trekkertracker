@@ -106,6 +106,7 @@ export function TrackerApp() {
     setBusy(false);
   }
 
+  const insecure = typeof window !== 'undefined' && !window.isSecureContext;
   if (!token) {
     return (
       <div className="mobile-page">
@@ -114,6 +115,7 @@ export function TrackerApp() {
           <p className="muted">For group leaders. Your phone sends the group's position to the control room every 30 seconds while you trek. No name, number or account is needed.</p>
         </div>
         {stopped && <p className="notice" role="status">{stopped}</p>}
+        {insecure && <p className="notice is-error" role="alert">This page must be opened over https:// for the phone to share its location.</p>}
         <Card>
           <form className="stack" onSubmit={start}>
             <CodeField id="wristband" label="Your wristband code" hint="Scan your wristband, or type the code printed on it" value={code} onChange={setCode} />

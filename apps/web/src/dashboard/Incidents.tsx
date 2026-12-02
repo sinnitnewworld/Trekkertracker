@@ -113,12 +113,10 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
       </div>
       {message && <p className={`notice ${message.ok ? 'is-ok' : 'is-error'}`} role="status">{message.text}</p>}
       <DashboardGrid>
-        <Card span="wide" title="Radio script" loading={!script.data}>
-          {script.data && (
-            <RadioScript incidentId={script.data.code} lines={script.data.lines} coords={script.data.coords ?? 'No location'}
-              readOut={readOut} onReadOut={readOut || closed ? undefined : () => post('/radio-script/read-out', undefined, 'Marked as read out. The team has been told.')} />
-          )}
-        </Card>
+        {script.data ? (
+          <RadioScript className="tt-span-wide" incidentId={script.data.code} lines={script.data.lines} coords={script.data.coords ?? 'No position yet'}
+            readOut={readOut} onReadOut={readOut || closed ? undefined : () => post('/radio-script/read-out', undefined, 'Marked as read out. The team has been told.')} />
+        ) : <Card span="wide" title="Radio script" loading />}
         <Card span="third" title="Progress">
           <IncidentTimeline steps={steps} />
         </Card>
@@ -136,7 +134,7 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
             </div>
           </Card>
         )}
-        <Card span={closed ? 'half' : 'half'} title="Tell people" loading={!contacts.data}>
+        <Card span="half" title="Tell people" loading={!contacts.data}>
           {contacts.data && (
             <div className="stack-lg">
               <form className="stack" onSubmit={(e) => { e.preventDefault(); void post('/notifications/sms', { roster_ids: sms }, `SMS queued for ${sms.length} people. It goes out whenever there is signal.`).then(() => setSms([])); }}>

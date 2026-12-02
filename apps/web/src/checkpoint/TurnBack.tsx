@@ -54,7 +54,7 @@ export function TurnBackForm({ siteId, pack, onDone }: { siteId: string; pack: D
       <Card title="Turn back">
         <div className="stack">
           <label className="field-label">Group
-            <select className="select" value={groupId} onChange={(e) => { setGroupId(e.target.value); setMovers([]); setEscort(''); }} required>
+            <select aria-label="Group" className="select" value={groupId} onChange={(e) => { setGroupId(e.target.value); setMovers([]); setEscort(''); }} required>
               <option value="">Choose the group</option>
               {groups.map((g) => <option key={g.id} value={g.id}>{g.code}{g.company ? `, ${g.company}` : ''}</option>)}
             </select>
@@ -74,21 +74,21 @@ export function TurnBackForm({ siteId, pack, onDone }: { siteId: string; pack: D
           {movers.length > 0 && (
             <>
               <label className="field-label">Escort (a guide or staff member going with them)
-                <select className="select" value={escort} onChange={(e) => setEscort(e.target.value)}>
+                <select aria-label="Escort (a guide or staff member going with them)" className="select" value={escort} onChange={(e) => setEscort(e.target.value)}>
                   <option value="">No escort</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.code} ({s.role})</option>)}
                 </select>
               </label>
               {!escort && <Badge tone="warning" icon="warning">Without an escort the control room must approve</Badge>}
               <label className="field-label">Reason
-                <select className="select" value={reason} onChange={(e) => setReason(e.target.value)} required>
+                <select aria-label="Reason" className="select" value={reason} onChange={(e) => setReason(e.target.value)} required>
                   <option value="">Choose</option>
                   {REASONS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
                 </select>
               </label>
               {exits.length > 0 && (
                 <label className="field-label">Leaving by
-                  <select className="select" value={exit} onChange={(e) => setExit(e.target.value)}>
+                  <select aria-label="Leaving by" className="select" value={exit} onChange={(e) => setExit(e.target.value)}>
                     <option value="">Same way they came in</option>
                     {exits.map((p) => <option key={p.id} value={p.id}>{p.label ?? 'Exit'}</option>)}
                   </select>

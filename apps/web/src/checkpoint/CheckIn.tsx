@@ -95,13 +95,13 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
         <div className="stack">
           {openTreks.length > 1 && (
             <label className="field-label">Trek
-              <select className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setBooking(''); }}>
+              <select aria-label="Trek" className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setBooking(''); }}>
                 {openTreks.map((t) => <option key={t.id} value={t.id}>{t.route}, {t.start_time}</option>)}
               </select>
             </label>
           )}
           <label className="field-label">Booking
-            <select className="select" value={booking} onChange={(e) => setBooking(e.target.value)} required>
+            <select aria-label="Booking" className="select" value={booking} onChange={(e) => setBooking(e.target.value)} required>
               <option value="">Choose the booking</option>
               {bookings.map((r) => (
                 <option key={r.id} value={r.id}>{r.booking_ref ?? 'No reference'}{r.company ? `, ${r.company}` : ''}, {r.participant_count} people{r.provisional ? ' (provisional)' : ''}</option>
@@ -121,7 +121,7 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
           {!isNew && reg?.minors_present && <Badge tone="neutral">Under-18s in this group (consent given at booking)</Badge>}
           <TextField id="label" label="Company's own group name (optional)" value={label} maxLength={32} onChange={(e) => setLabel(e.target.value)} />
           <label className="field-label">Entry point
-            <select className="select" value={entry} onChange={(e) => setEntry(e.target.value)} required>
+            <select aria-label="Entry point" className="select" value={entry} onChange={(e) => setEntry(e.target.value)} required>
               <option value="">Choose the entry point</option>
               {entries.map((p) => <option key={p.id} value={p.id}>{p.label ?? 'Entry'}</option>)}
             </select>

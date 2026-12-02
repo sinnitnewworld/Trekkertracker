@@ -44,3 +44,46 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: node scripts/check-contrast.mjs
+
+  web:
+    # Builds the three screens and drives them in a browser against a real server and the demo seed.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: tt
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tt" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_ADMIN_URL: postgresql://tt@127.0.0.1:5432/postgres
+      NODE_PATH: ${{ github.workspace }}/.e2e-tools/node_modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.11.32"
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: npm ci
+        working-directory: packages/ui
+      - run: npm ci
+        working-directory: apps/web
+      - run: npx tsc --noEmit -p .
+        working-directory: apps/web
+      - run: uv sync --frozen
+        working-directory: apps/server
+      - name: Playwright (kept outside the app so it isn't a product dependency)
+        run: |
+          npm install --prefix .e2e-tools playwright@1.63.0
+          .e2e-tools/node_modules/.bin/playwright install --with-deps chromium
+      - run: apps/web/e2e/run.sh "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots

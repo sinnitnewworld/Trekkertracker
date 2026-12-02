@@ -1,0 +1,265 @@
+/**
+ * End-to-end check of the three screens against a running server with the demo seed (tt_server.demo).
+ *   node e2e/run.mjs <demo.json> [baseUrl] [screenshotDir]
+ * Uses the machine's Playwright (no project install). Exits non-zero on the first failed step.
+ */
+import { createHmac } from 'node:crypto';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const [demoPath, base = 'http://127.0.0.1:8000', shots = 'e2e/screenshots'] = process.argv.slice(2);
+const demo = JSON.parse(readFileSync(demoPath, 'utf8'));
+mkdirSync(shots, { recursive: true });
+
+function totp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of secret.replace(/=+$/, '')) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+
+/** Choose a dropdown option whose text matches a regular expression. */
+async function pick(page, label, re) {
+  const select = page.getByLabel(label, { exact: true });
+  await select.locator('option', { hasText: re }).first().waitFor({ state: 'attached' });
+  const value = await select.locator('option', { hasText: re }).first().getAttribute('value');
+  await select.selectOption(value);
+}
+
+let step = 0;
+async function check(name, fn) {
+  step += 1;
+  try {
+    await fn();
+    console.log(`ok ${step} - ${name}`);
+  } catch (e) {
+    console.log(`not ok ${step} - ${name}\n  ${String(e.message).split('\n').slice(0, 6).join('\n  ')}`);
+    process.exitCode = 1;
+    throw e;
+  }
+}
+
+const browser = await chromium.launch();
+const errors = [];
+async function context(opts) {
+  const ctx = await browser.newContext({ baseURL: base, ...opts });
+  ctx.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
+  return ctx;
+}
+
+async function loginDashboard(page, role = 'operator') {
+  const u = demo.users[role];
+  await page.goto('/');
+  await page.getByLabel('Username').fill(u.username);
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByRole('heading', { name: /^Today/ }).waitFor();
+}
+
+try {
+  // ---------------------------------------------------------------- operator dashboard (desktop)
+  const desk = await context({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const d = await desk.newPage();
+
+  await check('dashboard: wrong code is refused with a clear message', async () => {
+    await d.goto('/');
+    await d.getByLabel('Username').fill(demo.users.operator.username);
+    await d.getByLabel('Password').fill(demo.password);
+    await d.getByLabel('Code from your authenticator app').fill('000000');
+    await d.getByRole('button', { name: 'Log in' }).click();
+    await d.getByRole('alert').filter({ hasText: 'Wrong username, password or code' }).waitFor();
+  });
+
+  await check('dashboard: operator logs in and sees the late and off-trail alerts', async () => {
+    await loginDashboard(d);
+    await d.getByText('G-1 is 7 min late at Stream crossing').first().waitFor();
+    await d.getByText(/G-1 is \d+ m off the trail/).first().waitFor();
+    await d.getByText('Updated').first().waitFor();
+    await d.screenshot({ path: `${shots}/dashboard-overview-desktop.png`, fullPage: true });
+  });
+
+  await check('dashboard: acknowledge the off-trail alert', async () => {
+    await d.goto('/#/alerts');
+    const card = d.locator('.tt-alert', { hasText: 'off the trail' });
+    await card.getByRole('button', { name: /Acknowledge/ }).click();
+    await card.getByText(/Acknowledged/i).first().waitFor();
+  });
+
+  await check('dashboard: dismissing needs a reason', async () => {
+    const card = d.locator('.tt-alert', { hasText: 'off the trail' });
+    await card.getByRole('button', { name: /Dismiss/ }).click();
+    const submit = d.getByRole('button', { name: 'Dismiss alert' });
+    if (!(await submit.isDisabled())) throw new Error('Dismiss allowed without a reason');
+    await d.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  let incidentUrl;
+  await check('dashboard: escalate the late alert to an incident', async () => {
+    const card = d.locator('.tt-alert', { hasText: 'late at Stream crossing' });
+    await card.getByRole('button', { name: /Escalate/ }).click();
+    await d.getByRole('heading', { name: 'INC-0001' }).waitFor();
+    incidentUrl = d.url();
+  });
+
+  await check('incident: radio script names the landmark and coordinates; read out marks the team told', async () => {
+    await d.getByText(/Stream crossing/).first().waitFor();
+    await d.getByText(/13\.\d{5}/).first().waitFor();
+    await d.screenshot({ path: `${shots}/dashboard-incident-desktop.png`, fullPage: true });
+    await d.getByRole('button', { name: 'I have read this out' }).click();
+    await d.getByText('Marked as read out').waitFor();
+  });
+
+  await check('incident: next step, SMS to the duty roster, agency handover, resolve', async () => {
+    await d.getByRole('button', { name: 'Mark: Team on the way' }).click();
+    await d.getByText('Marked: Team on the way.').waitFor();
+    await d.getByRole('checkbox', { name: /Operator/ }).check();
+    await d.getByRole('button', { name: 'Queue SMS' }).click();
+    await d.getByText(/SMS queued for 1 people/).waitFor();
+    await d.getByLabel('Agency').selectOption({ label: 'Forest range office, radio Ch 4' });
+    await d.getByRole('button', { name: 'Record handover' }).click();
+    await d.getByText(/Handed to Forest range office by radio/).waitFor();
+    await d.getByRole('button', { name: 'Resolved', exact: true }).click();
+    await d.getByText('Marked: Resolved.').waitFor();
+  });
+
+  await check('treks: close is blocked while people are on the trail, and says who', async () => {
+    await d.goto('/#/treks');
+    await d.getByRole('button', { name: 'Close trek' }).click();
+    await d.getByText('Everyone must be accounted for before the trek can close').waitFor();
+    await d.getByText(/^T-\d+: /).first().waitFor();
+  });
+
+  // ---------------------------------------------------------------- Checkpoint App (phone)
+  const phone = await context({ ...devices['Pixel 7'] });
+  const cp = await phone.newPage();
+
+  await check('checkpoint: set up the phone and log in with a PIN', async () => {
+    await cp.goto('/checkpoint.html');
+    await cp.getByLabel('Device code').fill(demo.device_token);
+    await cp.getByRole('button', { name: 'Save' }).click();
+    await cp.getByLabel('Guide name').fill(demo.users.guide.username);
+    await cp.getByLabel('PIN').fill(demo.pin);
+    await cp.getByRole('button', { name: 'Log in' }).click();
+    await cp.getByText(/Day list loaded/).waitFor();
+    await cp.getByText('Everything sent').waitFor();
+  });
+
+  await check('checkpoint: one extra trekker needs a supervisor', async () => {
+    await pick(cp, 'Booking', /BK-102/);
+    await cp.getByRole('button', { name: 'More: Trekkers' }).click();
+    await cp.getByText('1 more trekker than booked').waitFor();
+    await cp.getByLabel('Supervisor name').fill(demo.users.site_lead.username);
+    await cp.getByLabel('Supervisor PIN').fill(demo.pin);
+    await cp.getByRole('button', { name: 'Approve' }).click();
+    await cp.getByText('Supervisor approved').waitFor();
+  });
+
+  await check('checkpoint: check in 5 trekkers and 1 guide with new wristband codes', async () => {
+    await cp.getByRole('button', { name: 'Fill empty with new codes' }).click();
+    await cp.screenshot({ path: `${shots}/checkpoint-checkin-phone.png`, fullPage: true });
+    await cp.getByRole('button', { name: 'Check in 6 people' }).click();
+    await cp.getByText(/Saved: 5 trekkers and 1 staff/).waitFor();
+    await cp.getByText(/Check-in BK-102.*: done, group G-2/).waitFor();
+    await cp.getByText('Everything sent').waitFor();
+  });
+
+  await check('checkpoint: scans made offline wait on the phone and send when back online', async () => {
+    await cp.getByRole('button', { name: 'Scan', exact: true }).click();
+    await cp.getByLabel('Checkpoint', { exact: true }).selectOption({ label: '1. Stream crossing' });
+    await phone.setOffline(true);
+    await cp.getByLabel('Wristband or person code').fill(demo.wristbands[0]);
+    await cp.getByRole('button', { name: 'Record scan' }).click();
+    await cp.getByText('1 waiting to send').waitFor();
+    await cp.screenshot({ path: `${shots}/checkpoint-offline-phone.png`, fullPage: true });
+    await phone.setOffline(false); // the phone sends by itself when the connection returns (or with "Send now")
+    await cp.getByText('Everything sent').waitFor();
+    await cp.getByText(/Scan at 1\. Stream crossing: done/).waitFor();
+  });
+
+  await check('checkpoint: an unknown wristband is reported in plain words', async () => {
+    await cp.getByLabel('Wristband or person code').fill('not-a-real-wristband-code');
+    await cp.getByRole('button', { name: 'Record scan' }).click();
+    await cp.getByText(/1 not accepted \(wristband not recognised\)/).waitFor();
+  });
+
+  await check('checkpoint: turn back two trekkers without an escort asks the control room', async () => {
+    await cp.getByRole('button', { name: 'Turn back' }).click();
+    await pick(cp, 'Group', /G-2/);
+    const boxes = cp.getByRole('checkbox');
+    await boxes.nth(0).check();
+    await boxes.nth(1).check();
+    await cp.getByLabel('Reason').selectOption('tired');
+    await cp.getByRole('button', { name: 'Turn back 2 people' }).click();
+    await cp.getByText(/Turning back as group G-2-R\. No escort/).waitFor();
+  });
+
+  await check('dashboard: operator approves the turn back from the alert', async () => {
+    await d.goto('/#/alerts');
+    await d.getByRole('button', { name: 'Approve turn back' }).click();
+    await d.getByText('Turn back approved. Tell the guide by radio.').waitFor();
+  });
+
+  // ---------------------------------------------------------------- Tracker App (phone)
+  const trk = await context({ ...devices['iPhone 13'], geolocation: { latitude: 13.2001, longitude: 75.705 }, permissions: ['geolocation'] });
+  const t = await trk.newPage();
+
+  await check('tracker: start sharing from a wristband; the first position is sent', async () => {
+    await t.goto('/tracker.html');
+    await t.getByLabel('Your wristband code').fill(demo.wristbands[1]);
+    await t.getByRole('button', { name: 'Start sharing' }).click();
+    await t.getByRole('heading', { name: 'Sharing location' }).waitFor();
+    await t.getByText('13.20010, 75.70500').waitFor();
+    await t.locator('.list li', { hasText: 'Waiting to send' }).getByText('None').waitFor();
+    await t.screenshot({ path: `${shots}/tracker-sharing-phone.png` });
+  });
+
+  await check('tracker: stop sharing', async () => {
+    await t.getByRole('button', { name: 'Stop sharing' }).click();
+    await t.getByText('You stopped sharing.').waitFor();
+  });
+
+  await check('checkpoint: check-out at the exit ends the wristband', async () => {
+    await cp.getByRole('button', { name: 'Check out' }).click();
+    await cp.getByLabel('Exit point').selectOption({ label: 'Village road' });
+    await cp.getByLabel('Wristband or person code').fill(demo.wristbands[2]);
+    await cp.getByRole('button', { name: 'Check out this person' }).click();
+    await cp.getByText(/Check-out at Village road: done/).waitFor();
+  });
+
+  await check('tracker: a checked-out wristband cannot start sharing', async () => {
+    await t.getByLabel('Your wristband code').fill(demo.wristbands[2]);
+    await t.getByRole('button', { name: 'Start sharing' }).click();
+    await t.getByText("That wristband isn't active").waitFor();
+  });
+
+  // ---------------------------------------------------------------- responsive screenshots
+  await check('dashboard: tablet and phone layouts load without horizontal scroll', async () => {
+    for (const [name, dev] of [['tablet', devices['iPad (gen 7)']], ['phone', devices['Pixel 7']]]) {
+      const ctx = await context({ ...dev });
+      const p = await ctx.newPage();
+      await loginDashboard(p);
+      await p.getByText('Groups today').waitFor();
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
+      await p.screenshot({ path: `${shots}/dashboard-overview-${name}.png`, fullPage: true });
+      await ctx.close();
+    }
+  });
+
+  await check('no script errors on any page', async () => {
+    if (errors.length) throw new Error(errors.join('\n'));
+  });
+} catch {
+  // reported above
+} finally {
+  await browser.close();
+}
+console.log(process.exitCode ? 'FAILED' : `PASSED ${step} checks`);

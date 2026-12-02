@@ -44,6 +44,22 @@ def _latest_fix(db: Session, group_id: uuid.UUID, since: datetime):
           AND fixed_at >= :since ORDER BY fixed_at DESC LIMIT 1"""), {"g": group_id, "since": since}).first()
 
 
+def _last_known(db: Session, g: TrekGroup) -> tuple[float, float] | None:
+    """Where a late group was last known to be: its latest GPS fix, else the place of its latest scan."""
+    fix = _latest_fix(db, g.id, datetime.min.replace(tzinfo=UTC))
+    if fix is not None:
+        return fix.lon, fix.lat
+    row = db.execute(text("""
+        SELECT ST_X(coalesce(c.geom, p.geom)) lon, ST_Y(coalesce(c.geom, p.geom)) lat
+        FROM tracking.scan_event s
+        JOIN identity.trekker t ON t.id = s.trekker_id
+        LEFT JOIN site_config.checkpoint c ON c.id = s.checkpoint_id
+        LEFT JOIN site_config.route_point p ON p.id = s.point_id
+        WHERE t.group_id = :g AND coalesce(c.geom, p.geom) IS NOT NULL
+        ORDER BY s.scanned_at DESC LIMIT 1"""), {"g": g.id}).first()
+    return (row.lon, row.lat) if row else None
+
+
 def _inside(db: Session, version_id: uuid.UUID, kind: str, lon: float, lat: float) -> MapArea | None:
     return db.scalars(select(MapArea).where(
         MapArea.config_version_id == version_id, MapArea.kind == kind,
@@ -75,7 +91,13 @@ def evaluate(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> li
         p2 = _params(db, v, "A2")
         if p2:
             fix = _latest_fix(db, g.id, now - timedelta(minutes=p2["recent_min"]))
-        cands += _overdue(db, g, trek, active, now)
+        late = _overdue(db, g, trek, active, now)
+        if late:
+            # A late alert carries the last known position, so the radio script can send the team there.
+            where = _last_known(db, g)
+            for c in late:
+                c.lon, c.lat = where if where else (None, None)
+        cands += late
         if fix is not None:
             cands += _gps_rules(db, g, trek, fix, now)
         for c in cands:
