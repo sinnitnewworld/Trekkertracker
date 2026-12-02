@@ -100,6 +100,14 @@ class NotificationProvider(Protocol):
 
 ---
 
+## 6.4b Weather (D57, TQ6)
+
+```python
+class WeatherProvider(Protocol):
+    def forecast(self, bbox: tuple[float, float, float, float], hours: int) -> list[ForecastPoint]: ...
+```
+The cloud calls the provider hourly per site and syncs forecasts down. Field stations and camp kits never call it directly, so they keep working offline with the last forecast and its age.
+
 ## 6.5 Maps and terrain (TQ5)
 
 - The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).

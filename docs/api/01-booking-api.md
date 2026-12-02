@@ -41,6 +41,7 @@ Content-Type: application/json
   "trek_date": "2026-12-14",
   "start_time": "07:30",
   "participant_count": 6,
+  "minors_present": false,
   "groups": [{ "label": "A", "size": 6 }]
 }
 ```
@@ -76,6 +77,7 @@ Content-Type: application/problem+json
 | Rule | Detail |
 |---|---|
 | Upsert | Same `booking_ref` + partner updates the registration while it's `booked`. After check-in, count changes return `409 already_checked_in`. |
+| Minors (D60) | `minors_present` is required. If true, `guardian_consent_confirmed` must be true, otherwise `422 consent_required`. No ages, names or documents. |
 | Group sizes | If `groups` is given, sizes must add up to `participant_count` (`sum_mismatch`). |
 | PII screen | Checks `booking_ref` and `label` for phone, email, Aadhaar/PAN-like patterns and name-like strings (TRD T-REG-2). |
 | Status lifecycle | `booked → checked_in → on_trail → checked_out`, or `cancelled` (only before check-in). |

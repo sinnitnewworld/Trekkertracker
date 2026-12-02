@@ -154,6 +154,8 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | GET | `/incidents/{id}/radio-script` | `ops` | Generated script (id, what was seen, coordinates, grid reference, landmark, distance and bearing, what to look for) |
 | POST | `/incidents/{id}/radio-script/read-out` | `ops` | Operator confirms it was read → `team_notified` |
 | GET | `/incidents/{id}/briefing` | `ops` | Full-screen briefing payload (map, evidence, script) |
+| GET | `/incidents/{id}/handover?agency_id=` | `ops` | Handover summary for an outside agency (D59) |
+| POST | `/incidents/{id}/handovers` | `ops` | `{agency_id, channel: radio|phone|sms|in_person}` records that an agency was told; SMS channel queues the summary |
 | POST | `/incidents/{id}/briefing/shown` | `ops` | Confirms the on-site team was briefed |
 | POST | `/incidents/{id}/notifications/sms` | `ops` | Queue SMS to roster entries `{roster_ids[], template_id}` |
 | POST | `/notifications/{id}/cancel` | `ops` | Only while `queued` (E-ALT-3) |

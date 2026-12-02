@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.5 draft |
+| **Document** | Product Requirements Document (PRD), v0.6 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D56 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D60 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -128,6 +128,10 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D54 | Multi-day treks | Treks are planned as **stages between camps**, day by day. **Roll calls** on camp arrival and departure; a planned overnight stay is not "not moving". Stages can be shifted for delays. |
 | D55 | Control points on long routes | **Base field station plus a camp kit at each camp** (pilot, drone, small computer, radio). Each zone is covered by one control point; groups are handed over between them. |
 | D56 | Links between camps and the base | Voice radio, a **LoRa data link** where terrain allows, and a **satellite messenger at each camp** for short status and SOS. **Amends D16 for camps only.** |
+| D57 | Weather | **Limits per drone** (rain, wind, temperature) plus a **live weather forecast** when online (cached for offline). Offline, the pilot enters conditions. Patrols outside limits are blocked; zones show "No drone check (weather)". |
+| D58 | Power at control points and camps | **Decided per site.** The system shows battery levels and warns before they run out. |
+| D59 | Outside rescue agencies | **Agency contacts per site** (forest staff, police, disaster response forces, army/ITBP, helicopter operators). After escalating, the operator can bring in an agency using a **ready-made handover summary**; the system records who was told and when. Always a human decision. |
+| D60 | Groups with minors | Bookings carry a **minors present (yes/no)** flag; the partner **confirms parental consent** was collected (no documents stored with us); evidence that may show those groups uses the **shortest retention** unless an incident needs it. |
 | D38 | Booking not yet on an offline field station | **Provisional registration** (head count only), matched to the cloud booking on next sync |
 
 ---
@@ -352,7 +356,16 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-MD-6 | LoRa data link and satellite status/SOS from camps (D56) | P1 |
 | F-MD-7 | Night: aerial checks marked unreliable after dark without a thermal camera | P0 |
 
-### 9.11 Command-centre dashboard (D2, D13)
+### 9.11 Weather, power, rescue agencies and minors (D57–D60)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-OPS-1 | Weather limits (rain, wind, temperature) stored per drone; patrol blocked outside limits; cold shortens battery estimates (D57) | P0 |
+| F-OPS-2 | Live weather forecast when online, cached for offline use; pilot enters conditions when offline (D57) | P1 |
+| F-OPS-3 | Battery level of each control point and camp kit shown, with a low-battery warning; power setup decided per site (D58) | P0 |
+| F-OPS-4 | Outside agency contacts per site; after escalation, a handover summary and a record of who was told and when (D59) | P0 |
+| F-OPS-5 | Bookings say whether minors are present; partner confirms parental consent; shortest evidence retention for those groups (D60) | P0 |
+
+### 9.12 Command-centre dashboard (D2, D13)
 | ID | Requirement | Priority |
 |---|---|---|
 | F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |

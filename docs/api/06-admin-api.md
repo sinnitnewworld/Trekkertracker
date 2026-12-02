@@ -5,6 +5,7 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | Group | Method | Path | Purpose |
 |---|---|---|---|
 | **Sites** | GET/POST | `/sites` | List / create (name, timezone, UTM EPSG, bounding box) |
+| | GET/PUT | `/sites/{id}/agencies` | Outside rescue agency contacts (D59) |
 | | GET/PATCH | `/sites/{id}` | Read / update |
 | | PUT | `/sites/{id}/retention` | `{routine_evidence_days, incident_evidence_days, raw_video_days, position_fix_days}`. Required before go-live (D23, TRD T-PRV-2). |
 | | PUT | `/sites/{id}/settings` | e.g. `trail_mode` closed/open (D41), `billing_policy` (D49), `allow_auto_create_trek` (E-BK-4), attention timings (D32), alert threshold defaults |

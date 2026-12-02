@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.4 draft |
+| **Document** | Technical Requirements Document (TRD), v0.5 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.5](PRD.md) (decisions D1–D56, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.6](PRD.md) (decisions D1–D60, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -444,6 +444,20 @@ Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
 | T-MD-9 | Night: after local dusk, a control point with no thermal source marks aerial checks unreliable; affected zones show "No drone check (night)" (neutral), not "Check overdue". | P0 |
 | T-MD-10 | Base dashboard shows each camp: last heard, groups present and expected, open alerts and incidents. A camp not heard from within its interval shows amber "No update". | P0 |
 
+### 10.7 Weather, power, rescue agencies and minors (D57–D60, PRD §9.11)
+| ID | Requirement | Priority |
+|---|---|---|
+| T-WX-1 | Drone capability profile gains `limits: {rain: none|light, max_wind_ms, min_temp_c, max_temp_c}`. Patrol start requires current conditions: from the forecast cache if fresh, otherwise entered by the pilot (rain, wind estimate, temperature). Outside limits → `423 patrol_start_blocked: weather` with the reason and a prompt to set the no-fly flag. | P0 |
+| T-WX-2 | Battery estimates (T-PAT-4) are reduced below 10 °C using a per-drone cold factor. | P0 |
+| T-WX-3 | `WeatherProvider` adapter (provider open: TQ6). When online, the cloud fetches forecasts for each site's area hourly and syncs them to field stations and camp kits; kits use the last forecast offline, shown with its age. Forecast warnings (rain, wind, storm) appear on the dashboard before they reach the limits. | P1 |
+| T-WX-4 | While weather blocks flying, affected zones show "No drone check (weather)" (neutral), not "Check overdue". | P0 |
+| T-PWR-1 | Every node reports its power source and battery level (laptop/edge battery, UPS or power bank where readable). Warning at 30 %, alert to the operator at 15 %. Power setup is a per-site item in the readiness check, filled in by the site (D58). | P0 |
+| T-RES-1 | `site_agency(site_id, name, role: forest|police|sdrf|ndrf|army|itbp|helicopter|medical|other, radio_channel, phone, notes)`. Staff data (C5), never trekker data. | P0 |
+| T-RES-2 | On an open incident, the operator can choose agencies to involve. The system generates a **handover summary** (incident ID, what was seen, location in decimal degrees and grid, nearest landmark, people involved by group code and count, timeline so far, actions taken). Shown to read out or copy, and sendable as SMS where there's signal. | P0 |
+| T-RES-3 | Each handover is recorded as `incident_handover(incident_id, agency_id, channel, by, at)` and shown in the incident timeline. Only a logged-in operator can create one (same rule as T-ALT-5). | P0 |
+| T-MIN-1 | Booking schema gains `minors_present: boolean` (required) and `guardian_consent_confirmed: boolean` (required true when minors are present, else `422 consent_required`). On-site registrations ask the same two questions. No documents or names stored. | P0 |
+| T-MIN-2 | Evidence linked (by zone and time) to a group with minors uses `routine_evidence_days` set to the site's minimum (the shortest allowed by its policy), unless an incident holds it. | P0 |
+
 ## 11. Dashboard (C3) — D13, F-UI-*
 
 | ID | Requirement | Priority |
@@ -597,6 +611,7 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 | F-EDGE-1–11, D28–D38 | §10.4 (T-EDGE-1–11) |
 | F-SITE-1–12, D40–D50 | §10.5 (T-SITE-1–12) |
 | F-MD-1–7, D51–D56 | §10.6 (T-TB-1–5, T-MD-1–10) |
+| F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
 
 ---
 
@@ -617,3 +632,4 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
 | TQ4 | **Which drone app pushes RTMP for Tier 1/2 in the pilot** (e.g. DJI Fly's live-stream option, where the model supports it) vs waiting for the Pilot Companion. Confirm on the Mini 3 | TRD | Step 5 field validation |
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
+| TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |

@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 2 December 2026 |
 | **Purpose** | Check the current design (PRD v0.3, TRD v0.2, architecture, APIs) against the full range of real treks, before making further changes |
-| **Status** | Gaps 1–9 and S29 decided on 2 Dec 2026 as PRD D40–D56 (see section 0). Gaps 10, 11 and 13 still open; 12 (international) is out of scope under D50. |
+| **Status** | All gaps decided on 2 Dec 2026 as PRD D40–D60 (see section 0), except 12 (international), which is out of scope under D50. |
 
 ## 0. Decisions made
 
@@ -26,6 +26,9 @@
 | 7 Multi-day, camps, several control points | Stages and camps, roll calls, base + camp kits | D54, D55 | T-MD-1–6, 9, 10 |
 | 8 Remote links | Radio, LoRa, satellite messenger per camp (amends D16 for camps) | D56 | T-MD-7, 8 |
 | 9 Crowd mode | Not now | D53 | — |
+| 10 Weather and power | Drone limits + live forecast when online; power decided per site | D57, D58 | T-WX-1–4, T-PWR-1 |
+| 11 Outside rescue agencies | Contacts per site, handover summary, record of who was told | D59 | T-RES-1–3 |
+| 13 Minors | Yes/no flag, partner consent confirmation, shortest retention | D60 | T-MIN-1, 2 |
 | S29 Turning back | Turn back with escort; unwell or injured raises an alert | D51, D52 | T-TB-1–5 |
 
 Because of D50, these scenarios are out of scope for now: S37 (drones not allowed), and the GPS-first parts of border areas, US national parks, Nepal and most international parks. Section 5 (site types) is not adopted.
