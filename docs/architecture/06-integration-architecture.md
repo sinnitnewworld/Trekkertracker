@@ -16,8 +16,8 @@ flowchart LR
     OSI["ObjectStore"]
   end
   BKI --- A1["REST booking API (D22)<br/>CSV fallback (P1)"]
-  VSI --- A2["RTMP/RTSP (MediaMTX)<br/>Upload + SRT/flight logs<br/>Pilot Companion stream"]
-  DCI --- A3["DJI Mobile SDK v5 (Android)"]
+  VSI --- A2["RTMP/RTSP (MediaMTX)<br/>Screen Relay app<br/>Upload + SRT, OSV 360"]
+  DCI --- A3["DJI Mobile SDK v5 (Android, Phase 2)"]
   FLI --- A4["DJI Cloud API / FlightHub<br/>Skydio (P2)"]
   DVI --- A5["tracker-app · generic-json<br/>vendor adapter (O2)"]
   NPI --- A6["India SMS provider (TQ1)<br/>Web push"]
@@ -49,13 +49,13 @@ flowchart LR
 
 | Tier | Adapter | Data in | Control out |
 |---|---|---|---|
-| 1 | RTMP/RTSP via MediaMTX; file upload | Video | — |
-| 2 | + SRT sidecar parser, flight-log parsers, in-stream metadata | Video + telemetry | — |
-| 3 (P1) | **Pilot Companion** (Kotlin, DJI MSDK v5) | Video (RTSP/RTMP push), telemetry WebSocket ≥ 5 Hz, battery | Waypoint missions (pilot approves each upload), gimbal |
+| 1 | RTMP/RTSP via MediaMTX; **Screen Relay** app; file upload. Test drone: **Potensic Atom 2** | Video (+ instruction-anchored pose) | — |
+| 2 | + SRT sidecar parser, flight-log parsers, in-stream metadata, `.OSV` 360° converter (TQ8). Test drone: **DJI Avata 360** | Video + telemetry (uploads) | — |
+| 3 (Phase 2, D64) | **Pilot Companion** (Kotlin, DJI MSDK v5) | Video (RTSP/RTMP push), telemetry WebSocket ≥ 5 Hz, battery | Waypoint missions (pilot approves each upload), gimbal |
 | 4 (P1) | Same as 2/3, with a second (thermal) source | + thermal video | — |
 | 5 (P2) | `DroneFleetConnector`: DJI Cloud API / FlightHub, Skydio | Fleet status, video, telemetry | Scheduled missions, dock control |
 
-**Pilot Companion ↔ field station contract (P1):**
+**Pilot Companion ↔ field station contract (Phase 2, D64).** In Phase 1, the Screen Relay app uses the same `/ws/pilot` channel for instructions and Start scan, without telemetry:
 ```
 WS  wss://<field>/ws/pilot?patrol={id}         (device token)
  → {"type":"telemetry","t":…,"lat":…,"lon":…,"alt_rel":…,"yaw":…,"gimbal_pitch":…,"battery":…}
@@ -132,6 +132,7 @@ LoRa radios and the satellite messenger are adapters behind this interface. Mess
 |---|---|
 | Booking API | Contract tests from OpenAPI; property-based fuzzing; PII screen corpus |
 | RTMP / upload | Recorded clips + SRT files in `data/samples` replayed by FFmpeg in CI |
-| Pilot Companion | Protocol simulator in CI; on-drone test with the Mini 3 rig |
+| Screen Relay | Recorded screen captures in CI; on-device tests with the Atom 2 (Eve app) and Avata 360 (DJI Fly), checks V1–V2 |
+| Avata 360 uploads | Sample `.SRT` and `.OSV` files from the test drone (V4, V5) |
 | Devices | Fixture messages per adapter |
 | SMS | Fake provider in CI; provider sandbox in staging |

@@ -75,3 +75,7 @@ A full cross-check of every document and the UI library against the latest decis
 ## Still open (unchanged)
 
 O1 pilot trail · O2 wearable · O3 field hardware · O5 price and default retention · O6 first booking partners · TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 streaming · TQ5 map tiles · TQ6 weather provider · TQ7 camp links.
+
+## Update: test drones changed (D62–D65)
+
+After this check, the Phase 1 test drones were set to the **Potensic Atom 2** and **DJI Avata 360**, replacing the DJI Mini 3 reference rig. All documents were re-aligned (architecture doc 12, TRD §10.9); TQ4 now covers both drones' live paths, and TQ8 (Avata 360 `.OSV` 360° files) was added. The cross-reference check was re-run: 65 decisions, 104 product requirements, 158 technical requirements, 23 decision records; all references resolve, and all 41 diagrams render.

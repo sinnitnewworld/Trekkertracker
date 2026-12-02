@@ -60,7 +60,7 @@ Decision: PRD D61. Requirements: TRD §10.8 (T-ROLE-*). This replaces the Phase 
 | **Field station / camp kit** | Our computers at the base and camps | Node certificate (mTLS) | Sync for its own site |
 | **Checkpoint device** | Shared guide phones and tablets | Device token, **plus each guide's personal PIN** per session | Whatever the logged-in guide's role allows |
 | **Replica device** | Staff phone or tablet backup | Device token, plus a staff login | Read-only snapshot |
-| **Pilot Companion** | Pilot's phone (Phase 1b) | Device token, plus the pilot's login | Telemetry, missions for the pilot's patrol |
+| **Screen Relay** (Phase 1a; Pilot Companion in Phase 2) | Pilot's phone | Device token, plus the pilot's login | Telemetry, missions for the pilot's patrol |
 | **Wearable gateway** | Tracker hub | Gateway credentials | Send device readings |
 
 ---
@@ -132,7 +132,7 @@ Decision: PRD D61. Requirements: TRD §10.8 (T-ROLE-*). This replaces the Phase 
 | Phase | Roles available |
 |---|---|
 | **1a (first pilot)** | Platform admin, site lead, operator, pilot, guide (ours), company guide, company manager, company viewer, authority viewer, compliance officer, support engineer, finance; trekker sessions; all machine identities |
-| **1b** | Authority approver; Pilot Companion device; break-glass self-service in the UI (before that, break-glass is granted by the platform admin directly) |
+| **1b** | Authority approver; break-glass self-service in the UI (before that, break-glass is granted by the platform admin directly) |
 | **2** | Ground team / responder app with a login (assigned incidents only); live map in the authority view; company self-service API key rotation; custom roles |
 
 ---

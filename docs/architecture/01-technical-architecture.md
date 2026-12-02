@@ -39,7 +39,7 @@ flowchart TB
   DS -. "permit numbers recorded" .-> TT
 ```
 
-**What Trekker Tracker does not do:** fly drones on its own in Phase 1a (only from Tier 3 / P1 onward), identify faces, store personal data, or contact rescue services without an operator.
+**What Trekker Tracker does not do:** fly drones on its own in Phase 1a (SDK-controlled flying is Phase 2, D64), identify faces, store personal data, or contact rescue services without an operator.
 
 ---
 
@@ -72,14 +72,14 @@ flowchart TB
     CPG[("Managed Postgres + PostGIS")]
     COBJ[("Object storage<br/>evidence, packs, models, backups")]
   end
-  PHONE["Pilot phone / controller<br/>(DJI Fly RTMP or Pilot Companion)"]
+  PHONE["Pilot phone / controller<br/>(DJI Fly RTMP or Screen Relay app)"]
   PWA1["Checkpoint App (PWA)"]
   PWA2["Tracker App (PWA)"]
   BROWSER["Operator browser"]
   WEAR["Wearables / gateway"]
 
   PHONE -- "RTMP/RTSP" --> MTX
-  PHONE -- "telemetry WS (Tier 3)" --> RP
+  PHONE -- "pilot WS: instructions, Start scan" --> RP
   MTX -- "frames" --> VIS
   MTX -- "segments" --> SEG
   MTX -- "WebRTC" --> BROWSER
@@ -360,5 +360,5 @@ All containers run with `restart: unless-stopped` and health checks. A watchdog 
 | Messaging (devices) | Mosquitto MQTT |
 | Front end | React + TypeScript, Vite, MapLibre GL, PMTiles |
 | PWAs | React + Workbox + IndexedDB; Web NFC |
-| Android (P1) | Kotlin + DJI Mobile SDK v5 |
+| Android: Screen Relay (P0) | Kotlin, screen capture, RTMP client (D63). DJI Mobile SDK app is Phase 2 (D64). |
 | Packaging | Docker Compose (field), containers (cloud), infrastructure as code |

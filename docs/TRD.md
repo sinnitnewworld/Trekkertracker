@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.6 draft |
+| **Document** | Technical Requirements Document (TRD), v0.7 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.7](PRD.md) (decisions D1–D61, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.8](PRD.md) (decisions D1–D65, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -46,7 +46,7 @@
 | C4 | **Checkpoint App** | Installable web app (PWA) on a guide's phone or tablet | QR/NFC check-in, checkpoint scans and check-out; works offline | F-TRK-1, F-REG-6 |
 | C5 | **Tracker App** | PWA on a group leader's or trekker's phone | Anonymous GPS sharing, buffers points while offline | F-TRK-2 |
 | C6 | **Device Gateway** | Process on C1 (and an endpoint on C2) | Generic adapter for wearables and leader trackers | F-TRK-3, D25 |
-| C7 | **Pilot Companion** (P1) | Native Android app on the pilot's phone or controller | DJI Mobile SDK integration for Tier 3 drones: telemetry, video, waypoint patrols | F-DRN-6 |
+| C7 | **Screen Relay** (P0) | Android app on the pilot's phone (beside the drone app) | Captures the drone app's screen and streams it over RTMP; shows the next patrol instruction; records Start scan / I'm elsewhere (D63, architecture doc 12). The DJI SDK **Pilot Companion** is Phase 2 (D64). | F-DRN-11, F-DRN-12 |
 | C8 | **Enterprise/Dock Connectors** (P2) | Service on C2 | DJI Cloud API / FlightHub, Skydio | F-DRN-9 |
 | C9 | **Camp Kit** | One per camp on multi-day treks: edge box or laptop, drone, tablet, radio, LoRa radio, satellite messenger | The field station software in a `camp` role, owning the zones near its camp (D55, architecture doc 10) | F-MD-5 |
 | C10 | **Company View** | Served by C2 (and C1 on its LAN) | Read-only view of one trekking company's own bookings and groups (D45, D46) | F-SITE-6, F-SITE-7 |
@@ -72,7 +72,7 @@
  │ Dashboard (served locally) · Notification queue (SMS when signal; radio script; on-site briefing) │
  └───────────────────────────────────────────────────────────────────────────────────────────────────┘
         ▲ Wi-Fi LAN (field station hotspot or router)
-   Pilot phone/controller (RTMP push or Pilot Companion) · Checkpoint App · Tracker App (on LAN)
+   Pilot phone/controller (DJI Fly RTMP or Screen Relay) · Checkpoint App · Tracker App (on LAN)
 ```
 
 ### 2.3 Architectural principles
@@ -100,7 +100,7 @@
 | Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
 | Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | Built from the design system in `packages/ui` (tokens + components) |
 | PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
-| Pilot Companion (P1) | Kotlin, DJI Mobile SDK v5 | |
+| Screen Relay (P0) | Kotlin, Android MediaProjection screen capture, hardware H.264 encoder, RTMP client | Pilot Companion with DJI Mobile SDK v5 is Phase 2 (D64) |
 | Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
 | Cloud | Managed Postgres + object storage + container hosting in an India region | Provider not fixed; region is (D20) |
 
@@ -208,7 +208,7 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 | T-DRN-1 | Features are turned on by capability, not by drone model. Map placement of detections (A2, A7, A10) needs `telemetry` ≠ `none` with at least position and altitude. Thermal rules need `thermal = true`. | P0 |
 | T-DRN-2 | **Tier 1 (video only):** RTMP/RTSP push to the field station media server, or file upload. The pilot or operator tags the zone (`zone_check.coverage_fraction` is set by hand). | P0 |
 | T-DRN-3 | **Tier 2 (video + telemetry):** read telemetry from (a) sidecar `.SRT` subtitle files that many DJI models record alongside video, (b) supported flight-log formats, or (c) telemetry in the stream. Missing fields (e.g. heading or gimbal pitch) are reported, and `geo_quality` is lowered to match. | P0 |
-| T-DRN-4 | **Tier 3 (SDK, P1):** the Pilot Companion streams video and telemetry at ≥ 5 Hz to the field station over the LAN (WebSocket + RTSP/RTMP), and runs waypoint patrols uploaded from the patrol planner. Reference rig: Mini 3 + RC-N1 (PRD §8.2). | P1 |
+| T-DRN-4 | **Tier 3 (SDK, Phase 2, D64):** the Pilot Companion streams video and telemetry at ≥ 5 Hz to the field station over the LAN (WebSocket + RTSP/RTMP), and runs waypoint patrols uploaded from the patrol planner. Neither Phase 1 test drone supports it. | P2 |
 | T-DRN-5 | **Tier 4 thermal:** a second video source is linked to the same patrol (`has_thermal = true`) and runs the thermal model. | P1 |
 | T-DRN-6 | **Tier 5 dock:** a connector interface (`DroneFleetConnector`) is defined now and implemented in P2. | P2 |
 | T-DRN-7 | No patrol can start unless the drone's registration, the pilot's certificate and the site's area permission are all valid on the patrol date. If not, the dashboard blocks the start and names what has expired (D19, PRD §11). | P0 |
@@ -296,7 +296,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | T-PAT-2 | **Assisted mode:** shows the next instruction: zone, target point, altitude, camera angle, scan duration, and expected groups and counts (PRD §8.1 example). Pilot actions: *start scan / done / skip (reason)*. | P0 |
 | T-PAT-3 | When an alert opens, its zone jumps to the front of the queue automatically (re-inspection, F-ALT-7). This is **not** an escalation, so it needs no confirmation. | P1 |
 | T-PAT-4 | **Battery planning:** estimates flight time per instruction from distance and scan time, and warns when remaining battery won't cover going there and back plus a margin. Uses telemetry battery level when available. | P1 |
-| T-PAT-5 | **Autonomous mode (Tier 3):** turns the next N zones into a waypoint mission for the Pilot Companion. The pilot must approve each mission upload. | P1 |
+| T-PAT-5 | **Autonomous mode (Tier 3, Phase 2, D64):** turns the next N zones into a waypoint mission for the Pilot Companion. The pilot must approve each mission upload. | P2 |
 
 ---
 
@@ -479,6 +479,22 @@ Design: [architecture doc 11](architecture/11-roles-and-permissions.md).
 | T-ROLE-9 | Offline: field stations and camp kits cache verifiers and role assignments for their site; changes apply on sync; `user.lock_local` takes effect at once and syncs up. | P0 |
 | T-ROLE-10 | Break-glass: `break_glass_grant` (max 4 h), approved by site lead or platform admin, shown on the site dashboard while active, fully audited. | P1 |
 
+### 10.9 Test drones: Potensic Atom 2 and DJI Avata 360 (D62–D65)
+
+Design: [architecture doc 12](architecture/12-test-drones.md).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-TD-1 | Ship capability profiles for both drones (doc 12 §12.2): tier, video paths, telemetry, placement, camera type, flight time, regulatory class, FPV observer rule, lens profile, weather limits (conservative defaults until V6 is checked). | P0 |
+| T-TD-2 | **Screen Relay** (C7): captures the selected drone app's screen with Android screen capture, applies a per-app crop mask to remove on-screen indicators, encodes H.264 (1080p, 30 fps target) and pushes RTMP to the patrol's stream key. Shows the next instruction as a floating card with **Start scan** and **I'm elsewhere**. Works offline on the site Wi-Fi. | P0 |
+| T-TD-3 | **Instruction-anchored placement:** for video sources without telemetry, Start scan sets an assumed pose (instructed point, altitude, camera angle) for that scan; detections get `geo_quality = coarse` and a wide error radius (altitude-based); off-route and restricted alerts respect the radius (T-GEO-3). The UI labels them "Approximate position". | P0 |
+| T-TD-4 | Avata 360 live RTMP carries no telemetry: live detections use T-TD-3; when the `.SRT` and recording are uploaded, observations are re-placed (`geo_quality = fine` where the SRT allows) and zone checks updated, keeping the originals in history. | P0 |
+| T-TD-5 | **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtual perspective views, run the standard detector, merge detections across views and frames, georeference each view's ray with the `.SRT` attitude. Zone checks from 360° uploads get `coverage_fraction = 1` for zones within range and use the capture time. Until TQ8 is solved, the Avata 360 patrols in single-lens mode. | P1 |
+| T-TD-6 | Per-drone lens profiles (field of view, distortion) are used for georeferencing; wide-angle Avata single-lens footage is undistorted first. | P0 |
+| T-TD-7 | No live battery feed from either drone: the pilot enters the battery level at patrol start; the planner estimates the rest from the profile's flight time (T-PAT-4, T-WX-2). | P0 |
+| T-TD-8 | Patrol readiness for the Avata 360 flown with goggles requires a named visual observer; for micro-class drones it requires a valid registration (UIN) and remote pilot certificate (T-DRN-7). | P0 |
+| T-TD-9 | The device checks V1–V7 (doc 12 §12.7) are run and their results recorded before build step 6; profiles and limits are updated from the results. | P0 |
+
 ## 11. Dashboard (C3) — D13, F-UI-*
 
 | ID | Requirement | Priority |
@@ -601,8 +617,8 @@ Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sampl
 | 3 | Roles and login: role assignments, scopes in the data layer, step-up, guide PINs, offline verifiers | §10.8, T-SEC-1–5 | Scope tests: every role reads only its slice |
 | 4 | Booking API (minors, consent), PII screen, on-site and provisional registration, check-in PWA with staff, credentials, device gateway, billing per site policy | §10.1–10.3, T-SITE-4/9/10/11, T-MIN-1 | Two companies' bookings on one trek → checked in offline → billing correct per payer |
 | 5 | Expected-presence engine (per group, summed per zone, stages, return legs); GPS and scan rules A2, A3, A6, A7; open/closed trails; roll calls; turn back; trek close | §7.3, T-SITE-2, T-MD-1–4, T-TB-1–4, T-EDGE-4 | Scripted multi-day trek with a turn back raises exactly the expected alerts |
-| 6 | Media server, video pipeline, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models | §6.2, §7.1, T-AI-1–4, T-OPS-3 | Sample clip shows boxes ≤ 1 s behind frame arrival; model chosen |
-| 7 | Telemetry (SRT), georeferencing, zone checks, count mismatch, populated-area exclusion, patrol planner, weather limits, night rule | §6.1, §7.2, §8, T-WX-1/2/4, T-MD-9 | Sample clip + SRT places detections within the error radius |
+| 6 | Media server, video pipeline, **Screen Relay app**, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models on **Atom 2 and Avata 360 footage**; device checks V1–V7 | §6.2, §7.1, T-AI-1–4, T-OPS-3, T-TD-1/2/9 | Live boxes ≤ 1 s behind frame arrival from both test drones; model chosen |
+| 7 | Avata 360 `.SRT` telemetry, georeferencing with lens profiles, instruction-anchored placement (Atom 2 and Avata live), zone checks, count mismatch, populated-area exclusion, patrol planner, weather limits, night rule | §6.1, §7.2, §8, T-TD-3/4/6/7, T-WX-1/2/4, T-MD-9 | Avata clip + SRT places detections within the error radius; Atom 2 scans place them approximately |
 | 8 | Alerts, dedup, incidents, radio script, briefing, SMS queue, agency handover, attention paging, shift handover, no-fly, readiness, paper pack | §9, T-EDGE-*, T-RES-1–3 | PRD §12 scenario passes offline |
 | 9 | Company view and incident notices, authority view, reports | T-SITE-6/7, T-ROLE-7 | Company A never sees Company B's data (automated test) |
 | 10 | Camp kits: control points, zone ownership, handover, pre-trek dataset, camp status on the base dashboard | T-MD-5/6/10 | Base + two camp kits run a 3-day sample trek offline and merge cleanly |
@@ -637,6 +653,7 @@ Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sampl
 | F-MD-1–7, D51–D56 | §10.6 (T-TB-1–5, T-MD-1–10) |
 | F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
 | F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
+| F-DRN-11–14, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
 
 ---
 
@@ -655,7 +672,8 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ1 | **SMS/push provider** for India (DLT-registered sender for SMS) | TRD | Sending SMS in production (queue works without it) |
 | ~~TQ2~~ | **Decided (D38):** provisional registration, see T-EDGE-11 | — | — |
 | TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
-| TQ4 | **Which drone app pushes RTMP for Tier 1/2 in the pilot** (e.g. DJI Fly's live-stream option, where the model supports it) vs waiting for the Pilot Companion. Confirm on the Mini 3 | TRD | Step 5 field validation |
+| TQ4 | **Test-drone live paths:** DJI Fly RTMP from the Avata 360 with our controller or goggles (V1), and Screen Relay capture of the Potensic Eve app (V2): do they work, and with what latency | TRD | Build step 6 |
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
 | TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |
+| TQ8 | **Avata 360 `.OSV` 360° files:** how to convert them to standard frames for analysis (DJI desktop software or direct decoding) (V5) | TRD | T-TD-5 (360° analysis) |

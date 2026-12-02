@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.7 draft |
+| **Document** | Product Requirements Document (PRD), v0.8 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D61 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D65 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -18,7 +18,7 @@ Trekker Tracker is an **integrated trekking safety platform**. It combines trek 
 
 Today, drones on trekking and pilgrimage routes are mostly used **after** something has gone wrong (someone is reported missing, then a drone searches). Trekker Tracker is **proactive**. It patrols a known route, compares what it sees with what it expects, and flags problems (someone off-route, someone not moving, a group that has split up, a trekker overdue at a checkpoint) **before** they turn into a rescue.
 
-The platform does **not depend on any particular drone**. A trekking operator should be able to start with a consumer drone they already own (for example a DJI Mini 3) and get real value. More capable hardware (SDK-controllable drones, thermal cameras, enterprise drones with docks) unlocks more automation, but none of it is required.
+The platform does **not depend on any particular drone**. A trekking operator should be able to start with a consumer drone they already own (for example a Potensic Atom 2 or a DJI Avata 360, our test drones) and get real value. More capable hardware (SDK-controllable drones, thermal cameras, enterprise drones with docks) unlocks more automation, but none of it is required.
 
 **Business model:** Trekker Tracker is delivered as a **managed service**. Our own service team runs the drones and the command centre at each site. Trekking operators pay **per trekker / per trek**. Because the software works with any drone, the service team can use low-cost consumer drones where they're enough, and use thermal or enterprise hardware only where a site needs it.
 
@@ -134,6 +134,10 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D59 | Outside rescue agencies | **Agency contacts per site** (forest staff, police, disaster response forces, army/ITBP, helicopter operators). After escalating, the operator can bring in an agency using a **ready-made handover summary**; the system records who was told and when. Always a human decision. |
 | D60 | Groups with minors | Bookings carry a **minors present (yes/no)** flag; the partner **confirms parental consent** was collected (no documents stored with us); evidence that may show those groups uses the **shortest retention** unless an incident needs it. |
 | D61 | User roles | **Scoped, least-privilege roles** (full design: [architecture doc 11](architecture/11-roles-and-permissions.md)). Our team: platform admin, site lead, operator, pilot, guide, compliance officer, support engineer, finance. Trekking companies: company manager, company viewer, company guide (own groups only). Site authority: authority viewer (and approver in 1b). Only operators and site leads can escalate. Evidence is seen only by people who act on it. *Amends D2: one operator dashboard, but several roles and views.* |
+| D62 | Test and pilot drones | **Potensic Atom 2** (249 g, video only, no SDK, no live streaming) and **DJI Avata 360** (455 g FPV, 360° camera, RTMP of the flying view, `.SRT` location files, no SDK). They replace the Mini 3 reference rig. Every Phase 1 feature must work with both. Details: [architecture doc 12](architecture/12-test-drones.md). |
+| D63 | Live video from drones without streaming | Our own **Screen Relay** Android app captures the drone app's screen and streams it to the field station. Works with any drone app. Detections from drones without live location data are placed **approximately** at the instructed patrol point. |
+| D64 | DJI SDK app and autonomous missions | **Moved to Phase 2**, because neither test drone supports a developer kit. |
+| D65 | 360° video | Live AI runs on the normal flying view. After landing, the **full 360° recording** is analysed by splitting it into ordinary views, giving full-coverage zone checks. Until the `.OSV` format is solved (TQ8), the Avata 360 patrols in single-lens mode. |
 
 ---
 
@@ -217,9 +221,9 @@ The platform works through **capability profiles**. The software looks at what a
 
 | Tier | Example hardware | What the platform gets | Features |
 |---|---|---|---|
-| **Tier 1: Video only** | Any drone that can output video: unsupported DJI models (e.g. Air 3S, Mini 5 Pro), Potensic, Autel consumer, FPV, even a body camera | Live stream (RTMP/RTSP, HDMI capture or screen capture) or uploaded recordings | Operator flies. AI counts and classifies. Operator tags zone. |
-| **Tier 2: Video + telemetry** | Drones whose flight logs or stream carry GPS/altitude/heading, or that can be paired with a log file | Video plus position and camera pose | Detections placed on the map; off-route, restricted-zone and obstruction alerts |
-| **Tier 3: SDK-integrated consumer** | DJI drones supported by the DJI Mobile SDK (Mini 3, Mini 3 Pro, Mini 4 Pro, Air 2S, per DJI's current list) | Live video, telemetry, battery, gimbal control, waypoint missions | **Assisted** and **semi-autonomous** patrols: app guides or flies the patrol, returns home, battery planning |
+| **Tier 1: Video only** | **Potensic Atom 2 (test drone)**; any drone that can output video: unsupported DJI models (e.g. Air 3S, Mini 5 Pro), Autel consumer, FPV, even a body camera | Live stream (RTMP/RTSP or **Screen Relay**, D63) or uploaded recordings | Operator flies. AI counts and classifies. Detections placed approximately at the instructed patrol point (D63), or the operator tags the zone. |
+| **Tier 2: Video + telemetry** | **DJI Avata 360 (test drone, `.SRT` files)**; drones whose flight logs or stream carry GPS/altitude/heading | Video plus position and camera pose | Detections placed on the map; off-route, restricted-zone and obstruction alerts |
+| **Tier 3: SDK-integrated consumer** (Phase 2, D64) | DJI drones supported by the DJI Mobile SDK (Mini 3, Mini 3 Pro, Mini 4 Pro, Air 2S, per DJI's current list). Neither test drone supports it. | Live video, telemetry, battery, gimbal control, waypoint missions | **Assisted** and **semi-autonomous** patrols: app guides or flies the patrol, returns home, battery planning |
 | **Tier 4: Enterprise / thermal** | Mavic 3T, Matrice 4T/30T, Autel EVO II 640T / EVO Max 4T, Skydio X10 | Everything above plus thermal and zoom | Night detection (A12), thermal hazards (A9), long-range inspection |
 | **Tier 5: Docked** | Matrice 4TD + DJI Dock 3, other drone-in-a-box systems (long-endurance aircraft out of scope, D24) | Scheduled autonomous launches, automatic charging | Scheduled autonomous patrols with minimal staff (subject to BVLOS approval) |
 
@@ -228,14 +232,14 @@ The platform works through **capability profiles**. The software looks at what a
 |---|---|---|
 | **Consumer (manual)** | Pilot | Watches, analyses and alerts |
 | **Assisted** | Pilot | Tells the pilot which zone to fly next, altitude, camera angle and scan time; tracks coverage |
-| **Autonomous** | Software (Tier 3+) | Runs waypoint patrols, returns, reports |
+| **Autonomous** (Phase 2, D64) | Software (Tier 3+) | Runs waypoint patrols, returns, reports |
 | **Enterprise / docked** | Software + dock (Tier 5) | Multi-drone scheduling, docks, thermal, BVLOS |
 
 **Patrol instruction example (assisted mode):**
 > PATROL ZONE 4 · Fly to marked area · Altitude 40 m · Camera trail-facing, −60° · Scan 30 s · Expected: Group G-12 (6), Group G-15 (4)
 
 ### 8.2 Reference hardware for the prototype
-The **DJI Mini 3 with RC-N1 controller and an Android phone** is the Phase 1 reference rig. It is low cost, already owned, and on DJI's Mobile SDK support list, so it can exercise Tiers 1 to 3.
+The Phase 1 test drones are the **Potensic Atom 2** (Tier 1: live video through Screen Relay, approximate placement) and the **DJI Avata 360** (Tier 2: RTMP live view, `.SRT` location data, 360° recordings analysed after landing). Profiles, video paths and the checks to run on the real devices: [architecture doc 12](architecture/12-test-drones.md).
 
 ---
 
@@ -284,11 +288,15 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-DRN-3 | Upload recorded video/images and flight logs for periodic analysis | P0 |
 | F-DRN-4 | Patrol planner: zone order, interval (e.g. every 3–5 min), altitude, camera angle, scan duration | P0 |
 | F-DRN-5 | Assisted mode: next-zone instructions and coverage tracking for the pilot | P0 |
-| F-DRN-6 | Android companion app using DJI Mobile SDK for Tier 3 drones (telemetry, video, waypoint patrols) | P1 |
+| F-DRN-6 | Android companion app using DJI Mobile SDK for Tier 3 drones (telemetry, video, waypoint patrols) | P2 (D64) |
 | F-DRN-7 | Battery and flight-time planning per patrol | P1 |
 | F-DRN-8 | Drone speaker / spotlight control where hardware supports it | P2 |
 | F-DRN-9 | Enterprise and dock integrations (e.g. DJI Cloud API / FlightHub, Skydio) | P2 |
 | F-DRN-10 | Multiple drones on one site | P1 |
+| F-DRN-11 | **Screen Relay** Android app: captures the drone app's screen and streams it to the field station, shows the next patrol instruction, and records "Start scan" at the instructed point (D63) | P0 |
+| F-DRN-12 | Approximate placement of detections at the instructed patrol point for drones without live location data (D63) | P0 |
+| F-DRN-13 | Full analysis of 360° recordings after landing (Avata 360), with full-coverage zone checks (D65) | P1 |
+| F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rule (D62) | P0 |
 
 ### 9.5 AI analysis (D7, D8)
 | ID | Requirement | Priority |
@@ -452,7 +460,7 @@ Requirements:
 
 1. A booking platform pushes 100 registrations through the booking API for "Route A", 08:00 start, in 18 groups. No names or numbers arrive.
 2. At the base, guides scan each group in. Each person gets a QR wristband and a wearable, both linked to an anonymous Trekker ID. Group leaders open the GPS web app.
-3. The route has 12 zones and 4 checkpoints. The patrol planner tells the pilot to sweep zones 1–4 every 5 minutes with the Mini 3.
+3. The route has 12 zones and 4 checkpoints. The patrol planner tells the pilot to sweep zones 1–4 every 5 minutes with the Avata 360, while a second pilot covers zones 5–8 with the Atom 2.
 4. 10:58 – Zone 4 sweep: AI counts 14 people; 13 inside the corridor, 1 person 82 m outside. GPS shows Group G-12 nearby.
 5. 11:09 – Next sweep: the same person has not moved. Alert: *"Possible lost/injured trekker, 82 m off-route, stationary 11 min (confidence 0.78)."*
 6. The operator watches the evidence clip and requests a closer inspection. The pilot flies to the location; the AI flags *"possible person lying down."*
@@ -469,14 +477,14 @@ Each phase is defined by the priorities in Section 9: **P0 = Phase 1a, P1 = Phas
 - **Sites and maps:** multiple sites; site-level shared zones; routes with entry, exit and turnaround points; checkpoints, camps, restricted, allowed and populated areas; open/closed trails; offline maps; drone permission required to activate a site
 - **Bookings and identity:** booking API (no personal data, minors flag with consent), on-site and provisional registration, per-site billing payer, system-generated group codes, staff as group members, anonymous IDs, QR wristbands, wearables through a generic adapter, Tracker App
 - **On the trail:** check-in and check-out at any entry or exit, checkpoint scans, multi-day stages with camp roll calls, turn back with escort rule, group split, supervisor override
-- **Drones and AI:** video ingest (RTMP + upload), Tier 1 and Tier 2 drones, assisted patrols, person detection and counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, weather limits per drone, night rule
+- **Drones and AI:** video ingest (RTMP, Screen Relay app, upload), the two test drones (Potensic Atom 2, Tier 1; DJI Avata 360, Tier 2), approximate placement for drones without location data, assisted patrols, person detection and counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, weather limits per drone, night rule
 - **Alerts and incidents:** human-approved escalation, radio script, on-site briefing, SMS queue, outside-agency handover, attention paging, shift handover, no-fly flag, readiness check, trek-close rules, paper pack, read-only replica
 - **Control points:** base field station and camp kits, each owning its zones
 - **People and views:** all Phase 1a roles (architecture doc 11), company view and incident notices, authority view, guide PINs on shared phones, step-up checks
 - **Platform:** offline-first field station, sync to the India-region cloud, retention per customer, audit log, design system (`packages/ui`)
 
 ### Phase 1b — Deeper integration (P1)
-- DJI Mobile SDK Android app (Mini 3 / Mini 3 Pro / Mini 4 Pro): telemetry, waypoint patrols
+- Full 360° analysis of Avata 360 recordings (after TQ8)
 - A4 fall, A5 separation, A8 dangerous wildlife, A9 fire and smoke, A10 obstruction, A12 thermal night detection; thermal drones
 - LoRa and satellite links from camps; live weather forecast
 - Permit-portal imports, CSV fallback, NFC
@@ -486,6 +494,7 @@ Each phase is defined by the priorities in Section 9: **P0 = Phase 1a, P1 = Phas
 ### Phase 2 — Scale
 - Cross-site central monitoring; analytics across seasons
 - Responder app for ground teams and outside agencies; live map in the authority view; company self-service API keys
+- DJI Mobile SDK app (Tier 3) and autonomous waypoint missions (D64)
 - Enterprise and dock integrations; scheduled autonomous patrols; BVLOS workflows
 - Booking-platform connectors
 
@@ -493,7 +502,7 @@ Each phase is defined by the priorities in Section 9: **P0 = Phase 1a, P1 = Phas
 
 ## 14. Remaining open items
 
-The 14 earlier open questions were answered on 2 Dec 2026 and are now decisions D14–D27. These details are still to be filled in. Technical open items (SMS, cloud, weather and camp-link providers, the Mini 3 streaming test, map tiles) are in TRD §20.
+The 14 earlier open questions were answered on 2 Dec 2026 and are now decisions D14–D27. These details are still to be filled in. Technical open items (SMS, cloud, weather and camp-link providers, the test-drone streaming checks, map tiles) are in TRD §20.
 
 | # | Item | Needed by |
 |---|---|---|
@@ -531,7 +540,7 @@ This is a recommendation for how to split the work so Claude (Claude Code) can b
 | Dashboard | React + TypeScript, MapLibre GL with offline tiles | Configurable panels, works without internet |
 | Sync | Append-only event log with an outbox queue to the cloud hub (India region) | Simple, reliable offline sync |
 | Checkpoint & GPS apps | Installable web app (PWA) with offline storage | No app-store install needed for trekkers |
-| DJI integration (1b) | Native Android (Kotlin) with DJI Mobile SDK v5 | Required by DJI for Tier 3 drones |
+| Screen Relay app (1a) | Native Android (Kotlin), screen capture + RTMP encoder | Live video from any drone app (D63). DJI Mobile SDK app moves to Phase 2 (D64). |
 | Packaging | Docker Compose for the field station | One-command install on a laptop |
 
 **Build order:** see TRD §18. It starts with the data model (all decisions to D61), then maps, bookings and check-in, rules from GPS and scans, video and AI, alerts and incidents, roles and views, multi-day and camp kits, and sync.

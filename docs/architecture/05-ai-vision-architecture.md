@@ -35,6 +35,11 @@ flowchart LR
 
 ---
 
+### Test drones (doc 12)
+- **Atom 2 and Avata live:** no telemetry, so detections are placed at the instructed patrol point with a wide error radius (T-TD-3).
+- **Avata 360 uploads:** `.SRT` telemetry gives exact placement; 360° recordings are cut into virtual perspective views and analysed after landing (T-TD-5, ADR-023).
+- **Lens profiles** per drone; Avata single-lens footage is wide-angle and undistorted before georeferencing (T-TD-6).
+
 ## 5.2 Model registry and lifecycle
 
 ```mermaid
@@ -74,7 +79,7 @@ flowchart LR
 
 | Element | Detail |
 |---|---|
-| Dataset | Labelled clips from the pilot site (O1): day, dusk, night (thermal), open trail, tree cover, crowds. Stored as C2 data with its own retention class (doc 4 §4.5). |
+| Dataset | Labelled clips from the pilot site (O1), filmed with **both test drones** (Atom 2; Avata 360 single-lens and 360°): day, dusk, night (thermal), open trail, tree cover, crowds. Stored as C2 data with its own retention class (doc 4 §4.5). |
 | Metrics | Precision and recall per class. Count error per zone check. Georeferencing error against ground markers (T-GEO-4). Detection → alert latency. |
 | Gate | Person recall ≥ 90 % in daylight on open trail (PRD §15) before a model is approved for the pilot |
 | Threshold tuning | Per-site rule thresholds set from the evaluation's precision/recall curve, recorded in `alert_rule_config` with the eval report id |

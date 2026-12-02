@@ -178,7 +178,7 @@ See [doc 1 §1.4.1](01-technical-architecture.md#141-live-detection--alert-the-c
 | Step | Writes | Rate |
 |---|---|---|
 | Media server records | segment files (C2) | continuous |
-| Telemetry arrives | `telemetry_sample` | 5 Hz (Tier 3) or per SRT line |
+| Telemetry arrives | `telemetry_sample` | Per `.SRT` line on Avata 360 uploads; none live from the test drones (instruction-anchored pose instead); 5 Hz from the SDK app in Phase 2 |
 | Vision | `observation` (C3) | ≤ 1 Hz per track + all around alerts |
 | Vision | overlay messages (not stored) | every analysed frame |
 | Rules | `zone_check`, projections | per scan / change |

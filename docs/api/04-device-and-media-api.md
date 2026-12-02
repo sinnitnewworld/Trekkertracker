@@ -51,10 +51,13 @@ Devices are bound at check-in through the App API (`/checkin/batch` → `device_
 | Playback | Dashboard gets WebRTC (WHEP) from MediaMTX: `https://<field>/media/{video_source_id}/whep`, session-authorised |
 | Recording | 60 s segments to the ring buffer (doc 2 §2.4.3) |
 
-**Pilot setup for Tier 1/2:** paste the RTMP URL into the drone app's live-stream setting where the model supports it. Whether the Mini 3 supports this through DJI Fly is open (TQ4). If not, use the upload path.
+**Pilot setup with the test drones (doc 12):**
+- **DJI Avata 360:** in DJI Fly, Transmission → Live Streaming Platforms → RTMP, then paste the patrol's RTMP URL. Streams the flying view only (TQ4, V1).
+- **Potensic Atom 2:** start the **Screen Relay** app, pick the Potensic Eve app, and it streams the captured screen to the patrol's RTMP URL (TQ4, V2).
+- Any drone: the upload path always works.
 
 ### Upload (periodic)
 - `POST /app/v1/uploads` using the **tus** resumable protocol, so large files survive a flaky LAN.
-- Metadata: `patrol_id`, `kind` (`video|image|srt|flight_log`), `captured_at` (optional; read from the file if missing).
+- Metadata: `patrol_id`, `kind` (`video|video_360_osv|image|srt|flight_log`), `captured_at` (optional; read from the file if missing).
 - Sidecar matching: an `.SRT` with the same base name as a video is attached as its telemetry (TRD T-DRN-3).
 - Status through `GET /app/v1/uploads/{id}` and WS `video.status`.

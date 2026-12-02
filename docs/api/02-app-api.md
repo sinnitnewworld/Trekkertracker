@@ -112,7 +112,7 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | POST | `/planner/instructions/{id}/done` | `pilot` | Scan done |
 | POST | `/planner/instructions/{id}/skip` | `pilot` | `{reason}` |
 | POST | `/zones/{zone_id}/manual-check` | `pilot` | Tier 1 manual tag: `{video_source_id, from, to, coverage_fraction, note}` |
-| POST | `/patrols/{id}/missions` | `pilot` | (P1) Build waypoint mission for the next N zones → sent to Pilot Companion for approval |
+| POST | `/patrols/{id}/missions` | `pilot` | (Phase 2, D64) Build waypoint mission for the next N zones → sent to Pilot Companion for approval |
 
 ## 2.8 Uploads (periodic analysis) — DF-11
 

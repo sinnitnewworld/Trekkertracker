@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | 1 | **Booking (partner) API** | `/api/v1` | Cloud | Booking platforms | Partner API key | [01-booking-api.md](01-booking-api.md), [OpenAPI](booking-api.openapi.yaml) |
 | 2 | **App API** | `/app/v1` | Field station (full); cloud (remote view, read-mostly) | Dashboard, Checkpoint App, Tracker App, replica | Staff session / device token / tracker session | [02-app-api.md](02-app-api.md) |
-| 3 | **Realtime API** | `/ws/app`, `/ws/pilot` | Field station | Dashboard, replica, Pilot Companion | Same as App API | [03-realtime-api.md](03-realtime-api.md) |
+| 3 | **Realtime API** | `/ws/app`, `/ws/pilot` | Field station | Dashboard, replica, Screen Relay app (Pilot Companion in Phase 2) | Same as App API | [03-realtime-api.md](03-realtime-api.md) |
 | 4 | **Device ingest API** | `/api/v1/devices`, MQTT `tt/…` | Field station + cloud | Wearable gateways, vendor clouds | Gateway credentials | [04-device-and-media-api.md](04-device-and-media-api.md) |
 | 5 | **Media ingest** | `rtmp://…/live/{key}`, `/app/v1/uploads` | Field station | Pilot phone / controller | Per-patrol stream key, staff session | [04-device-and-media-api.md](04-device-and-media-api.md) |
 | 6 | **Sync API** | `/sync/v1` | Cloud | Field station sync agent | mTLS node certificate | [05-sync-api.md](05-sync-api.md) |
