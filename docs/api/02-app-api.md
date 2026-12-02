@@ -1,0 +1,196 @@
+# 2. App API (`/app/v1`)
+
+The App API is the main API, used by the dashboard, Checkpoint App, Tracker App and replica devices. It runs **in full on the field station**. The cloud serves the same paths under `/app/v1/sites/{site_id}/…`, mostly read-only, for remote view (Phase 1: incidents and alerts are read-only in the cloud, ADR-006).
+
+Conventions: [README §2](README.md#2-common-conventions). The **Perm** column uses the permissions in README §2.9.
+
+---
+
+## 2.1 Session and identity
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/session/login` | — | `{username, password, totp}` → session cookie (HttpOnly, SameSite=Strict). Works offline against cached verifiers (TRD T-SEC-1). |
+| POST | `/session/logout` | any | End session |
+| GET | `/session/me` | any | User, site, permissions, active shift |
+| POST | `/session/supervisor-check` | `checkin` | `{supervisor_user_id, pin}` → short-lived override token (D28). Verified offline. |
+| POST | `/devices/enrol` | — | `{enrolment_code, kind: checkpoint|replica|pilot}` → device token (TRD T-SEC-3) |
+
+## 2.2 Site configuration (DF-01) — F-MAP-*
+
+Configuration is edited as a **draft** and then published as a new **version** (TRD §4.2).
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/config` | `ops` | Current published version: routes, segments, zones, checkpoints, areas, rule params |
+| GET | `/config/versions` | `ops` | Version history (incl. versions that lost a conflict, flagged) |
+| POST | `/config/drafts` | `ops` | Start a draft from the current version |
+| GET | `/config/drafts/{id}` | `ops` | Draft content (`ETag`) |
+| PUT | `/config/drafts/{id}/routes/{route_id}` | `ops` | Route geometry + segments with `corridor_width_m` |
+| POST | `/config/drafts/{id}/routes/import` | `ops` | Upload GPX/KML/GeoJSON → route |
+| POST | `/config/drafts/{id}/routes/{route_id}/zones/auto-split` | `ops` | `{zone_length_m}` → zones |
+| PUT | `/config/drafts/{id}/zones/{zone_id}` | `ops` | Label, polygon, `patrol_interval_s`, reference images |
+| PUT | `/config/drafts/{id}/checkpoints/{cp_id}` | `ops` | Point, `expected_offset_min`, `tolerance_min` |
+| PUT | `/config/drafts/{id}/areas/{area_id}` | `ops` | `kind: restricted|hazard|allowed`, polygon, `max_dwell_min` (allowed, D30) |
+| PUT | `/config/drafts/{id}/rules/{rule}` | `ops` | Rule params (A1–A12), `enabled` |
+| POST | `/config/drafts/{id}/publish` | `ops` | Validates (closed polygons, zones cover the route, etc.) → new version. Running treks stay pinned. |
+| DELETE | `/config/drafts/{id}` | `ops` | Discard |
+
+## 2.3 Treks, readiness and closing — DF-04, DF-17
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/treks?date=` | `ops` | Treks for a local date, with counts |
+| POST | `/treks` | `ops` | Create a trek (when the site allows treks without bookings) |
+| GET | `/treks/{id}` | `ops` | Trek, registrations, groups, current counts |
+| GET | `/treks/{id}/readiness` | `ops` | Checklist (TRD T-SYNC-7): registrations present, config version, offline pack, DEM, model valid, clock offset ≤ 60 s (D35), permissions valid, no-fly state, devices enrolled, disk. Each item `ok|warn|fail` + reason. |
+| POST | `/treks/{id}/start` | `ops` | Starts the trek. `423 trek_start_blocked` with the failing items if readiness fails. If there's no reference time: `{manual_time_confirmed: true}` (audited). |
+| GET | `/treks/{id}/paper-pack` | `ops` | PDF: route map + zones, expected groups with QR codes, radio log, incident forms (D37) |
+| GET | `/treks/{id}/reconciliation` | `ops` | Unresolved trekkers, open incidents, provisional registrations, cancellations after check-in, override extras |
+| POST | `/treks/{id}/trekkers/{trekker_id}/close-manual` | `ops` | `{reason: confirmed_by_leader|confirmed_by_guide|left_by_other_route|other, note}` (D31) |
+| POST | `/treks/{id}/close` | `ops` | `409 close_blocked` with `{unresolved_trekkers[], open_incidents[]}` until everything is resolved (D31) |
+
+## 2.4 Check-in (Checkpoint App at base) — DF-05
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/checkin/day-pack?date=` | `checkin` | Everything the app caches for offline use: treks, registrations, groups, issued credentials, checkpoints, roster of guides |
+| POST | `/checkin/batch` | `checkin` | Idempotent batch (client ids): `provisional_registrations[]` (D38), `groups[]`, `trekkers[]`, `credentials[]`, `device_bindings[]`, `scans[]` (`base_in`). Extras beyond booking need `override_token` (D28). Response: `{accepted[], rejected[{id, code}]}` |
+| POST | `/checkin/groups/{group_id}/split` | `checkin` | `{new_group_id, trekker_ids[], label}` (D29) |
+| POST | `/checkin/groups/{group_id}/merge` | `checkin` | `{into_group_id}` |
+| POST | `/checkin/credentials/{id}/replace` | `checkin` | Lost wristband: revoke + issue (E-ID-3) |
+| POST | `/checkin/checkout/batch` | `checkin` | `base_out` scans → revoke credentials, unbind devices (TRD T-ID-5) |
+| GET | `/checkin/credentials/print?trek_id=` | `checkin` | Printable QR wristband sheet (TRD T-ID-4) |
+
+**Provisional registration shape (D38):**
+```json
+{ "id": "0192…", "trek_id": "…", "participant_count": 5,
+  "groups": [{ "id": "…", "size": 5 }], "booking_ref_hint": null,
+  "created_by_device": "…", "created_at": "…" }
+```
+
+## 2.5 Checkpoint scans on trail — DF-06
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/checkpoint/batch` | `checkin` | `scans[{id, credential_token or trekker_short_code, checkpoint_id, kind: qr|nfc|manual, scanned_at, device_id}]`. Dedup within 60 s (TRD T-ID-3). Unknown or expired credential → `rejected` with `credential_expired` (E-ID-9). |
+| GET | `/checkpoint/devices/{device_id}/status` | `checkin` | Last sync time, pending count (so the dashboard can show E-ID-4 context) |
+
+## 2.6 Tracker App — DF-07
+
+Available on the field station (LAN) **and** the cloud (mobile data). Same contract on both.
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/tracker/sessions` | — | `{group_qr_token}` → session token scoped to that group, expires at check-out. No account and no personal fields (TRD T-TRK-1). |
+| POST | `/tracker/fixes` | `tracker` | Batch `fixes[{id, t, lon, lat, accuracy_m, battery_pct}]` ≤ 500. Idempotent by `id`. |
+| DELETE | `/tracker/sessions/current` | `tracker` | Stop sharing |
+
+## 2.7 Drones, pilots and patrols — DF-09, F-DRN-*
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/drones` | `ops` | Drones + capability profiles + permission validity |
+| GET | `/patrols?active=true` | `ops` | Patrols |
+| POST | `/patrols` | `pilot` | `{drone_id, mode: manual|assisted|autonomous, zone_ids[]}`. `423 patrol_start_blocked` if registration, certificate or area permission is invalid (TRD T-DRN-7) or no-fly is set (D34). Returns `{patrol_id, rtmp_url, stream_key}`. |
+| POST | `/patrols/{id}/end` | `pilot` | End; stream key revoked |
+| GET | `/planner/next?patrol_id=` | `pilot` | Next instruction: zone, target, `alt_m`, `pitch_deg`, `scan_s`, expected groups and counts |
+| POST | `/planner/instructions/{id}/start` | `pilot` | Scan started |
+| POST | `/planner/instructions/{id}/done` | `pilot` | Scan done |
+| POST | `/planner/instructions/{id}/skip` | `pilot` | `{reason}` |
+| POST | `/zones/{zone_id}/manual-check` | `pilot` | Tier 1 manual tag: `{video_source_id, from, to, coverage_fraction, note}` |
+| POST | `/patrols/{id}/missions` | `pilot` | (P1) Build waypoint mission for the next N zones → sent to Pilot Companion for approval |
+
+## 2.8 Uploads (periodic analysis) — DF-11
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/uploads` | `pilot` | Resumable upload (tus protocol) of video, images, `.SRT`, flight logs. Metadata: `{patrol_id, kind, captured_at?}` |
+| GET | `/uploads/{id}` | `pilot` | Status: `uploading|queued|analysing|done|failed` + counts |
+
+## 2.9 Observations, zones and feedback
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/zones/status` | `ops` | Zone status per zone: `unknown|clear|warning|stale|alert|aerial_unavailable`, reason (e.g. `count_mismatch`, D36), people seen, expected, last check |
+| GET | `/zones/{id}/checks?since=` | `ops` | Zone check history |
+| GET | `/observations?bbox=&since=&class=&min_conf=` | `ops` | Observations (map layer) |
+| GET | `/positions?since=&subject=` | `ops` | Position fixes (map layer) |
+| GET | `/groups/{id}/presence` | `ops` | Expected vs actual for a group (TRD T-RULE-1) |
+| POST | `/observations/{id}/feedback` | `ops` | `{verdict: correct|incorrect, label?}` (TRD T-AI-6) |
+| GET | `/evidence/{id}` | `ops` | Signed short-lived URL to a frame or clip |
+
+## 2.10 Alerts — DF-12, DF-13
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/alerts?status=&zone_id=&rule=` | `ops` | Ordered by severity then age |
+| GET | `/alerts/{id}` | `ops` | Alert + evidence + subject + history |
+| POST | `/alerts/{id}/ack` | `ops` | Acknowledge (also clears attention, DF-14) |
+| POST | `/alerts/{id}/dismiss` | `ops` | `{reason: false_positive|legitimate|duplicate|other, note}`. Reason required. |
+| POST | `/alerts/{id}/reinspect` | `ops` | Boosts the zone in the planner. No outward effect. |
+| POST | `/alerts/{id}/escalate` | `ops` | Creates an incident. **The only way an incident is created** (TRD T-ALT-5). `409 already_escalated` returns the existing incident (E-ALT-4). |
+
+## 2.11 Incidents and notifications
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/incidents?status=` | `ops` | |
+| GET | `/incidents/{id}` | `ops` | Incident, transitions, notifications (`ETag`) |
+| POST | `/incidents/{id}/transitions` | `ops` | `{to, note}` with `If-Match`. A backward move requires a note (TRD §9.3). |
+| GET | `/incidents/{id}/radio-script` | `ops` | Generated script (id, what was seen, coordinates, grid reference, landmark, distance and bearing, what to look for) |
+| POST | `/incidents/{id}/radio-script/read-out` | `ops` | Operator confirms it was read → `team_notified` |
+| GET | `/incidents/{id}/briefing` | `ops` | Full-screen briefing payload (map, evidence, script) |
+| POST | `/incidents/{id}/briefing/shown` | `ops` | Confirms the on-site team was briefed |
+| POST | `/incidents/{id}/notifications/sms` | `ops` | Queue SMS to roster entries `{roster_ids[], template_id}` |
+| POST | `/notifications/{id}/cancel` | `ops` | Only while `queued` (E-ALT-3) |
+| GET | `/notifications?status=queued|failed` | `ops` | Queue view |
+
+## 2.12 Attention (staff paging, D32)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/attention/active` | `ops` | Active attention items and their level (0–3) |
+| GET | `/roster/duty` | `ops` | Who is on duty and who is the backup |
+| PUT | `/roster/duty` | `ops` | Set on-duty operator and backup (staff only) |
+| POST | `/attention/pages/{id}/ack` | `ops` | Backup staff acknowledges from their phone |
+
+There is **no endpoint that sends an attention page manually to an arbitrary recipient**. Paging is triggered by the timer, and recipients come only from the duty roster (ADR-015).
+
+## 2.13 Shifts (handover, D33)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/shifts/current` | `ops` | Active operator, started at |
+| GET | `/shifts/handover-summary` | `ops` | Open alerts, open incidents, stale zones, unsynced devices, queued notifications |
+| POST | `/shifts/take-over` | `ops` | `{summary_hash}`. The incoming operator acknowledges the summary they saw. `409` if it has changed since (they must refresh). |
+
+## 2.14 No-fly (D34)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/no-fly` | `ops` | Current flag |
+| PUT | `/no-fly` | `ops` | `{reason, until?}` sets the flag |
+| DELETE | `/no-fly` | `ops` | Clear |
+
+## 2.15 Reports — DF-19
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/reports/trek/{trek_id}?format=json|csv|pdf` | `ops` | Counts, alerts, incidents, zone coverage, billing count |
+| GET | `/reports/daily?date=&format=` | `ops` | Daily summary |
+| POST | `/exports/evidence` | `ops` | Chain-of-custody export for authorities `{incident_id or time range}` (E-REG-1) |
+
+## 2.16 Replica (D37) — DF-20
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/replica/snapshot` | `replica` | Compact snapshot: zone status, groups and expected positions, open alerts/incidents, last positions, sync status, `as_of`. Supports `If-None-Match`. Polled every 30 s. |
+
+## 2.17 Health and sync status
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/health` | — | Liveness (no details) |
+| GET | `/health/detail` | `ops` | Services, disk, GPU, media server, MQTT, sync lag, clock offset, degradation level (L0–L4) |
+| GET | `/sync/status` | `ops` | Online/offline, queued count, oldest unsent, last success (F-UI-8) |

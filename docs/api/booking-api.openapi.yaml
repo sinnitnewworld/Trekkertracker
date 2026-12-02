@@ -1,0 +1,511 @@
+openapi: 3.1.0
+info:
+  title: Trekker Tracker Booking API
+  version: 1.0.0-draft
+  license:
+    name: Proprietary
+  summary: Push trek registrations to Trekker Tracker without personal data.
+  description: |
+    Partner-facing API for booking platforms (PRD D22, TRD §10.1).
+
+    **No personal data.** Requests are validated against a closed schema. Unknown fields,
+    and values that look like names, phone numbers, emails or government IDs, are rejected
+    with `422` (TRD T-REG-1/2).
+
+    All writes require an `Idempotency-Key` header. Errors use RFC 9457 problem details.
+servers:
+  - url: https://api.trekkertracker.example/api/v1
+    description: Production (India region)
+  - url: https://api.staging.trekkertracker.example/api/v1
+    description: Partner sandbox
+security:
+  - partnerKey: []
+tags:
+  - name: Sites
+    description: Sites, routes and treks a partner may book
+  - name: Registrations
+    description: Create, read and cancel registrations (no personal data)
+  - name: Webhooks
+    description: Subscriptions for registration status changes
+  - name: Billing
+    description: Per-trekker billing counts
+
+paths:
+  /sites:
+    get:
+      tags: [Sites]
+      operationId: listSites
+      summary: Sites this partner may book
+      responses:
+        '200':
+          description: Sites
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Site' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /sites/{site_id}/routes:
+    get:
+      tags: [Sites]
+      operationId: listRoutes
+      summary: Bookable routes at a site
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+      responses:
+        '200':
+          description: Routes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Route' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /sites/{site_id}/treks:
+    get:
+      tags: [Sites]
+      operationId: listTreks
+      summary: Scheduled treks on a date
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - name: date
+          in: query
+          required: true
+          description: Local date at the site
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Treks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Trek' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /registrations:
+    post:
+      tags: [Registrations]
+      operationId: upsertRegistration
+      summary: Create or update a registration
+      description: |
+        Creates a registration, or updates it if `booking_ref` already exists for this partner
+        and it is still `booked`. Once any member has checked in, changes to counts return
+        `409 already_checked_in`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [Registrations]
+      operationId: listRegistrations
+      summary: List this partner's registrations
+      parameters:
+        - name: trek_date
+          in: query
+          schema: { type: string, format: date }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/RegistrationStatus' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of registrations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Registration' }
+                  next_cursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /registrations/{booking_ref}:
+    get:
+      tags: [Registrations]
+      operationId: getRegistration
+      summary: Registration status
+      parameters:
+        - $ref: '#/components/parameters/BookingRef'
+      responses:
+        '200':
+          description: Registration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /registrations/{booking_ref}/cancel:
+    post:
+      tags: [Registrations]
+      operationId: cancelRegistration
+      summary: Cancel a registration
+      description: |
+        If the group has already checked in, the check-in stands and the cancellation
+        becomes a reconciliation item for our operators (edge case E-BK-3). The response
+        then has `status` unchanged and `cancellation: pending_reconciliation`.
+      parameters:
+        - $ref: '#/components/parameters/BookingRef'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Cancelled or pending reconciliation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /webhooks:
+    get:
+      tags: [Webhooks]
+      operationId: listWebhooks
+      summary: List webhook subscriptions
+      responses:
+        '200':
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Webhook' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Webhooks]
+      operationId: createWebhook
+      summary: Subscribe to registration status changes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookInput' }
+      responses:
+        '201':
+          description: Created. `secret` is returned only once.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Webhook'
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, description: HMAC-SHA256 signing secret }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /webhooks/{webhook_id}:
+    delete:
+      tags: [Webhooks]
+      operationId: deleteWebhook
+      summary: Remove a subscription
+      parameters:
+        - name: webhook_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /billing:
+    get:
+      tags: [Billing]
+      operationId: getBilling
+      summary: Per-trekker billing counts (D17)
+      description: |
+        Billable trekkers per registration for finalised treks. Provisional registrations
+        (D38) appear only after they are matched to a booking.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Billing lines
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, total_trekkers]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/BillingLine' }
+                  total_trekkers: { type: integer, minimum: 0 }
+                  next_cursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+webhooks:
+  registrationStatusChanged:
+    post:
+      operationId: registrationStatusChanged
+      summary: Sent to the partner when a registration's status changes
+      description: |
+        Signed with `X-TT-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`.
+        Retried with exponential backoff for 24 hours until a 2xx response.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEvent' }
+      responses:
+        '200': { description: Acknowledged }
+
+components:
+  securitySchemes:
+    partnerKey:
+      type: http
+      scheme: bearer
+      description: Partner API key issued by Trekker Tracker. Stored hashed; shown once.
+
+  parameters:
+    SiteId:
+      name: site_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BookingRef:
+      name: booking_ref
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/BookingRef' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem details)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    BookingRef:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9._:-]+$'
+      description: Opaque booking reference. Must not contain personal data.
+
+    RegistrationStatus:
+      type: string
+      enum: [booked, checked_in, on_trail, checked_out, cancelled]
+
+    Site:
+      type: object
+      additionalProperties: false
+      required: [site_id, name, timezone]
+      properties:
+        site_id: { type: string, format: uuid }
+        name: { type: string }
+        timezone: { type: string, examples: [Asia/Kolkata] }
+
+    Route:
+      type: object
+      additionalProperties: false
+      required: [route_id, name]
+      properties:
+        route_id: { type: string, format: uuid }
+        name: { type: string }
+        length_km: { type: number }
+        expected_duration_min: { type: integer }
+
+    Trek:
+      type: object
+      additionalProperties: false
+      required: [trek_id, route_id, trek_date, start_time]
+      properties:
+        trek_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
+        trek_date: { type: string, format: date }
+        start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        capacity_remaining: { type: [integer, 'null'] }
+
+    GroupInput:
+      type: object
+      additionalProperties: false
+      required: [size]
+      properties:
+        label:
+          type: string
+          maxLength: 32
+          pattern: '^[A-Za-z0-9 ._-]+$'
+          description: Optional group label. Must not contain personal data.
+        size: { type: integer, minimum: 1, maximum: 100 }
+
+    RegistrationInput:
+      type: object
+      additionalProperties: false
+      required: [booking_ref, site_id, route_id, trek_date, start_time, participant_count]
+      properties:
+        booking_ref: { $ref: '#/components/schemas/BookingRef' }
+        site_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
+        trek_date: { type: string, format: date }
+        start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        participant_count: { type: integer, minimum: 1, maximum: 500 }
+        groups:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/GroupInput' }
+          description: If given, group sizes must add up to participant_count.
+
+    Registration:
+      type: object
+      additionalProperties: false
+      required: [registration_id, booking_ref, site_id, route_id, trek_id, trek_date, start_time,
+                 participant_count, status, checked_in_count, checked_out_count, created_at, updated_at]
+      properties:
+        registration_id: { type: string, format: uuid }
+        booking_ref: { $ref: '#/components/schemas/BookingRef' }
+        site_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
+        trek_id: { type: string, format: uuid }
+        trek_date: { type: string, format: date }
+        start_time: { type: string }
+        participant_count: { type: integer }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/GroupInput' }
+        status: { $ref: '#/components/schemas/RegistrationStatus' }
+        cancellation:
+          type: [string, 'null']
+          enum: [pending_reconciliation, null]
+        checked_in_count: { type: integer, minimum: 0 }
+        checked_out_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    WebhookInput:
+      type: object
+      additionalProperties: false
+      required: [url, events]
+      properties:
+        url: { type: string, format: uri, pattern: '^https://' }
+        events:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [registration.checked_in, registration.on_trail, registration.checked_out,
+                   registration.cancelled, registration.reconciliation]
+
+    Webhook:
+      type: object
+      required: [webhook_id, url, events, created_at]
+      properties:
+        webhook_id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        events:
+          type: array
+          items: { type: string }
+        created_at: { type: string, format: date-time }
+
+    WebhookEvent:
+      type: object
+      additionalProperties: false
+      required: [event_id, type, occurred_at, booking_ref, status, checked_in_count, checked_out_count]
+      properties:
+        event_id: { type: string, format: uuid }
+        type: { type: string }
+        occurred_at: { type: string, format: date-time }
+        booking_ref: { $ref: '#/components/schemas/BookingRef' }
+        status: { $ref: '#/components/schemas/RegistrationStatus' }
+        checked_in_count: { type: integer }
+        checked_out_count: { type: integer }
+
+    BillingLine:
+      type: object
+      additionalProperties: false
+      required: [booking_ref, trek_id, trek_date, billable_trekkers, finalised_at]
+      properties:
+        booking_ref: { $ref: '#/components/schemas/BookingRef' }
+        trek_id: { type: string, format: uuid }
+        trek_date: { type: string, format: date }
+        billable_trekkers: { type: integer, minimum: 0 }
+        extra_over_booking:
+          type: integer
+          minimum: 0
+          description: People checked in beyond the booking via supervisor override (D28)
+        finalised_at: { type: string, format: date-time }
+
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code:
+                type: string
+                examples: [pii_detected, unknown_field, required, invalid_format, sum_mismatch]
+              message: { type: string }
+        trace_id: { type: string }

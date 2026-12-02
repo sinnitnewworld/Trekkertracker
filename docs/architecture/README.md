@@ -18,6 +18,9 @@ This folder describes how Trekker Tracker is built. Each document covers one vie
 | 6 | [Integration architecture](06-integration-architecture.md) | Booking API, drones, wearables, SMS, maps: contracts and adapters |
 | 7 | [Operations architecture](07-operations-architecture.md) | Install, update, observe, back up, recover, scale |
 | 8 | [Architecture decision records](08-decisions.md) | Why each major choice was made, and what it costs |
+| 9 | [Data flows](09-data-flows.md) | Every path data takes (DF-01–DF-23), with the APIs that carry it |
+
+API specifications are in [`docs/api/`](../api/README.md).
 
 ---
 
