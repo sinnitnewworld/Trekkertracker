@@ -149,7 +149,7 @@ Full role design, permission matrix and rules: [architecture doc 11](architectur
 | **Ground team / outside agencies** | No login in Phase 1 | Radio script, on-site briefing, SMS, agency handover summary (D59). A responder app is Phase 2. |
 | **Trekkers** | No login | Tracker App session from the group QR, wristbands, wearables. |
 
-Trekkers are **not** dashboard usersTrekkers themselves are **not** dashboard users in Phase 1. They take part through the optional GPS app or web page, QR/NFC wristbands, wearables, or their group leader.
+Trekkers are **not** dashboard users. They take part through the optional GPS app or web page, QR/NFC wristbands, wearables, or their group leader.
 
 ---
 
