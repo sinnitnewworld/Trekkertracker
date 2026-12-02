@@ -105,7 +105,7 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 |---|---|---|---|
 | GET | `/drones` | `ops` | Drones + capability profiles + permission validity |
 | GET | `/patrols?active=true` | `ops` | Patrols |
-| POST | `/patrols` | `pilot` | `{drone_id, mode: manual|assisted|autonomous, zone_ids[]}`. `423 patrol_start_blocked` if registration, certificate or area permission is invalid (TRD T-DRN-7) or no-fly is set (D34). Returns `{patrol_id, rtmp_url, stream_key}`. |
+| POST | `/patrols` | `pilot` | `{drone_id, mode: manual|assisted|autonomous, zone_ids[]}`. `423 patrol_start_blocked` if registration, certificate or area permission is invalid (TRD T-DRN-7) or no-fly is set (D34). Returns `{patrol_id, stream_key, rtmp_url, srt_url, qr_png}` for DJI Fly or a relay app (D63). |
 | POST | `/patrols/{id}/end` | `pilot` | End; stream key revoked |
 | GET | `/planner/next?patrol_id=` | `pilot` | Next instruction: zone, target, `alt_m`, `pitch_deg`, `scan_s`, expected groups and counts |
 | POST | `/planner/instructions/{id}/start` | `pilot` | Scan started |

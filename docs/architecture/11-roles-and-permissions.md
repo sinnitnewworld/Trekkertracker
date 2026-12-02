@@ -60,7 +60,7 @@ Decision: PRD D61. Requirements: TRD §10.8 (T-ROLE-*). This replaces the Phase 
 | **Field station / camp kit** | Our computers at the base and camps | Node certificate (mTLS) | Sync for its own site |
 | **Checkpoint device** | Shared guide phones and tablets | Device token, **plus each guide's personal PIN** per session | Whatever the logged-in guide's role allows |
 | **Replica device** | Staff phone or tablet backup | Device token, plus a staff login | Read-only snapshot |
-| **Screen Relay** (Phase 1a; Pilot Companion in Phase 2) | Pilot's phone | Device token, plus the pilot's login | Telemetry, missions for the pilot's patrol |
+| **Relay app** (third-party, Phase 1a) | Pilot's phone or a laptop | No login: the per-patrol stream key in its stream address (expires at patrol end) | Send the live video of one patrol. Start scan is done on the pilot web page with the pilot's own login. Pilot Companion (with device token) is Phase 2. |
 | **Wearable gateway** | Tracker hub | Gateway credentials | Send device readings |
 
 ---

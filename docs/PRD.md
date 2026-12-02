@@ -135,7 +135,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D60 | Groups with minors | Bookings carry a **minors present (yes/no)** flag; the partner **confirms parental consent** was collected (no documents stored with us); evidence that may show those groups uses the **shortest retention** unless an incident needs it. |
 | D61 | User roles | **Scoped, least-privilege roles** (full design: [architecture doc 11](architecture/11-roles-and-permissions.md)). Our team: platform admin, site lead, operator, pilot, guide, compliance officer, support engineer, finance. Trekking companies: company manager, company viewer, company guide (own groups only). Site authority: authority viewer (and approver in 1b). Only operators and site leads can escalate. Evidence is seen only by people who act on it. *Amends D2: one operator dashboard, but several roles and views.* |
 | D62 | Test and pilot drones | **Potensic Atom 2** (249 g, video only, no SDK, no live streaming) and **DJI Avata 360** (455 g FPV, 360° camera, RTMP of the flying view, `.SRT` location files, no SDK). They replace the Mini 3 reference rig. Every Phase 1 feature must work with both. Details: [architecture doc 12](architecture/12-test-drones.md). |
-| D63 | Live video from drones without streaming | Our own **Screen Relay** Android app captures the drone app's screen and streams it to the field station. Works with any drone app. Detections from drones without live location data are placed **approximately** at the instructed patrol point. |
+| D63 | Live video from drones without streaming | **Off-the-shelf relay apps** (screen broadcast to RTMP/SRT, or mirroring to a laptop/iPad forwarded with OBS) send the drone app's live view to the field station. **No custom Trekker Tracker app in Phase 1.** The field station masks each drone app's on-screen controls; relay apps are used only after testing (local streaming, no cloud, business licence). Detections from drones without live location data are placed **approximately** at the instructed patrol point after someone presses Start scan on the pilot web page or the dashboard. A custom relay app is a fallback only if no tested app works. |
 | D64 | DJI SDK app and autonomous missions | **Moved to Phase 2**, because neither test drone supports a developer kit. |
 | D65 | 360° video | Live AI runs on the normal flying view. After landing, the **full 360° recording** is analysed by splitting it into ordinary views, giving full-coverage zone checks. Until the `.OSV` format is solved (TQ8), the Avata 360 patrols in single-lens mode. |
 
@@ -221,7 +221,7 @@ The platform works through **capability profiles**. The software looks at what a
 
 | Tier | Example hardware | What the platform gets | Features |
 |---|---|---|---|
-| **Tier 1: Video only** | **Potensic Atom 2 (test drone)**; any drone that can output video: unsupported DJI models (e.g. Air 3S, Mini 5 Pro), Autel consumer, FPV, even a body camera | Live stream (RTMP/RTSP or **Screen Relay**, D63) or uploaded recordings | Operator flies. AI counts and classifies. Detections placed approximately at the instructed patrol point (D63), or the operator tags the zone. |
+| **Tier 1: Video only** | **Potensic Atom 2 (test drone)**; any drone that can output video: unsupported DJI models (e.g. Air 3S, Mini 5 Pro), Autel consumer, FPV, even a body camera | Live stream (RTMP/RTSP/SRT, including from **relay apps**, D63) or uploaded recordings | Operator flies. AI counts and classifies. Detections placed approximately at the instructed patrol point (D63), or the operator tags the zone. |
 | **Tier 2: Video + telemetry** | **DJI Avata 360 (test drone, `.SRT` files)**; drones whose flight logs or stream carry GPS/altitude/heading | Video plus position and camera pose | Detections placed on the map; off-route, restricted-zone and obstruction alerts |
 | **Tier 3: SDK-integrated consumer** (Phase 2, D64) | DJI drones supported by the DJI Mobile SDK (Mini 3, Mini 3 Pro, Mini 4 Pro, Air 2S, per DJI's current list). Neither test drone supports it. | Live video, telemetry, battery, gimbal control, waypoint missions | **Assisted** and **semi-autonomous** patrols: app guides or flies the patrol, returns home, battery planning |
 | **Tier 4: Enterprise / thermal** | Mavic 3T, Matrice 4T/30T, Autel EVO II 640T / EVO Max 4T, Skydio X10 | Everything above plus thermal and zoom | Night detection (A12), thermal hazards (A9), long-range inspection |
@@ -239,7 +239,7 @@ The platform works through **capability profiles**. The software looks at what a
 > PATROL ZONE 4 · Fly to marked area · Altitude 40 m · Camera trail-facing, −60° · Scan 30 s · Expected: Group G-12 (6), Group G-15 (4)
 
 ### 8.2 Reference hardware for the prototype
-The Phase 1 test drones are the **Potensic Atom 2** (Tier 1: live video through Screen Relay, approximate placement) and the **DJI Avata 360** (Tier 2: RTMP live view, `.SRT` location data, 360° recordings analysed after landing). Profiles, video paths and the checks to run on the real devices: [architecture doc 12](architecture/12-test-drones.md).
+The Phase 1 test drones are the **Potensic Atom 2** (Tier 1: live video through an off-the-shelf relay app, approximate placement) and the **DJI Avata 360** (Tier 2: RTMP live view, `.SRT` location data, 360° recordings analysed after landing). Profiles, video paths and the checks to run on the real devices: [architecture doc 12](architecture/12-test-drones.md).
 
 ---
 
@@ -293,10 +293,11 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-DRN-8 | Drone speaker / spotlight control where hardware supports it | P2 |
 | F-DRN-9 | Enterprise and dock integrations (e.g. DJI Cloud API / FlightHub, Skydio) | P2 |
 | F-DRN-10 | Multiple drones on one site | P1 |
-| F-DRN-11 | **Screen Relay** Android app: captures the drone app's screen and streams it to the field station, shows the next patrol instruction, and records "Start scan" at the instructed point (D63) | P0 |
+| F-DRN-11 | **Live video through off-the-shelf relay apps** (screen broadcast or mirroring): field station accepts RTMP/RTSP/SRT and window capture, applies a crop mask per drone app, and keeps an approved relay-app list per site (D63) | P0 |
 | F-DRN-12 | Approximate placement of detections at the instructed patrol point for drones without live location data (D63) | P0 |
 | F-DRN-13 | Full analysis of 360° recordings after landing (Avata 360), with full-coverage zone checks (D65) | P1 |
 | F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rule (D62) | P0 |
+| F-DRN-15 | **Pilot web page**: next patrol instruction, Start scan and I'm elsewhere, on any phone, tablet or laptop; the operator can also press Start scan on the dashboard (D63) | P0 |
 
 ### 9.5 AI analysis (D7, D8)
 | ID | Requirement | Priority |
@@ -477,7 +478,7 @@ Each phase is defined by the priorities in Section 9: **P0 = Phase 1a, P1 = Phas
 - **Sites and maps:** multiple sites; site-level shared zones; routes with entry, exit and turnaround points; checkpoints, camps, restricted, allowed and populated areas; open/closed trails; offline maps; drone permission required to activate a site
 - **Bookings and identity:** booking API (no personal data, minors flag with consent), on-site and provisional registration, per-site billing payer, system-generated group codes, staff as group members, anonymous IDs, QR wristbands, wearables through a generic adapter, Tracker App
 - **On the trail:** check-in and check-out at any entry or exit, checkpoint scans, multi-day stages with camp roll calls, turn back with escort rule, group split, supervisor override
-- **Drones and AI:** video ingest (RTMP, Screen Relay app, upload), the two test drones (Potensic Atom 2, Tier 1; DJI Avata 360, Tier 2), approximate placement for drones without location data, assisted patrols, person detection and counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, weather limits per drone, night rule
+- **Drones and AI:** video ingest (RTMP/RTSP/SRT including off-the-shelf relay apps, window capture, upload), pilot web page with Start scan, the two test drones (Potensic Atom 2, Tier 1; DJI Avata 360, Tier 2), approximate placement for drones without location data, assisted patrols, person detection and counting, off-route, stationary, overdue, restricted-area and crowding rules, count mismatch, weather limits per drone, night rule
 - **Alerts and incidents:** human-approved escalation, radio script, on-site briefing, SMS queue, outside-agency handover, attention paging, shift handover, no-fly flag, readiness check, trek-close rules, paper pack, read-only replica
 - **Control points:** base field station and camp kits, each owning its zones
 - **People and views:** all Phase 1a roles (architecture doc 11), company view and incident notices, authority view, guide PINs on shared phones, step-up checks
@@ -540,7 +541,7 @@ This is a recommendation for how to split the work so Claude (Claude Code) can b
 | Dashboard | React + TypeScript, MapLibre GL with offline tiles | Configurable panels, works without internet |
 | Sync | Append-only event log with an outbox queue to the cloud hub (India region) | Simple, reliable offline sync |
 | Checkpoint & GPS apps | Installable web app (PWA) with offline storage | No app-store install needed for trekkers |
-| Screen Relay app (1a) | Native Android (Kotlin), screen capture + RTMP encoder | Live video from any drone app (D63). DJI Mobile SDK app moves to Phase 2 (D64). |
+| Live relay (1a) | Off-the-shelf relay apps (screen broadcast or mirroring + OBS); no custom app | Live video from any drone app (D63). DJI Mobile SDK app moves to Phase 2 (D64). |
 | Packaging | Docker Compose for the field station | One-command install on a laptop |
 
 **Build order:** see TRD §18. It starts with the data model (all decisions to D61), then maps, bookings and check-in, rules from GPS and scans, video and AI, alerts and incidents, roles and views, multi-day and camp kits, and sync.

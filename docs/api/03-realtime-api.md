@@ -49,9 +49,9 @@ The replica gets only the channels it is allowed (`zones`, `alerts`, `incidents`
 
 ---
 
-## 3.2 `/ws/pilot` — Screen Relay, pilot view (and Pilot Companion in Phase 2)
+## 3.2 `/ws/pilot` — Pilot web page (and Pilot Companion in Phase 2)
 
-**Auth:** device token (Screen Relay; Pilot Companion in Phase 2) or session (pilot in the browser). The test drones send no `telemetry` messages; instead Screen Relay sends `scan.start` `{instruction_id, at_instructed_point: true|false}` (T-TD-3). **Query:** `?patrol_id=`.
+**Auth:** session (pilot web page, or operator on the dashboard); device token for the Pilot Companion in Phase 2. The test drones send no `telemetry` messages; instead the pilot web page (or the operator) sends `scan.start` `{instruction_id, at_instructed_point: true|false}` (T-TD-3, T-TD-10). **Query:** `?patrol_id=`.
 
 | Direction | Type | Data |
 |---|---|---|

@@ -72,14 +72,14 @@ flowchart TB
     CPG[("Managed Postgres + PostGIS")]
     COBJ[("Object storage<br/>evidence, packs, models, backups")]
   end
-  PHONE["Pilot phone / controller<br/>(DJI Fly RTMP or Screen Relay app)"]
+  PHONE["Pilot phone / controller<br/>(DJI Fly RTMP or a relay app)"]
   PWA1["Checkpoint App (PWA)"]
   PWA2["Tracker App (PWA)"]
   BROWSER["Operator browser"]
   WEAR["Wearables / gateway"]
 
   PHONE -- "RTMP/RTSP" --> MTX
-  PHONE -- "pilot WS: instructions, Start scan" --> RP
+  PILOTWEB["Pilot web page"] -- "pilot WS: instructions, Start scan" --> RP
   MTX -- "frames" --> VIS
   MTX -- "segments" --> SEG
   MTX -- "WebRTC" --> BROWSER
@@ -360,5 +360,5 @@ All containers run with `restart: unless-stopped` and health checks. A watchdog 
 | Messaging (devices) | Mosquitto MQTT |
 | Front end | React + TypeScript, Vite, MapLibre GL, PMTiles |
 | PWAs | React + Workbox + IndexedDB; Web NFC |
-| Android: Screen Relay (P0) | Kotlin, screen capture, RTMP client (D63). DJI Mobile SDK app is Phase 2 (D64). |
+| Live relay (P0) | Off-the-shelf relay apps and mirroring + OBS; no custom app (D63). DJI Mobile SDK app is Phase 2 (D64). |
 | Packaging | Docker Compose (field), containers (cloud), infrastructure as code |

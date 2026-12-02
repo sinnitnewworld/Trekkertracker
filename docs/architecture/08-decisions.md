@@ -117,11 +117,11 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Decision:** LoRa and satellite carry a small, priority-queued message set that uses the same record IDs as the full data. Satellite carries counts and post-escalation incident summaries only. Full sync on return merges everything by ID.
 - **Consequences:** The base knows each camp's state within minutes to hours, without video or evidence leaving the camp until it's back.
 
-### ADR-022 — Screen Relay instead of an SDK app in Phase 1
+### ADR-022 — Off-the-shelf relay apps instead of an SDK or custom app in Phase 1
 - **Status:** Accepted (D63, D64)
-- **Context:** Neither test drone (Potensic Atom 2, DJI Avata 360) has a developer kit, and the Atom 2 has no built-in streaming.
-- **Decision:** Our own Android app captures the drone app's screen and streams it. Detections from drones without live location data are placed at the instructed patrol point with a wide error radius. The DJI SDK app moves to Phase 2.
-- **Consequences:** Live video from any drone app, at the cost of screen-capture quality, on-screen indicators (masked per app) and approximate placement. Uploads with `.SRT` restore exact placement for the Avata 360.
+- **Context:** Neither test drone (Potensic Atom 2, DJI Avata 360) has a developer kit, and the Atom 2 has no built-in streaming. Many existing apps already relay a phone screen or a mirrored feed as a standard stream.
+- **Decision:** The field station accepts any standard stream (RTMP, RTSP, SRT) and window capture, and masks each drone app's on-screen controls. Pilots use approved third-party relay apps. Start scan comes from the pilot web page or the dashboard. Detections from drones without live location data are placed at the instructed patrol point with a wide error radius. A custom relay app is built only if testing shows no existing app works.
+- **Consequences:** No native app to build or maintain in Phase 1. Depends on third-party apps working with each drone app, which is checked (V2) and controlled by an approved list (local-only, no cloud, business licence). Placement stays approximate until `.SRT` uploads (Avata 360).
 
 ### ADR-023 — 360° video analysed as virtual perspective views
 - **Status:** Accepted (D65), conversion pending TQ8
@@ -141,7 +141,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 | TQ1 SMS provider | `NotificationProvider` | Fake provider; SMS stays queued |
 | ~~TQ2~~ offline walk-ins | **Decided (D38):** provisional registration | — |
 | TQ3 cloud provider | Infrastructure as code + `ObjectStore` interface | Any S3-compatible storage + managed Postgres |
-| TQ4 test-drone live paths | `VideoSource` (DJI Fly RTMP, Screen Relay, upload) | Upload path always available |
+| TQ4 test-drone live paths | `VideoSource` (DJI Fly RTMP, relay apps, window capture, upload) | Upload path always available |
 | TQ8 Avata 360 `.OSV` | `OsvConverter` in the upload pipeline | Patrol in single-lens mode |
 | TQ5 map source | `MapPackSource` | Developer tiles for samples only |
 | TQ6 weather provider | `WeatherProvider` | No forecast; pilot enters conditions |

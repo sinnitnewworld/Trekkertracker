@@ -1,6 +1,6 @@
 # 12. Test drones: Potensic Atom 2 and DJI Avata 360
 
-Decisions: PRD D62–D65. Requirements: TRD §10.9 (T-TD-*). Replaces the earlier DJI Mini 3 reference rig.
+Decisions: PRD D62–D65 (D63 updated: off-the-shelf relay apps, no custom app). Requirements: TRD §10.9 (T-TD-*). Replaces the earlier DJI Mini 3 reference rig.
 
 The product stays drone-agnostic (D5). These two drones are what the pilot and all Phase 1 testing are built and tested against, so every Phase 1 feature must work with them.
 
@@ -34,7 +34,8 @@ The product stays drone-agnostic (D5). These two drones are what the pilot and a
 {
   "model": "Potensic Atom 2",
   "tier": 1,
-  "video_in": ["screen_relay", "upload"],
+  "video_in": ["relay_app", "upload"],
+  "relay_mask": "potensic_eve",
   "telemetry": "none",
   "telemetry_fields": [],
   "placement": "instruction_anchored",
@@ -50,7 +51,8 @@ The product stays drone-agnostic (D5). These two drones are what the pilot and a
 {
   "model": "DJI Avata 360",
   "tier": 2,
-  "video_in": ["rtmp", "screen_relay", "upload"],
+  "video_in": ["rtmp", "relay_app", "upload"],
+  "relay_mask": "dji_fly",
   "live_view": "transmission_view_only",
   "telemetry": "srt_file",
   "telemetry_fields": ["lat", "lon", "alt_rel", "alt_abs", "gimbal"],
@@ -69,20 +71,27 @@ The weather limits stay "verify" until they are copied from each drone's user ma
 
 ---
 
-## 12.3 How video gets to the field station
+## 12.3 How video gets to the field station (D63)
+
+We use **existing relay apps**. Trekker Tracker doesn't ship its own phone app in Phase 1. The field station accepts any standard stream (RTMP, RTSP or SRT), so whatever relay app works best with each drone app can be used.
 
 ```mermaid
 flowchart LR
   subgraph AT2["Potensic Atom 2"]
     A1["Drone"] -->|"PixSync 4.0"| A2["Controller + phone<br/>Potensic Eve app"]
-    A2 -->|"screen capture"| A3["Screen Relay app<br/>(same phone)"]
+    A2 -->|"screen broadcast"| A3["Relay app on the same phone<br/>(approved list)"]
   end
   subgraph AV["DJI Avata 360"]
     V1["Drone"] -->|"O4+"| V2["RC 2 or goggles<br/>DJI Fly"]
   end
-  A3 -->|"RTMP over site Wi-Fi"| MTX["Field station<br/>media server"]
-  V2 -->|"RTMP from DJI Fly<br/>(transmission view)"| MTX
-  V2 -.->|"fallback: Screen Relay<br/>on a phone running DJI Fly"| MTX
+  subgraph LAP["Option: via a laptop or iPad"]
+    M1["Screen mirroring<br/>(AirPlay, Miracast, USB)"] --> M2["OBS or the field<br/>station's window capture"]
+  end
+  A3 -->|"RTMP / SRT over site Wi-Fi"| MTX["Field station media server<br/>+ crop mask per drone app"]
+  V2 -->|"RTMP from DJI Fly<br/>(flying view)"| MTX
+  A2 -.-> M1
+  V2 -.-> M1
+  M2 -.-> MTX
   A2 -.->|"after landing: video files"| UP["Upload"]
   V2 -.->|"after landing: .OSV 360 + .SRT"| UP
   UP --> FS["Field station<br/>periodic analysis"]
@@ -90,20 +99,37 @@ flowchart LR
 
 | Path | Atom 2 | Avata 360 |
 |---|---|---|
-| **Live** | **Screen Relay** (D63): our Android app captures the Eve app's screen and streams it to the field station. The Eve app's on-screen indicators are cropped out by a per-app mask. | **RTMP from DJI Fly** (transmission view). Screen Relay as fallback. |
+| **Live (first choice)** | A **screen-broadcast relay app** on the phone running Potensic Eve, streaming RTMP or SRT to the patrol's stream address | **RTMP from DJI Fly** (flying view) |
+| **Live (backup)** | Mirror the phone to a laptop or iPad and forward with OBS, or let the field station capture the mirrored window directly | Same relay options as the Atom 2 |
 | **After landing** | Video files uploaded from the drone's card or the phone | `.OSV` 360° file + `.SRT` uploaded; the 360° file is analysed in full (D65) |
-| **Location of detections** | **Instruction-anchored, coarse** (§12.4) | **Georeferenced** from `.SRT` on uploads. Live: the RTMP stream carries no telemetry, so live detections are instruction-anchored like the Atom 2's; uploads later refine them with `.SRT` data. |
+| **Location of detections** | **Instruction-anchored, coarse** (§12.4) | **Georeferenced** from `.SRT` on uploads. Live: instruction-anchored like the Atom 2's; uploads later refine them. |
+
+**What the field station adds, so no custom app is needed:**
+- **Crop mask per drone app** (`relay_mask`): blanks out the drone app's on-screen buttons, numbers and maps before analysis, so the AI doesn't read them as objects. Masks are kept for Potensic Eve and DJI Fly, and can be added for others.
+- **Stream key per patrol**: the dashboard shows the patrol's stream address (and a QR code to scan into the relay app). The key stops working when the patrol ends.
+- **Window capture input**: when the drone feed is mirrored onto the field station laptop itself, the station can read that window directly, with no extra app.
+
+**Approved relay apps.** A relay app is approved for use only after testing (check V2) that it:
+1. streams to a **local address** on the site Wi-Fi with no cloud account or cloud relay (privacy, D12; offline, D9);
+2. works with the Eve app or DJI Fly (some apps may block screen capture);
+3. adds acceptable delay and keeps 1080p;
+4. has a licence that allows business use.
+
+Candidates to test include screen-broadcast apps such as Larix Broadcaster, PRISM Live Studio and Streamlabs, and mirroring options such as AirPlay to a Mac or iPad, Miracast, and scrcpy for Android over USB, with OBS (free) on the laptop. The approved list is kept in site settings.
+
+**If no relay app works well enough** with a drone app, a custom Trekker Tracker relay app is the fallback. It's not part of the Phase 1 build.
 
 ---
 
 ## 12.4 Instruction-anchored placement (drones without location data)
 
-Without telemetry, detections can't be placed on the map exactly. The planner already tells the pilot where to fly, for example: "Zone 4, hover at this point, 40 m, camera −60°". When the pilot presses **Start scan**, the system assumes the drone is at that point, height and angle, and places detections with a **wide error radius** (`geo_quality = coarse`, TRD T-GEO-2).
+Without telemetry, detections can't be placed on the map exactly. The planner already tells the pilot where to fly, for example: "Zone 4, hover at this point, 40 m, camera −60°". When the drone is in position, someone presses **Start scan**: the pilot on the **pilot web page** (any phone, tablet or laptop), a helper standing beside the pilot, or the operator on the dashboard when the pilot radios "on station". The system then assumes the drone is at that point, height and angle, and places detections with a **wide error radius** (`geo_quality = coarse`, TRD T-GEO-2).
 
 - Counts and zone checks work normally.
 - Off-route and restricted-area alerts fire only when a detection is clearly outside even with the wide radius, which avoids false alarms.
 - The operator sees "Approximate position" on these detections.
-- If the pilot isn't at the instructed point, they can tap **I'm elsewhere** and tag the zone by hand (Tier 1 behaviour, T-DRN-2).
+- If the drone isn't at the instructed point, **I'm elsewhere** lets the pilot or operator tag the zone by hand (Tier 1 behaviour, T-DRN-2).
+- For an FPV pilot wearing goggles, the visual observer (who already stands beside the pilot) presses Start scan.
 
 ---
 
@@ -135,7 +161,7 @@ flowchart LR
 
 | Area | Before (Mini 3 plan) | Now |
 |---|---|---|
-| Phase 1 phone app | DJI SDK "Pilot Companion" (Phase 1b) | **Screen Relay** app (Phase 1a, D63). The Pilot Companion and autonomous waypoint missions move to Phase 2 (D64). |
+| Phase 1 phone app | DJI SDK "Pilot Companion" (Phase 1b) | **No custom app.** Off-the-shelf relay apps for live video, and the pilot web page for instructions and Start scan (D63). The Pilot Companion and autonomous waypoint missions move to Phase 2 (D64). |
 | Tiers exercised in Phase 1 | 1–3 | **1 (Atom 2) and 2 (Avata 360)**, plus 360° video |
 | Telemetry rate | 5 Hz from the SDK | `.SRT` lines (roughly once per frame or second, *verify*) on uploads; none live |
 | Patrol planning | Battery from SDK telemetry | Flight time from the profile (32 / 23 min), shortened in cold (T-WX-2); the pilot enters the battery level at start (no live battery feed) |
@@ -152,7 +178,7 @@ flowchart LR
 | # | Check | Drone | Affects |
 |---|---|---|---|
 | V1 | RTMP from DJI Fly works with our controller or goggles setup, and its latency | Avata 360 | Live path (TQ4) |
-| V2 | Screen Relay can capture the Eve app on the controller's phone without the stream being blocked; resulting latency and quality | Atom 2 | Live path (TQ4) |
+| V2 | Which off-the-shelf relay apps can capture the Eve app (and DJI Fly as backup) without being blocked, stream to a local address with no cloud, and their delay and quality; result = the approved relay list | Both | Live path (TQ4) |
 | V3 | Whether Eve flight logs can be exported (format, GPS rate) | Atom 2 | Could upgrade the Atom 2 to Tier 2 for uploads |
 | V4 | `.SRT` fields, rate and accuracy (especially altitude and camera angle) | Avata 360 | Georeferencing quality |
 | V5 | `.OSV` conversion to standard frames | Avata 360 | 360° analysis (TQ8) |

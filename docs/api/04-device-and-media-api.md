@@ -44,7 +44,9 @@ Devices are bound at check-in through the App API (`/checkin/batch` → `device_
 ### Live (RTMP / RTSP)
 | Item | Value |
 |---|---|
-| URL | `rtmp://<field-station>/live/{stream_key}` or `rtsp://<field-station>:8554/live/{stream_key}` |
+| URL | `rtmp://<field-station>/live/{stream_key}`, `rtsp://<field-station>:8554/live/{stream_key}` or `srt://<field-station>:8890?streamid=publish:live/{stream_key}`; also shown as a QR code on the dashboard |
+| Window capture | The field station can use a local window (a mirrored drone feed) as a patrol's video source |
+| Crop mask | Applied per drone app (`relay_mask`, e.g. Potensic Eve, DJI Fly) before analysis |
 | Key | Issued per patrol by `POST /app/v1/patrols`, revoked at patrol end (doc 4 security) |
 | Codecs | H.264 / H.265 video; audio ignored |
 | Thermal | A second stream key per patrol with `has_thermal=true` |
@@ -53,7 +55,8 @@ Devices are bound at check-in through the App API (`/checkin/batch` → `device_
 
 **Pilot setup with the test drones (doc 12):**
 - **DJI Avata 360:** in DJI Fly, Transmission → Live Streaming Platforms → RTMP, then paste the patrol's RTMP URL. Streams the flying view only (TQ4, V1).
-- **Potensic Atom 2:** start the **Screen Relay** app, pick the Potensic Eve app, and it streams the captured screen to the patrol's RTMP URL (TQ4, V2).
+- **Potensic Atom 2:** start an **approved relay app** on the phone running the Potensic Eve app and point it at the patrol's stream address (scan the QR code on the dashboard). RTMP or SRT. Backup: mirror the phone to the field station laptop, which captures the window directly (TQ4, V2).
+- **Start scan** is pressed on the pilot web page or by the operator (T-TD-3).
 - Any drone: the upload path always works.
 
 ### Upload (periodic)

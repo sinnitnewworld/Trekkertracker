@@ -46,7 +46,7 @@
 | C4 | **Checkpoint App** | Installable web app (PWA) on a guide's phone or tablet | QR/NFC check-in, checkpoint scans and check-out; works offline | F-TRK-1, F-REG-6 |
 | C5 | **Tracker App** | PWA on a group leader's or trekker's phone | Anonymous GPS sharing, buffers points while offline | F-TRK-2 |
 | C6 | **Device Gateway** | Process on C1 (and an endpoint on C2) | Generic adapter for wearables and leader trackers | F-TRK-3, D25 |
-| C7 | **Screen Relay** (P0) | Android app on the pilot's phone (beside the drone app) | Captures the drone app's screen and streams it over RTMP; shows the next patrol instruction; records Start scan / I'm elsewhere (D63, architecture doc 12). The DJI SDK **Pilot Companion** is Phase 2 (D64). | F-DRN-11, F-DRN-12 |
+| C7 | **Relay apps + pilot web page** (P0) | Third-party relay apps on the pilot's phone, or mirroring to a laptop/iPad with OBS; the **pilot web page** is part of the dashboard (C3) | Relay apps stream the drone app's live view to the field station (no custom app, D63). The pilot web page shows the next instruction and records Start scan / I'm elsewhere. The DJI SDK **Pilot Companion** is Phase 2 (D64). | F-DRN-11, F-DRN-12, F-DRN-15 |
 | C8 | **Enterprise/Dock Connectors** (P2) | Service on C2 | DJI Cloud API / FlightHub, Skydio | F-DRN-9 |
 | C9 | **Camp Kit** | One per camp on multi-day treks: edge box or laptop, drone, tablet, radio, LoRa radio, satellite messenger | The field station software in a `camp` role, owning the zones near its camp (D55, architecture doc 10) | F-MD-5 |
 | C10 | **Company View** | Served by C2 (and C1 on its LAN) | Read-only view of one trekking company's own bookings and groups (D45, D46) | F-SITE-6, F-SITE-7 |
@@ -72,7 +72,7 @@
  │ Dashboard (served locally) · Notification queue (SMS when signal; radio script; on-site briefing) │
  └───────────────────────────────────────────────────────────────────────────────────────────────────┘
         ▲ Wi-Fi LAN (field station hotspot or router)
-   Pilot phone/controller (DJI Fly RTMP or Screen Relay) · Checkpoint App · Tracker App (on LAN)
+   Pilot phone/controller (DJI Fly RTMP or a relay app) · pilot web page · Checkpoint App · Tracker App (on LAN)
 ```
 
 ### 2.3 Architectural principles
@@ -100,7 +100,7 @@
 | Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
 | Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | Built from the design system in `packages/ui` (tokens + components) |
 | PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
-| Screen Relay (P0) | Kotlin, Android MediaProjection screen capture, hardware H.264 encoder, RTMP client | Pilot Companion with DJI Mobile SDK v5 is Phase 2 (D64) |
+| Live relay (P0) | Off-the-shelf relay apps (RTMP/SRT screen broadcast; AirPlay/Miracast/scrcpy mirroring + OBS); MediaMTX accepts RTMP, RTSP and SRT; FFmpeg window capture on the field station | No custom app in Phase 1 (D63). Pilot Companion with DJI Mobile SDK v5 is Phase 2 (D64). |
 | Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
 | Cloud | Managed Postgres + object storage + container hosting in an India region | Provider not fixed; region is (D20) |
 
@@ -486,8 +486,10 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 | ID | Requirement | Priority |
 |---|---|---|
 | T-TD-1 | Ship capability profiles for both drones (doc 12 §12.2): tier, video paths, telemetry, placement, camera type, flight time, regulatory class, FPV observer rule, lens profile, weather limits (conservative defaults until V6 is checked). | P0 |
-| T-TD-2 | **Screen Relay** (C7): captures the selected drone app's screen with Android screen capture, applies a per-app crop mask to remove on-screen indicators, encodes H.264 (1080p, 30 fps target) and pushes RTMP to the patrol's stream key. Shows the next instruction as a floating card with **Start scan** and **I'm elsewhere**. Works offline on the site Wi-Fi. | P0 |
-| T-TD-3 | **Instruction-anchored placement:** for video sources without telemetry, Start scan sets an assumed pose (instructed point, altitude, camera angle) for that scan; detections get `geo_quality = coarse` and a wide error radius (altitude-based); off-route and restricted alerts respect the radius (T-GEO-3). The UI labels them "Approximate position". | P0 |
+| T-TD-2 | **Live relay without a custom app (D63):** the media server accepts RTMP, RTSP and SRT, and the field station can capture a local window (mirrored drone feed) as a video source. Each drone-app profile has a **crop mask** applied before analysis. The dashboard shows each patrol's stream address and a QR code for relay apps; keys expire at patrol end. Sites keep an **approved relay-app list** (local streaming only, no cloud, business licence, tested with the drone app, check V2). | P0 |
+| T-TD-3 | **Instruction-anchored placement:** for video sources without telemetry, **Start scan** (pressed on the pilot web page by the pilot or observer, or on the dashboard by the operator) sets an assumed pose (instructed point, altitude, camera angle) for that scan; detections get `geo_quality = coarse` and a wide error radius (altitude-based); off-route and restricted alerts respect the radius (T-GEO-3). The UI labels them "Approximate position". | P0 |
+| T-TD-10 | **Pilot web page** (part of C3, permission `pilot`): next instruction, expected groups, Start scan, I'm elsewhere, battery level entry; works on phone, tablet or laptop over the site Wi-Fi; large touch targets. The same `scan.start` is available to operators on the dashboard. | P0 |
+| T-TD-11 | Fallback: if testing (V2) finds no relay app that works with a drone app, a custom relay app is scoped then. Not in the Phase 1 build. | — |
 | T-TD-4 | Avata 360 live RTMP carries no telemetry: live detections use T-TD-3; when the `.SRT` and recording are uploaded, observations are re-placed (`geo_quality = fine` where the SRT allows) and zone checks updated, keeping the originals in history. | P0 |
 | T-TD-5 | **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtual perspective views, run the standard detector, merge detections across views and frames, georeference each view's ray with the `.SRT` attitude. Zone checks from 360° uploads get `coverage_fraction = 1` for zones within range and use the capture time. Until TQ8 is solved, the Avata 360 patrols in single-lens mode. | P1 |
 | T-TD-6 | Per-drone lens profiles (field of view, distortion) are used for georeferencing; wide-angle Avata single-lens footage is undistorted first. | P0 |
@@ -617,7 +619,7 @@ Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sampl
 | 3 | Roles and login: role assignments, scopes in the data layer, step-up, guide PINs, offline verifiers | §10.8, T-SEC-1–5 | Scope tests: every role reads only its slice |
 | 4 | Booking API (minors, consent), PII screen, on-site and provisional registration, check-in PWA with staff, credentials, device gateway, billing per site policy | §10.1–10.3, T-SITE-4/9/10/11, T-MIN-1 | Two companies' bookings on one trek → checked in offline → billing correct per payer |
 | 5 | Expected-presence engine (per group, summed per zone, stages, return legs); GPS and scan rules A2, A3, A6, A7; open/closed trails; roll calls; turn back; trek close | §7.3, T-SITE-2, T-MD-1–4, T-TB-1–4, T-EDGE-4 | Scripted multi-day trek with a turn back raises exactly the expected alerts |
-| 6 | Media server, video pipeline, **Screen Relay app**, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models on **Atom 2 and Avata 360 footage**; device checks V1–V7 | §6.2, §7.1, T-AI-1–4, T-OPS-3, T-TD-1/2/9 | Live boxes ≤ 1 s behind frame arrival from both test drones; model chosen |
+| 6 | Media server (RTMP/RTSP/SRT + window capture, crop masks), video pipeline, **relay-app tests (V2) and pilot web page**, person detector (permissive licence, D39) + tracker, live overlay; benchmark 2–3 models on **Atom 2 and Avata 360 footage**; device checks V1–V7 | §6.2, §7.1, T-AI-1–4, T-OPS-3, T-TD-1/2/9/10 | Live boxes ≤ 1 s behind frame arrival from both test drones; model chosen |
 | 7 | Avata 360 `.SRT` telemetry, georeferencing with lens profiles, instruction-anchored placement (Atom 2 and Avata live), zone checks, count mismatch, populated-area exclusion, patrol planner, weather limits, night rule | §6.1, §7.2, §8, T-TD-3/4/6/7, T-WX-1/2/4, T-MD-9 | Avata clip + SRT places detections within the error radius; Atom 2 scans place them approximately |
 | 8 | Alerts, dedup, incidents, radio script, briefing, SMS queue, agency handover, attention paging, shift handover, no-fly, readiness, paper pack | §9, T-EDGE-*, T-RES-1–3 | PRD §12 scenario passes offline |
 | 9 | Company view and incident notices, authority view, reports | T-SITE-6/7, T-ROLE-7 | Company A never sees Company B's data (automated test) |
@@ -653,7 +655,7 @@ Phase 1a = every P0 requirement (PRD §13). Each step ships with tests and sampl
 | F-MD-1–7, D51–D56 | §10.6 (T-TB-1–5, T-MD-1–10) |
 | F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
 | F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
-| F-DRN-11–14, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
+| F-DRN-11–15, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
 
 ---
 
@@ -672,7 +674,7 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ1 | **SMS/push provider** for India (DLT-registered sender for SMS) | TRD | Sending SMS in production (queue works without it) |
 | ~~TQ2~~ | **Decided (D38):** provisional registration, see T-EDGE-11 | — | — |
 | TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
-| TQ4 | **Test-drone live paths:** DJI Fly RTMP from the Avata 360 with our controller or goggles (V1), and Screen Relay capture of the Potensic Eve app (V2): do they work, and with what latency | TRD | Build step 6 |
+| TQ4 | **Test-drone live paths:** DJI Fly RTMP from the Avata 360 with our controller or goggles (V1), and which off-the-shelf relay apps work with the Potensic Eve app and DJI Fly (local-only, delay, quality, licence) (V2). Result: the approved relay-app list | TRD | Build step 6 |
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
 | TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |

@@ -8,7 +8,7 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | | GET/PUT | `/sites/{id}/agencies` | Outside rescue agency contacts (D59) |
 | | GET/PATCH | `/sites/{id}` | Read / update |
 | | PUT | `/sites/{id}/retention` | `{routine_evidence_days, incident_evidence_days, raw_video_days, position_fix_days}`. Required before go-live (D23, TRD T-PRV-2). |
-| | PUT | `/sites/{id}/settings` | e.g. `trail_mode` closed/open (D41), `billing_policy` (D49), `allow_auto_create_trek` (E-BK-4), attention timings (D32), alert threshold defaults |
+| | PUT | `/sites/{id}/settings` | e.g. `approved_relay_apps` (D63, check V2), `trail_mode` closed/open (D41), `billing_policy` (D49), `allow_auto_create_trek` (E-BK-4), attention timings (D32), alert threshold defaults |
 | | POST | `/sites/{id}/activate` | Refused unless valid drone-ops and area-access permissions exist (D50) |
 | | POST | `/sites/{id}/imports` | Upload a permit-portal export or configure a scheduled pull (D48); runs the PII screen; returns accepted/rejected rows |
 | **Field stations** | POST | `/sites/{id}/field-stations/enrolment-codes` | One-time enrolment code (TRD T-SEC-3) |
