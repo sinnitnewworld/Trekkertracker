@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.2 draft |
+| **Document** | Technical Requirements Document (TRD), v0.3 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.3](PRD.md) (decisions D1–D38, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.4](PRD.md) (decisions D1–D50, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -112,7 +112,7 @@ All tables have `id UUIDv7 PK`, `site_id` (except global tables), `created_at` a
 |---|---|
 | `operator_account` | name (company name, not a person), status, billing_terms_ref |
 | `api_key` | operator_account_id, hashed_key, scopes, revoked_at |
-| `site` | name, utm_epsg, timezone, retention_policy (JSON, D23), field_station_id |
+| `site` | name, utm_epsg, timezone, retention_policy (JSON, D23), field_station_id, trail_mode (`closed`/`open`, D41), billing_policy (JSON, D49) |
 | `user` | site_ids[], display_name (staff only), auth fields, role (single role `operator` in Phase 1, D2; table is ready for more roles) |
 | `drone` | site_id, label, capability_profile (JSON, §6.1), registration_ref (Digital Sky UIN), permission_valid_until |
 | `pilot` | user_id, rpc_ref (remote pilot certificate), valid_until |
@@ -123,9 +123,11 @@ All tables have `id UUIDv7 PK`, `site_id` (except global tables), `created_at` a
 |---|---|
 | `route` | name, geom LINESTRING, version |
 | `route_segment` | route_id, seq, geom, corridor_width_m (F-MAP-1: width per segment) |
-| `zone` | route_id, seq, label, geom POLYGON (corridor area for that section), patrol_interval_s, reference_image_ids[] (F-MAP-6) |
+| `zone` | **site_id** (shared by routes, D40), label, geom POLYGON, patrol_interval_s, reference_image_ids[] (F-MAP-6) |
+| `route_zone` | route_id, zone_id, seq (order of zones along a route) |
+| `route_point` | route_id, kind (`entry`/`exit`/`turnaround`), geom POINT, label (D47) |
 | `checkpoint` | route_id, seq, label, geom POINT, expected_offset_min, tolerance_min (F-MAP-3) |
-| `restricted_area` | label, kind (`restricted`/`hazard`/`allowed`), geom POLYGON, max_dwell_min (for `allowed`, D30) |
+| `restricted_area` | label, kind (`restricted`/`hazard`/`allowed`/`populated`), geom POLYGON, max_dwell_min (for `allowed`, D30) |
 | `offline_pack` | site_id, pmtiles_uri, dem_uri, bbox, built_at (F-MAP-5) |
 | `alert_rule_config` | site_id, rule (A1–A12), params JSON, enabled (F-ALT-1) |
 
@@ -135,9 +137,9 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 | Table | Key columns |
 |---|---|
 | `trek` | route_id, route_version, date, start_time, expected_duration_min, status |
-| `registration` | operator_account_id, booking_ref (opaque, unique per operator; null while provisional), trek_id, participant_count, group_size, provisional (bool, D38), override_extra_count (D28), status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
+| `registration` | operator_account_id, booking_ref (opaque, unique per operator; null while provisional), trek_id, participant_count, group_size, source (`api`/`import`/`onsite`, D48), provisional (bool, D38), override_extra_count (D28), status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
 | `trek_group` | registration_id, parent_group_id (split, D29), label (e.g. `G-12`), expected_size, leader_device_id |
-| `trekker` | group_id, short_code (e.g. `T-1847`), status. **No other columns.** |
+| `trekker` | group_id, short_code (e.g. `T-1847`), role (`trekker`/`guide`/`porter`/`cook`/`handler`, D43), status. **No other columns.** |
 | `credential` | trekker_id, kind (`qr`/`nfc`), token (random, 128-bit), issued_at, revoked_at |
 | `device` | kind (`tracker_app`/`wearable`/`leader_tracker`), adapter, external_id, bound_trekker_id or bound_group_id, bound_at, unbound_at |
 
@@ -268,17 +270,17 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | **A2** Off-route | Ground point (or GPS fix) outside the corridor for the nearest segment by more than d | Observations with geo, `position_fix` | d = 25 m beyond corridor; GPS: accuracy-aware | P0 |
 | **A3** Stationary | Same subject (GPS subject, or a person at the same ground location ± r across zone checks) not moving for more than t | GPS fixes, repeated zone checks | r = 10 m, t = 10 min | P0 |
 | **A4** Possible fall | Posture model says "lying" with confidence ≥ c, outside known rest areas | Person crops | c = 0.6 | P1 |
-| **A5** Group separation | Spread of a group's GPS fixes > s, **or** visual count in a zone < expected group count by ≥ 1 for two checks in a row | GPS, expected presence, A1 | s = 300 m | P1 |
+| **A5** Group separation | Spread of a group's GPS fixes > s (per group). Visual path (closed trails only, D41): a zone's visual count < the **total** expected in that zone across all groups (D40) by ≥ 1 for two checks in a row | GPS, expected presence, A1 | s = 300 m | P1 |
 | **A6** Missing / overdue | Expected arrival window (start + checkpoint offset ± tolerance) has passed with no scan, **and** no recent GPS from the subject in or beyond that segment | Checkpoints, scans, GPS | grace = tolerance_min | P0 |
 | **A7** Restricted area | Ground point or GPS fix inside a `restricted_area` polygon, after error radius | Observations with geo, GPS | — | P0 |
-| **A8** Wildlife | Wildlife class with confidence ≥ c; distance to corridor reported | Wildlife model | c = 0.5 | P1 |
+| **A8** Wildlife | Classes on the dangerous-wildlife list only (D44); distance to corridor and groups expected nearby reported | Wildlife model | c = 0.5 | P1 |
 | **A9** Fire/smoke | Fire or smoke class with confidence ≥ c; thermal hotspot above a threshold relative to surroundings | Fire-smoke model, thermal | c = 0.5 | P1 |
 | **A10** Obstruction | Change score against reference imagery for that zone above a threshold, and/or obstruction class detected | Reference images, model | — | P1 |
 | **A11** Crowding | People per 100 m of corridor > n | A1 + geo, or A1 + zone length | n = 25 | P0 |
 | **A12** Night detection | A1 running on the thermal source | Thermal model | as A1 | P1 |
 | **Zone staleness** | `now − last zone_check > patrol_interval_s` turns the zone amber, "Check overdue" | `zone_check` | per zone | P0 |
 
-**Expected-presence engine (T-RULE-1, P0):** For each group, compute the expected segment at time *t* from the trek start, checkpoint offsets and the last scan or GPS fix (interpolated along the route at the group's observed pace). This feeds A5, A6 and the "expected" numbers in the patrol instructions and dashboard (PRD §6.1, §8.1).
+**Expected-presence engine (T-RULE-1, P0):** Expected presence is computed per group and then summed per zone across all routes and companies (D40). For each group, compute the expected segment at time *t* from the trek start, checkpoint offsets and the last scan or GPS fix (interpolated along the route at the group's observed pace). This feeds A5, A6 and the "expected" numbers in the patrol instructions and dashboard (PRD §6.1, §8.1).
 
 ---
 
@@ -355,7 +357,7 @@ Base: `https://<cloud>/api/v1`. Auth: `Authorization: Bearer <operator API key>`
 | T-REG-3 | Rate limit per API key. All requests logged without bodies. | P0 |
 | T-REG-4 | The CSV fallback uses the same schema and validator (F-REG-3). | P1 |
 | T-REG-5 | Registrations flow to the field station by sync pull (T-SYNC-3). The readiness check (T-SYNC-7) flags treks whose registrations aren't on the field station yet. | P0 |
-| T-REG-6 | **Billing:** `billing_count` is the number of distinct `trekker`s with a `base_in` scan per registration, finalised when the trek closes. It's exposed to the operator account through the API (D17). | P0 |
+| T-REG-6 | **Billing:** `billing_count` is the number of distinct `trekker`s with role `trekker` (staff excluded, D43) and a check-in scan per registration, finalised when the trek closes. It's exposed to the operator account through the API (D17). | P0 |
 
 ### 10.2 Check-in and credentials (F-REG-5/6, F-TRK-1)
 | ID | Requirement | Priority |
@@ -403,6 +405,22 @@ class DeviceReading:
 | T-EDGE-9 | When expected presence for a zone exceeds the visual count of a valid check, the zone becomes `warning` with reason `count_mismatch`, and the planner raises that zone's priority. It is not an alert (D36). | P0 |
 | T-EDGE-10 | Total-failure backups (D37): (a) **paper pack**: PDF generated at pre-trek readiness with the route map and zones, expected groups with QR codes, radio log and incident forms; (b) **read-only replica**: the dashboard installed as a PWA on a staff phone or tablet, keeping a cached snapshot that refreshes every 30 s over the LAN and shows "as of HH:MM" when the station is gone; (c) **spare station**: restore from the cloud (TRD §15, architecture doc 7). | P0 |
 | T-EDGE-11 | Provisional registration (D38): a guide creates a registration on the field station with head count and group size only, `provisional = true`, no `booking_ref`. It's tracked like any other. On sync, the cloud matches it to a booking (same trek, operator and head count, or the guide enters the `booking_ref` once known). Unmatched provisional registrations go to a reconciliation list and are billed only once matched. | P0 |
+
+### 10.5 Shared trails, other people and companies (D40–D50, PRD §9.8)
+| ID | Requirement | Priority |
+|---|---|---|
+| T-SITE-1 | `zone` belongs to `site` (not route). `route_zone(route_id, zone_id, seq)` orders a route's zones. Zone checks, zone status and expected presence are per zone and sum all groups of all routes and companies expected there (D40). | P0 |
+| T-SITE-2 | `site.trail_mode = closed | open` (D41). **Closed:** rules as in §7.3. **Open:** visual-only A2 (off-route) and A3 (stationary) create no alerts (shown as map observations only); the visual path of A5 and the count-mismatch warning (T-EDGE-9) are off; A6, A7 (GPS), A9, A10, A11 and GPS-based A2/A3/A5 run as normal. The operator can start a **search** on a zone, which turns visual A2/A3 back on there until the search ends. | P0 |
+| T-SITE-3 | `restricted_area.kind = populated` (D42): observations inside are excluded from zone counts and from A2/A3/A11; GPS fixes and scans inside are processed normally. | P0 |
+| T-SITE-4 | `trekker.role = trekker | guide | porter | cook | handler` (D43). Staff are created at check-in in the same group, get a credential, count in expected presence and all safety rules, and are excluded from `billing_count`. Still no personal fields. | P0 |
+| T-SITE-5 | A8 alerts only for the global dangerous-wildlife list (elephant, leopard, tiger, bear, gaur), maintained by our team in the model registry. Other animal classes are discarded before rules (D44). | P1 |
+| T-SITE-6 | **Company view** (D45): a `company` role scoped to one `operator_account`. Served from the cloud (with an "as of" sync time) and from the field station when on its LAN. Shows only that account's registrations, groups (code, size, staff count), last checkpoint, progress along the route, overdue state, check-in/out counts and incident notices. Never shows other accounts' groups, zone totals, raw alerts, observations, evidence or video. Enforced in the data access layer, not only the UI. | P0 |
+| T-SITE-7 | Incident notice (D46): when an incident is opened by escalation and its alert is linked to a group, the company of that group gets `{booking_ref, group_code, zone, incident status, opened_at}` in its view and as webhook `registration.incident`; status changes follow. If the alert matches several groups (S1), every company whose group is expected nearby is told "possible involvement". Sent only after the human escalation (P2). | P0 |
+| T-SITE-8 | `route_point(route_id, kind: entry | exit | turnaround, geom, label)` (D47). Check-in at any entry and check-out at any exit (`scan_event.point_id`). With a turnaround, the expected-presence engine models the outbound and return legs, and a checkpoint scan's leg comes from scan order. | P0 |
+| T-SITE-9 | `registration.source = api | import | onsite` (D48). On-site registration: a guide creates a registration with head count and group size at check-in (same as T-EDGE-11 but not provisional). Import adapters (`RegistrationImporter` interface: CSV/Excel upload or scheduled pull) map external permits to the closed registration schema with the same PII screen (T-REG-2). | P0 / P1 |
+| T-SITE-10 | `site.billing_policy` (D49): payer for registrations without a company (`site_authority`, `onsite_fee`, `none`) and the account billed. `billing_count` records the payer per registration. | P0 |
+| T-SITE-11 | Group codes `G-<n>` are generated per trek, unique across all companies; a partner's `label` is stored as `partner_label` only. | P0 |
+| T-SITE-12 | A site can't be activated without at least one valid `permission` of type `drone_ops` and `area_access` (D50, extends T-DRN-7). | P0 |
 
 ## 11. Dashboard (C3) — D13, F-UI-*
 
@@ -555,6 +573,7 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 | D25 / O2 wearables | §10.3 |
 | D26 / O4 model licence | §7.1, T-AI-2 |
 | F-EDGE-1–11, D28–D38 | §10.4 (T-EDGE-1–11) |
+| F-SITE-1–12, D40–D50 | §10.5 (T-SITE-1–12) |
 
 ---
 

@@ -118,6 +118,7 @@ Phase 1 has one staff role (`operator`, D2) plus a `supervisor` permission (D28)
 | `replica` | Enrolled replica devices (read-only) |
 | `admin` | Our admins (cloud) |
 | `partner` | Booking partner API keys |
+| `company` | A trekking company's users: read-only, scoped to their own operator account (D45) |
 | `device_gateway` | Wearable gateways |
 | `node` | Field station nodes (sync) |
 

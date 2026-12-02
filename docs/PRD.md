@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker (also called "Trekking Tracker" in early notes) |
-| **Document** | Product Requirements Document (PRD), v0.3 draft |
+| **Document** | Product Requirements Document (PRD), v0.4 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D39 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D50 below are confirmed. Section 14 lists the few items still open. |
 
 ---
 
@@ -60,7 +60,8 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 - Facial recognition or any biometric identification of individuals.
 - Storing names, phone numbers, email addresses or other personal data of trekkers.
 - Fully autonomous emergency escalation. A human always approves escalation.
-- Separate role-specific apps (ground team app, trekker app, government portal). Phase 1 has one dashboard.
+- Separate role-specific apps (ground team app, trekker app, government portal). Phase 1 has one operator dashboard, plus a per-company view (D45).
+- Sites without drone permission (D50).
 - Guaranteeing autonomous or continuous flight on hardware that cannot support it.
 - Long-endurance (4–8 hour, solar-assisted) continuous-surveillance aircraft. These are **out of scope** (D24).
 - Satellite communications for alerts (D16 chose radio, SMS and an on-site team instead).
@@ -109,6 +110,17 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D36 | Drone sees fewer people than expected | **Count-mismatch warning** (not "clear", not a full alert); planner suggests a re-check |
 | D37 | Field station fails completely | **All three backups**: printed paper pack, read-only copy on a staff phone/tablet, and a spare field station |
 | D39 | AI detection model licence | **Permissive-licence models only** (e.g. Apache-2.0, MIT, BSD), fine-tuned on aerial footage. No AGPL or paid-licence models. Training data must also allow commercial use. |
+| D40 | Zones and shared trail sections | **Zones are drawn once per site** as map sections. Routes pass through them. Expected people in a zone = all groups from all routes and companies added up. Drone checks compare zone totals. |
+| D41 | People who aren't our trekkers | **Each site is set as a closed or open trail.** Closed: only registered people expected, so drone alerts apply to anyone seen. Open: others are normal (locals, vendors, pilgrims); the drone is used for crowding, hazards and searches, and our people are tracked mainly by GPS and scans. |
+| D42 | Villages, farms, shrines, tea stalls | **Populated areas** drawn on the map. People seen inside are not counted and never trigger off-route or stationary alerts. GPS and scans still work there. |
+| D43 | Guides, porters, cooks, mule handlers | **Staff are anonymous group members** with a role and a wristband. Counted in expected numbers and safety rules. Not billed. |
+| D44 | Animals | **One fixed list of dangerous wildlife** raises alerts (elephant, leopard, tiger, bear, gaur). All other animals (mules, ponies, yaks, cattle, dogs) are ignored. |
+| D45 | What trekking companies see | **Per-company view in Phase 1:** each company logs in and sees only its own bookings, groups, progress and incident notices. Never other companies' groups, raw alerts or evidence. |
+| D46 | Telling a company about an incident | **Short notice after an operator escalates**, in the company view and by webhook (booking reference, zone, status). No photos, evidence or details. |
+| D47 | Route shapes | Routes have **one or more entry and exit points** (check-in and check-out at any of them) and an **optional turnaround point**, so out-and-back scans are understood. |
+| D48 | Walk-ins and permit systems | **On-site registration is a normal flow** (head count only). **Import adapters** for permit portals and similar systems (file upload or scheduled pull), added per site. |
+| D49 | Who pays for trekkers without a company | **Set per site** in that site's contract: the site authority, a fee collected on site, or not billed. |
+| D50 | Which sites we take on | **Only sites with drone permission**, for now. Sites where drones are banned or useless (border areas, many foreign parks) are out of scope. No separate site types. |
 | D38 | Booking not yet on an offline field station | **Provisional registration** (head count only), matched to the cloud booking on next sync |
 
 ---
@@ -121,7 +133,7 @@ All of these people use the **same dashboard** in Phase 1 (D2). Because we run o
 |---|---|
 | **Control-room operator** (primary, our staff) | One screen showing the route, the drones, the trekkers and the alerts; review evidence and decide what to do |
 | **Drone pilot** (our staff) | Which zone to patrol next, at what altitude and camera angle; live feedback on what the AI sees |
-| **Trekking operator / company** | Status of each trek and group, overdue groups, end-of-day report |
+| **Trekking operator / company** | Its **own view** (D45): status of its own groups, progress, overdue groups, incident notices after escalation, end-of-day report. Never other companies' groups. |
 | **Forest department / authority** | Restricted-zone breaches, wildlife and hazard sightings, incident logs |
 | **Rescue / ground team** | Exact location, evidence and status of an incident they have been asked to respond to |
 
@@ -134,14 +146,14 @@ Trekkers themselves are **not** dashboard users in Phase 1. They take part throu
 | Entity | Description |
 |---|---|
 | **Site** | A trekking destination with its own control room, routes, staff and field station; many sites from day one |
-| **Route** | A trail polyline plus an allowed **corridor** (buffer width in metres, configurable per segment) |
-| **Zone** | A section of the route used for patrol and status (for example Zone 1 to Zone 12) |
+| **Route** | A trail polyline plus an allowed **corridor** (buffer width in metres, configurable per segment), with one or more **entry and exit points** and an optional **turnaround point** (D47). Lists the zones it passes through. |
+| **Zone** | A section of the site's trail network, used for patrol and status (Zone 1 to Zone 12). Drawn once per site and shared by every route that passes through it (D40). |
 | **Checkpoint** | A point on the route where QR/NFC scans happen, with expected arrival windows |
-| **Restricted area** | A polygon trekkers must not enter (cliff edges, closed areas, wildlife core zones) |
+| **Restricted area** | A polygon trekkers must not enter (cliff edges, closed areas, wildlife core zones). Related map areas: **allowed areas** (D30) and **populated areas** (D42). |
 | **Trek** | A dated instance of a route (date, start time, expected duration) |
 | **Registration** | A booking reference received through the booking API (anonymised ID, route, date, participant count, group size, check-in status) |
 | **Group** | A set of trekkers who travel together, optionally with a leader device |
-| **Trekker ID** | An anonymous identifier the platform generates. Links GPS, QR/NFC and wearable data without personal details |
+| **Trekker ID** | An anonymous identifier the platform generates. Links GPS, QR/NFC and wearable data without personal details. Group members have a role: trekker, or staff (guide, porter, cook, handler) (D43). |
 | **Device** | A phone, wearable or leader tracker linked to a Trekker ID or Group |
 | **Drone** | A registered aircraft with a **capability profile** (Section 8) |
 | **Patrol** | A planned or completed sweep of one or more zones by a drone |
@@ -306,7 +318,23 @@ Priority: **P0** = needed for the first pilot. **P1** = Phase 1, after the core 
 | F-EDGE-10 | Backup for total field station failure: printable paper pack, read-only phone/tablet copy, spare station restore (D37) | P0 |
 | F-EDGE-11 | Provisional registration at check-in when the booking hasn't reached the field station, matched on sync (D38) | P0 |
 
-### 9.8 Command-centre dashboard (D2, D13)
+### 9.8 Shared trails, other people and companies (D40–D50)
+| ID | Requirement | Priority |
+|---|---|---|
+| F-SITE-1 | Zones are drawn per site; routes list the zones they pass through, in order. Expected presence per zone sums every group of every route and company (D40) | P0 |
+| F-SITE-2 | Site setting: closed or open trail (D41) | P0 |
+| F-SITE-3 | Populated areas on the map; people inside are not counted and raise no off-route or stationary alerts (D42) | P0 |
+| F-SITE-4 | Staff (guide, porter, cook, handler) added to groups at check-in with role and wristband; counted, not billed (D43) | P0 |
+| F-SITE-5 | Wildlife alerts only for a fixed list of dangerous animals; other animals ignored (D44) | P1 |
+| F-SITE-6 | Per-company view: own bookings, groups, progress and incident notices only (D45) | P0 |
+| F-SITE-7 | Incident notice to the company after escalation, in its view and by webhook, without evidence (D46) | P0 |
+| F-SITE-8 | Routes with several entry and exit points and an optional turnaround point (D47) | P0 |
+| F-SITE-9 | On-site registration as a normal check-in flow; import adapters for permit portals per site (D48) | P0 (on-site), P1 (imports) |
+| F-SITE-10 | Billing payer for trekkers without a company set per site (D49) | P0 |
+| F-SITE-11 | Group codes (G-12) are generated by the system and unique per trek; a company's own label is kept only as a note | P0 |
+| F-SITE-12 | Site onboarding requires a valid drone permission (D50) | P0 |
+
+### 9.9 Command-centre dashboard (D2, D13)
 | ID | Requirement | Priority |
 |---|---|---|
 | F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | P0 |

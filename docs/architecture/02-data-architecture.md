@@ -40,12 +40,16 @@ erDiagram
   SITE ||--o{ DRONE : uses
   SITE ||--o{ PERMISSION : holds
   ROUTE ||--o{ ROUTE_SEGMENT : "split into"
-  ROUTE ||--o{ ZONE : "patrolled as"
+  SITE ||--o{ ZONE : "divided into"
+  ROUTE ||--o{ ROUTE_ZONE : "passes through"
+  ZONE ||--o{ ROUTE_ZONE : "shared by"
+  ROUTE ||--o{ ROUTE_POINT : "entries, exits, turnaround"
   ROUTE ||--o{ CHECKPOINT : has
   ROUTE ||--o{ TREK : "run as"
   TREK ||--o{ REGISTRATION : includes
   REGISTRATION ||--o{ TREK_GROUP : "travels as"
-  TREK_GROUP ||--o{ TREKKER : contains
+  TREK_GROUP ||--o{ TREKKER : "contains (trekkers and staff)"
+  OPERATOR_ACCOUNT ||--o{ COMPANY_USER : "sees own bookings via"
   TREKKER ||--o{ CREDENTIAL : "identified by"
   TREKKER ||--o{ DEVICE : "bound to"
   TREKKER ||--o{ SCAN_EVENT : scanned

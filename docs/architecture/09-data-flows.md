@@ -110,6 +110,8 @@ flowchart TB
 | DF-21 | Partner webhooks | Registration status changes | Cloud → partner | Partner's URL, signed | webhook_delivery | Cloud side |
 | DF-22 | Audit | Every user action and decision | All modules → audit chain → sync | internal | audit_event (hash chain) | ✅ |
 | DF-23 | Health & fleet telemetry | Every 30 s / on change | Field → sync → cloud fleet view | `/sync/v1/heartbeat` | heartbeat, metric summaries | Waits for link |
+| DF-24 | Company view | Company user opens its view; incident escalated | Cloud DB (or field on LAN) → company view; webhook | `/app/v1/company/*`, webhook `registration.incident` | — (reads only its own account's data) | Cloud: stale with "as of"; field LAN: live |
+| DF-25 | Registration import and on-site registration | File upload or scheduled pull; guide registers walk-ins | Permit portal → importer → registrations; Checkpoint App → field | `/admin/v1/sites/{id}/imports`, `/app/v1/checkin/batch` | registration (C1), `source` = import / onsite | Imports need a link; on-site registration works offline |
 
 ---
 

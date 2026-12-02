@@ -58,6 +58,7 @@ flowchart TB
 | Tracker App session | Short-lived session token from scanning the group QR | Field station or cloud | Expires at check-out |
 | Wearable gateway | MQTT credentials per gateway | Field station | Rotate in dashboard |
 | Booking partner | API key (hashed at rest, shown once) | Cloud admin | Revoke key |
+| Company user (D45) | Password + TOTP, `company` role scoped to one operator account | Cloud admin | Disable user. Access checked in the data layer: only that account's registrations, groups and incident notices. |
 | Pilot stream | Per-stream RTMP key | Patrol start | Expires at patrol end |
 
 **Authorisation:** Phase 1 has one role (`operator`, D2). Every endpoint still passes through a `require(permission)` check backed by a permission table, so Phase 2 roles (pilot, forest dept, rescue, trekking company) only need data changes, not code changes (TRD T-SEC-2). Site scoping is enforced in the data access layer: a query without `site_id` in scope fails.

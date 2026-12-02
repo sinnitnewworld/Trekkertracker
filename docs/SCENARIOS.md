@@ -4,7 +4,26 @@
 |---|---|
 | **Date** | 2 December 2026 |
 | **Purpose** | Check the current design (PRD v0.3, TRD v0.2, architecture, APIs) against the full range of real treks, before making further changes |
-| **Status** | Analysis only. Nothing in the PRD or TRD has been changed. Section 6 lists the decisions needed. |
+| **Status** | Gaps 1–6 decided on 2 Dec 2026 as PRD D40–D50 (see section 0). Gaps 7–13 still open. |
+
+## 0. Decisions made
+
+| Gap | Decision | PRD | TRD |
+|---|---|---|---|
+| 1 Shared trail sections | Zones are drawn per site and shared by routes; expected people per zone add up across routes and companies | D40 | T-SITE-1 |
+| 2a People who aren't our trekkers | Each site is a closed or open trail | D41 | T-SITE-2 |
+| 2b Villages, shrines, stalls | Populated areas: not counted, no person alerts | D42 | T-SITE-3 |
+| 2c Staff with groups | Anonymous group members with a role and wristband; counted, not billed | D43 | T-SITE-4 |
+| 2d Animals | One fixed list of dangerous wildlife; all other animals ignored | D44 | T-SITE-5 |
+| 3a What companies see | Per-company view in Phase 1, own bookings only | D45 | T-SITE-6 |
+| 3b Incident notice to companies | Short notice after escalation, no evidence | D46 | T-SITE-7 |
+| 4 Route shapes | Several entry and exit points, optional turnaround | D47 | T-SITE-8 |
+| 5a Walk-ins and permit systems | On-site registration as a normal flow; import adapters per site | D48 | T-SITE-9 |
+| 5b Who pays without a company | Set per site contract | D49 | T-SITE-10 |
+| 6 Sites without drones | **Out of scope for now:** only sites with drone permission are taken on; no site types | D50 | T-SITE-12 |
+| (clarification) Group codes | System-generated and unique per trek | — | T-SITE-11 |
+
+Because of D50, these scenarios are out of scope for now: S37 (drones not allowed), and the GPS-first parts of border areas, US national parks, Nepal and most international parks. Section 5 (site types) is not adopted.
 
 Status used throughout:
 - ✅ **Covered:** the current design handles it.
@@ -176,4 +195,4 @@ Most gaps cluster into four ways of operating. Instead of one design that tries 
 | **12** | International | S39, S40 | Country profiles and regional hosting; decide target countries first | Yes (phase) |
 | **13** | Minors | S8 | Consent flag per booking, stricter retention for groups with minors | Yes |
 
-Items 1–6 affect the data model and should be settled before build step 1. Items 7–13 can be scheduled into later phases without blocking the start of the build, as long as the data model leaves room for them.
+Items 1–6 are now decided (section 0). They affected the data model and had to be settled before build step 1. Items 7–13 can be scheduled into later phases without blocking the start of the build, as long as the data model leaves room for them.

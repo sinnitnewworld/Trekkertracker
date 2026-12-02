@@ -91,6 +91,22 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 
 ---
 
+### ADR-017 — Zones belong to the site, not to a route
+- **Status:** Accepted (D40)
+- **Context:** Routes share trail sections, and groups from several companies walk the same zones. A drone check sees everyone in a zone.
+- **Decision:** `zone` is site geography. Routes reference zones in order (`route_zone`). Expected presence is computed per group and summed per zone.
+- **Consequences:** Zone counts are correct on shared sections. Route edits don't duplicate zones. The map editor draws zones once per site.
+
+### ADR-018 — Company view enforced in the data layer
+- **Status:** Accepted (D45, D46)
+- **Decision:** A `company` role scoped to one operator account. Every query for that role is filtered by the account in the data access layer, the same way `site_id` is (ADR-014). The view never includes other accounts' groups, zone totals, raw alerts, observations, evidence or video. Incident notices reach it only after an operator escalates.
+- **Consequences:** Pulls part of the Phase 2 role model into Phase 1. Companies see stale data while a site is offline, so the view always shows an "as of" time.
+
+### ADR-019 — Open and closed trails
+- **Status:** Accepted (D41, D42)
+- **Decision:** A site-level `trail_mode`. On open trails, drone-only person alerts are off unless the operator starts a search on a zone; GPS and scans drive alerts for our people. Populated areas are excluded from counts and person alerts on every trail.
+- **Consequences:** Far fewer false alerts on busy trails, at the cost of relying more on GPS devices there (raises the importance of O2).
+
 ## Seams for open items
 
 | Open item | Seam | Default until decided |

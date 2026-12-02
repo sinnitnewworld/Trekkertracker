@@ -18,6 +18,7 @@ Server modules communicate through domain events (architecture doc 1 §1.3). Eve
 | | `booking.registration.cancelled` | registration_id, after_checkin | identity, reconciliation |
 | | `booking.provisional.created` | registration_id (D38) | reconciliation, billing |
 | | `booking.provisional.matched` | provisional_id → booking_ref | billing, webhooks |
+| | `booking.registration.imported` | registration_id, importer (D48) | identity, reconciliation |
 | identity | `identity.trekker.created` | trekker_id, group_id | tracking, billing |
 | | `identity.group.split` | parent, new group, trekker_ids (D29) | safety |
 | | `identity.group.merged` | from, into | safety |
@@ -37,6 +38,7 @@ Server modules communicate through domain events (architecture doc 1 §1.3). Eve
 | | `safety.alert.upserted` | alert summary | attention, aerial_ops (boost), WS, jobs (evidence) |
 | | `safety.alert.acknowledged` / `.dismissed` | alert_id, by, reason | attention, WS |
 | | `safety.incident.opened` | incident_id, by user | notification, WS |
+| | `safety.incident.company_notice` | incident_id, operator_account_id, booking_ref, group_code, zone (D46) | company view, webhooks |
 | | `safety.incident.transitioned` | from, to, by | notification, WS |
 | | `safety.trek.closed` | trek_id | billing, webhooks |
 | | `safety.trek.close_blocked` | unresolved, open incidents (D31) | WS |

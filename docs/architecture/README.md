@@ -70,7 +70,7 @@ These follow from the PRD decisions and the TRD. Every design choice in this fol
 | P10 | **Boring, offline-friendly technology** | D9, D21 | Postgres for data *and* job queue *and* change notifications on the field station. No extra brokers that can fail on a laptop in a forest. |
 
 ## Status of decisions referenced here
-- **Confirmed (PRD):** D1–D39 (D39: permissive AI model licences) (D28–D38 are the edge-case decisions, including TQ2).
+- **Confirmed (PRD):** D1–D50 (D28–D38 edge cases, D39 AI model licences, D40–D50 scenario decisions; see [SCENARIOS.md](../SCENARIOS.md)).
 - **Open (PRD):** O1 pilot trail · O2 wearable device · O3 field hardware · O5 price and default retention · O6 first booking partners.
 - **Open (TRD):** TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 RTMP path · TQ5 map tile source.
 

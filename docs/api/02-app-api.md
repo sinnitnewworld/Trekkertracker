@@ -28,10 +28,12 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | GET | `/config/drafts/{id}` | `ops` | Draft content (`ETag`) |
 | PUT | `/config/drafts/{id}/routes/{route_id}` | `ops` | Route geometry + segments with `corridor_width_m` |
 | POST | `/config/drafts/{id}/routes/import` | `ops` | Upload GPX/KML/GeoJSON → route |
-| POST | `/config/drafts/{id}/routes/{route_id}/zones/auto-split` | `ops` | `{zone_length_m}` → zones |
-| PUT | `/config/drafts/{id}/zones/{zone_id}` | `ops` | Label, polygon, `patrol_interval_s`, reference images |
+| PUT | `/config/drafts/{id}/routes/{route_id}/zones` | `ops` | Ordered list of site zone ids the route passes through (D40) |
+| PUT | `/config/drafts/{id}/routes/{route_id}/points/{point_id}` | `ops` | `kind: entry|exit|turnaround`, point, label (D47) |
+| PUT | `/config/drafts/{id}/zones/{zone_id}` | `ops` | Site-level zone (D40): label, polygon, `patrol_interval_s`, reference images |
+| POST | `/config/drafts/{id}/zones/auto-split` | `ops` | `{route_id, zone_length_m}` → new site zones along a route, reusing existing zones where the route overlaps them |
 | PUT | `/config/drafts/{id}/checkpoints/{cp_id}` | `ops` | Point, `expected_offset_min`, `tolerance_min` |
-| PUT | `/config/drafts/{id}/areas/{area_id}` | `ops` | `kind: restricted|hazard|allowed`, polygon, `max_dwell_min` (allowed, D30) |
+| PUT | `/config/drafts/{id}/areas/{area_id}` | `ops` | `kind: restricted|hazard|allowed|populated`, polygon, `max_dwell_min` (allowed, D30). Populated: excluded from counts and person alerts (D42) |
 | PUT | `/config/drafts/{id}/rules/{rule}` | `ops` | Rule params (A1–A12), `enabled` |
 | POST | `/config/drafts/{id}/publish` | `ops` | Validates (closed polygons, zones cover the route, etc.) → new version. Running treks stay pinned. |
 | DELETE | `/config/drafts/{id}` | `ops` | Discard |
@@ -55,7 +57,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
 | GET | `/checkin/day-pack?date=` | `checkin` | Everything the app caches for offline use: treks, registrations, groups, issued credentials, checkpoints, roster of guides |
-| POST | `/checkin/batch` | `checkin` | Idempotent batch (client ids): `provisional_registrations[]` (D38), `groups[]`, `trekkers[]`, `credentials[]`, `device_bindings[]`, `scans[]` (`base_in`). Extras beyond booking need `override_token` (D28). Response: `{accepted[], rejected[{id, code}]}` |
+| POST | `/checkin/batch` | `checkin` | Idempotent batch (client ids): `onsite_registrations[]` (D48, head count only), `provisional_registrations[]` (D38), `groups[]` (system assigns `G-<n>`, T-SITE-11), `trekkers[]` (each with `role`: trekker or staff role, D43), `credentials[]`, `device_bindings[]`, `scans[]` (check-in at an entry point, D47). Extras beyond booking need `override_token` (D28). Response: `{accepted[], rejected[{id, code}], assigned_group_codes{}}` |
 | POST | `/checkin/groups/{group_id}/split` | `checkin` | `{new_group_id, trekker_ids[], label}` (D29) |
 | POST | `/checkin/groups/{group_id}/merge` | `checkin` | `{into_group_id}` |
 | POST | `/checkin/credentials/{id}/replace` | `checkin` | Lost wristband: revoke + issue (E-ID-3) |
@@ -187,7 +189,19 @@ There is **no endpoint that sends an attention page manually to an arbitrary rec
 |---|---|---|---|
 | GET | `/replica/snapshot` | `replica` | Compact snapshot: zone status, groups and expected positions, open alerts/incidents, last positions, sync status, `as_of`. Supports `If-None-Match`. Polled every 30 s. |
 
-## 2.17 Health and sync status
+## 2.17 Company view (D45, D46) — DF-24
+
+Permission `company`, scoped to the caller's operator account. Served by the cloud (`as_of` = last sync from the site) and by the field station on its LAN. Responses never include other accounts' data.
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/company/treks?date=` | `company` | Treks where this account has bookings |
+| GET | `/company/registrations?trek_id=` | `company` | Own bookings: status, checked-in / out counts (trekkers and staff), `as_of` |
+| GET | `/company/groups/{group_code}` | `company` | Own group: size, staff count, last checkpoint, progress along the route (percent and zone), overdue minutes, early exits |
+| GET | `/company/incidents` | `company` | Incident notices for own groups after escalation: booking ref, group code, zone, status, opened at. No evidence. |
+| GET | `/company/reports/trek/{trek_id}` | `company` | End-of-day report for own bookings |
+
+## 2.18 Health and sync status
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|

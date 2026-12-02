@@ -79,5 +79,5 @@ Content-Type: application/problem+json
 | Group sizes | If `groups` is given, sizes must add up to `participant_count` (`sum_mismatch`). |
 | PII screen | Checks `booking_ref` and `label` for phone, email, Aadhaar/PAN-like patterns and name-like strings (TRD T-REG-2). |
 | Status lifecycle | `booked → checked_in → on_trail → checked_out`, or `cancelled` (only before check-in). |
-| Webhooks | `registration.checked_in`, `.on_trail`, `.checked_out`, `.cancelled`, `.reconciliation`. Signed `X-TT-Signature: t=…,v1=…` (HMAC-SHA256 over `t.body`). Retried for 24 h. |
+| Webhooks | `registration.checked_in`, `.on_trail`, `.checked_out`, `.cancelled`, `.reconciliation`, `.incident` (D46: sent after an operator escalates an incident involving the booking's group; carries group code, zone and incident status only). Signed `X-TT-Signature: t=…,v1=…` (HMAC-SHA256 over `t.body`). Retried for 24 h. |
 | Freshness | Status reflects what the cloud has received. A site offline all day shows `booked` until it syncs. Webhooks then arrive in order, with `occurred_at` set to the real event time. |

@@ -447,7 +447,7 @@ components:
           items:
             type: string
             enum: [registration.checked_in, registration.on_trail, registration.checked_out,
-                   registration.cancelled, registration.reconciliation]
+                   registration.cancelled, registration.reconciliation, registration.incident]
 
     Webhook:
       type: object
