@@ -1,0 +1,118 @@
+# 6. Integration architecture
+
+Every outside dependency is reached through an **adapter** behind a stable internal interface (principle P8). Adapters are the only code that knows about a vendor.
+
+```mermaid
+flowchart LR
+  subgraph Core["Trekker Tracker core"]
+    BKI["Booking intake"]
+    VSI["VideoSource / Telemetry"]
+    DCI["DroneControl (P1)"]
+    FLI["DroneFleetConnector (P2)"]
+    DVI["DeviceAdapter"]
+    NPI["NotificationProvider"]
+    MPI["MapPackSource"]
+    MDI["Detector"]
+    OSI["ObjectStore"]
+  end
+  BKI --- A1["REST booking API (D22)<br/>CSV fallback (P1)"]
+  VSI --- A2["RTMP/RTSP (MediaMTX)<br/>Upload + SRT/flight logs<br/>Pilot Companion stream"]
+  DCI --- A3["DJI Mobile SDK v5 (Android)"]
+  FLI --- A4["DJI Cloud API / FlightHub<br/>Skydio (P2)"]
+  DVI --- A5["tracker-app · generic-json<br/>vendor adapter (O2)"]
+  NPI --- A6["India SMS provider (TQ1)<br/>Web push"]
+  MPI --- A7["Tile + DEM source (TQ5)"]
+  MDI --- A8["ONNX models (O4)"]
+  OSI --- A9["Cloud object storage (TQ3)"]
+```
+
+---
+
+## 6.1 Booking API (inbound, D22)
+
+| Aspect | Design |
+|---|---|
+| Style | REST/JSON, OpenAPI 3.1 published to partners |
+| Auth | Bearer API key per operator account; scopes `registrations:write`, `registrations:read` |
+| Idempotency | `Idempotency-Key` header required on writes; responses stored 7 days |
+| Validation | Closed schema; PII screen; `422` with a field-level error list |
+| Versioning | URL major version (`/api/v1`). Additive changes only within a version. A new major version is supported alongside the old one for ≥ 6 months. |
+| Outbound callbacks | Optional webhooks for status changes, signed with HMAC-SHA256 (`X-TT-Signature`), retried with backoff for 24 h |
+| Partner sandbox | A `staging` environment with test keys and a fake site |
+| Endpoints | TRD §10.1 |
+
+**Webhook payload** carries only `booking_ref`, `status`, `checked_in_count`, `checked_out_count` and a timestamp, never anything about individuals.
+
+---
+
+## 6.2 Drone integrations
+
+| Tier | Adapter | Data in | Control out |
+|---|---|---|---|
+| 1 | RTMP/RTSP via MediaMTX; file upload | Video | — |
+| 2 | + SRT sidecar parser, flight-log parsers, in-stream metadata | Video + telemetry | — |
+| 3 (P1) | **Pilot Companion** (Kotlin, DJI MSDK v5) | Video (RTSP/RTMP push), telemetry WebSocket ≥ 5 Hz, battery | Waypoint missions (pilot approves each upload), gimbal |
+| 4 (P1) | Same as 2/3, with a second (thermal) source | + thermal video | — |
+| 5 (P2) | `DroneFleetConnector`: DJI Cloud API / FlightHub, Skydio | Fleet status, video, telemetry | Scheduled missions, dock control |
+
+**Pilot Companion ↔ field station contract (P1):**
+```
+WS  wss://<field>/ws/pilot?patrol={id}         (device token)
+ → {"type":"telemetry","t":…,"lat":…,"lon":…,"alt_rel":…,"yaw":…,"gimbal_pitch":…,"battery":…}
+ ← {"type":"instruction","zone_id":…,"target":[lat,lon],"alt_m":40,"pitch":-60,"scan_s":30}
+ ← {"type":"mission","waypoints":[…],"requires_pilot_approval":true}
+ → {"type":"mission_ack","approved":true|false}
+RTMP rtmp://<field>/live/<patrol-stream-key>
+```
+
+---
+
+## 6.3 Device integrations (D25, O2)
+
+```mermaid
+flowchart LR
+  W1["Vendor device<br/>(BLE / cellular / LoRa)"] --> G["Vendor gateway<br/>or cloud"]
+  G -- "MQTT / HTTP" --> DG["Device gateway"]
+  TA["Tracker App"] -- "HTTP batch" --> DG
+  DG --> AD{"Adapter<br/>by adapter_id"}
+  AD --> RD["DeviceReading"]
+  RD --> PF["position_fix<br/>(bound subject)"]
+```
+
+- MQTT topic layout: `tt/{site_id}/dev/{adapter_id}/{external_id}/up`.
+- HTTP: `POST /api/v1/devices/{adapter_id}/readings` (batch).
+- Adding a vendor means writing **one adapter** (parse + optional downlink) plus a test fixture. Nothing else in the system changes.
+
+---
+
+## 6.4 Notification providers (D16, TQ1)
+
+```python
+class NotificationProvider(Protocol):
+    channel: Literal["sms", "push"]
+    def send(self, to: str, body: str, ref: str) -> ProviderResult: ...
+    def status(self, provider_msg_id: str) -> DeliveryStatus: ...
+```
+
+- Sending from India needs a DLT-registered sender and templates, so message **templates** (not free text) are configured per site to match registered ones.
+- The radio script and on-site briefing are **built-in channels** that need no provider.
+- If both the field station and the cloud could send the same SMS, a single `notification.id` is shared between them. The sender claims it with a lease, so the message is never sent twice.
+
+---
+
+## 6.5 Maps and terrain (TQ5)
+
+- The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).
+- Packs are versioned and signed, and pulled during pre-trek readiness.
+
+---
+
+## 6.6 Integration testing
+
+| Integration | Test approach |
+|---|---|
+| Booking API | Contract tests from OpenAPI; property-based fuzzing; PII screen corpus |
+| RTMP / upload | Recorded clips + SRT files in `data/samples` replayed by FFmpeg in CI |
+| Pilot Companion | Protocol simulator in CI; on-drone test with the Mini 3 rig |
+| Devices | Fixture messages per adapter |
+| SMS | Fake provider in CI; provider sandbox in staging |
