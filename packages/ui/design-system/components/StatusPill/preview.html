@@ -1,0 +1,10 @@
+<!-- @dsCard group="Status" height=96 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
+  ['clear','warning','alert','stale','unknown','aerial_unavailable'].map(s=>h(T.StatusPill,{key:s,status:s})),
+  h(T.StatusPill,{status:'warning',label:'Count mismatch'}))
+);
+</script>

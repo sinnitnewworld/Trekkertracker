@@ -95,7 +95,7 @@
 | AI runtime | ONNX Runtime (CUDA / TensorRT / CPU execution providers) | The same model file runs on all three hardware options (O3) |
 | CV utilities | OpenCV, NumPy, Shapely, pyproj | |
 | Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
-| Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | |
+| Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | Built from the design system in `packages/ui` (tokens + components) |
 | PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
 | Pilot Companion (P1) | Kotlin, DJI Mobile SDK v5 | |
 | Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
@@ -487,6 +487,7 @@ class DeviceReading:
   /pilot-android   C7 (P1)
 /packages
   /schemas         shared JSON Schemas / Pydantic + generated TS types
+  /ui              design tokens, React components, fonts (design system)
 /deploy
   /field           docker-compose, MediaMTX, Mosquitto config
   /cloud           infrastructure-as-code

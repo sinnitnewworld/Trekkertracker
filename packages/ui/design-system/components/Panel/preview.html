@@ -1,0 +1,10 @@
+<!-- @dsCard group="Layout" height=170 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h(T.Panel,{title:'Treks and groups',actions:h(T.StatusPill,{status:'warning',label:'1 overdue'})},
+  h('div',{className:'text-body'},'G-12 · 6 people · expected Z4 by 11:10'),
+  h('div',{className:'text-small tt-muted'},'Last scan CP1 10:32 · leader GPS 10:57'))
+);
+</script>

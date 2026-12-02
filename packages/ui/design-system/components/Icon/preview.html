@@ -1,0 +1,9 @@
+<!-- @dsCard group="Layout" height=90 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'flex',gap:16,flexWrap:'wrap',color:'var(--ink)'}},
+  ['check','warning','alert','stale','unknown','noFly','drone','radio','offline','sync','battery','users','checkpoint','route','eye','siren','mapPin','timer','crosshair','footprints'].map(n=>h('span',{key:n,title:n},h(T.Icon,{name:n,size:20,label:n}))))
+);
+</script>

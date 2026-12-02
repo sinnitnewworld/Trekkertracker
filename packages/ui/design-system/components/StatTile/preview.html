@@ -1,0 +1,11 @@
+<!-- @dsCard group="Layout" height=120 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12}},
+  h(T.StatTile,{label:'On trail',value:96,expected:100,caption:'4 not yet scanned at CP1'}),
+  h(T.StatTile,{label:'Zones confirmed',value:9,expected:12,status:'stale',caption:'Z5 last seen 14 min ago'}),
+  h(T.StatTile,{label:'Open alerts',value:2,status:'alert'}))
+);
+</script>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Status" height=150 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{display:'grid',gap:8}},
+  h(T.SystemBanner,{level:'L0',sync:{online:true,queued:0}}),
+  h(T.SystemBanner,{level:'L1',reasons:['Uplink lost 10:41'],sync:{online:false,queued:132,oldestMin:14}}),
+  h(T.SystemBanner,{level:'L2',reasons:['No telemetry from DR-01: detections not placed on map']}),
+  h(T.SystemBanner,{level:'L4',reasons:['Field station offline']}))
+);
+</script>

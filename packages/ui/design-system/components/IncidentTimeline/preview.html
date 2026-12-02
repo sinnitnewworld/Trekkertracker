@@ -1,0 +1,8 @@
+<!-- @dsCard group="Safety workflow" height=290 -->
+<div id="root" class="text-body" style="padding:16px;background:var(--surface);color:var(--ink)"></div>
+<script>
+const h = React.createElement, T = window.TT;
+ReactDOM.createRoot(document.getElementById('root')).render(
+h('div',{style:{maxWidth:360}},h(T.IncidentTimeline,{steps:[{label:'Open',at:'11:09',by:'Operator',state:'done'},{label:'Team notified',at:'11:10',by:'Radio',state:'done'},{label:'En route',at:'11:12',state:'current'},{label:'On scene',state:'pending'},{label:'Resolved',state:'pending'}]}))
+);
+</script>

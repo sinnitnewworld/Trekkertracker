@@ -1,0 +1,147 @@
+/* Trekker Tracker — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #f4f6f2;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8ece6;
+  --border: #c9d0c8;
+  --border-strong: #6f7a73;
+  --ink: #141b17;
+  --ink-muted: #4d5751;
+  --brand: #1f4d3d;
+  --brand-hover: #163a2e;
+  --on-brand: #ffffff;
+  --focus: #0b5cad;
+  --status-clear: #0b6b85;
+  --on-status-clear: #ffffff;
+  --status-clear-tint: #ddeff4;
+  --status-warning: #8f5300;
+  --on-status-warning: #ffffff;
+  --status-warning-tint: #f7ead6;
+  --status-alert: #b3330f;
+  --on-status-alert: #ffffff;
+  --status-alert-tint: #f9e2da;
+  --status-stale: #9b1f5a;
+  --on-status-stale: #ffffff;
+  --status-stale-tint: #f6e0ea;
+  --status-unknown: #5f6762;
+  --status-unknown-tint: #eceee9;
+  --status-aerial: #44527a;
+  --status-aerial-tint: #e3e7f1;
+  --map-trail: #8a4b14;
+  --map-corridor: rgba(138, 75, 20, 0.14);
+  --map-restricted: rgba(179, 51, 15, 0.22);
+  --map-allowed: rgba(11, 107, 133, 0.18);
+  --map-drone: #3d3fa8;
+  --shadow-overlay: 0 8px 24px rgba(10, 20, 15, 0.18);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --surface: #0e1311;
+  --surface-raised: #161d1a;
+  --surface-sunken: #0a0e0c;
+  --border: #2c3732;
+  --border-strong: #7a8780;
+  --ink: #e6ece7;
+  --ink-muted: #a0aaa4;
+  --brand: #7cc3a4;
+  --brand-hover: #9bd4bb;
+  --on-brand: #0b1a14;
+  --focus: #8cc2ff;
+  --status-clear: #56c2db;
+  --on-status-clear: #04161b;
+  --status-clear-tint: #0f2b33;
+  --status-warning: #f2a93b;
+  --on-status-warning: #1c1000;
+  --status-warning-tint: #33240b;
+  --status-alert: #ff7f5c;
+  --on-status-alert: #1d0700;
+  --status-alert-tint: #3a160c;
+  --status-stale: #f283b3;
+  --on-status-stale: #22040f;
+  --status-stale-tint: #371222;
+  --status-unknown: #959f99;
+  --status-unknown-tint: #1b2320;
+  --status-aerial: #a3b2dc;
+  --status-aerial-tint: #1b2236;
+  --map-trail: #e39b57;
+  --map-corridor: rgba(227, 155, 87, 0.16);
+  --map-restricted: rgba(255, 127, 92, 0.24);
+  --map-allowed: rgba(86, 194, 219, 0.2);
+  --map-drone: #b3b4ff;
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #0e1311;
+    --surface-raised: #161d1a;
+    --surface-sunken: #0a0e0c;
+    --border: #2c3732;
+    --border-strong: #7a8780;
+    --ink: #e6ece7;
+    --ink-muted: #a0aaa4;
+    --brand: #7cc3a4;
+    --brand-hover: #9bd4bb;
+    --on-brand: #0b1a14;
+    --focus: #8cc2ff;
+    --status-clear: #56c2db;
+    --on-status-clear: #04161b;
+    --status-clear-tint: #0f2b33;
+    --status-warning: #f2a93b;
+    --on-status-warning: #1c1000;
+    --status-warning-tint: #33240b;
+    --status-alert: #ff7f5c;
+    --on-status-alert: #1d0700;
+    --status-alert-tint: #3a160c;
+    --status-stale: #f283b3;
+    --on-status-stale: #22040f;
+    --status-stale-tint: #371222;
+    --status-unknown: #959f99;
+    --status-unknown-tint: #1b2320;
+    --status-aerial: #a3b2dc;
+    --status-aerial-tint: #1b2236;
+    --map-trail: #e39b57;
+    --map-corridor: rgba(227, 155, 87, 0.16);
+    --map-restricted: rgba(255, 127, 92, 0.24);
+    --map-allowed: rgba(86, 194, 219, 0.2);
+    --map-drone: #b3b4ff;
+    --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+.text-display { font-family: var(--font-display); font-size: 32px; line-height: 36px; font-weight: 600; }
+.text-title { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; }
+.text-heading { font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 600; }
+.text-label { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; }
+.text-script { font-family: var(--font-body); font-size: 20px; line-height: 30px; font-weight: 400; }
+.text-body { font-family: var(--font-body); font-size: 15px; line-height: 22px; font-weight: 400; }
+.text-body-strong { font-family: var(--font-body); font-size: 15px; line-height: 22px; font-weight: 700; }
+.text-small { font-family: var(--font-body); font-size: 13px; line-height: 18px; font-weight: 400; }
+.text-data { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 400; }
+.text-data-lg { font-family: var(--font-mono); font-size: 24px; line-height: 28px; font-weight: 600; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("../fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("../fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("../fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
