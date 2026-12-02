@@ -71,6 +71,17 @@ Configuration is edited as a **draft** and then published as a new **version** (
   "created_by_device": "…", "created_at": "…" }
 ```
 
+## 2.4b Turn back, roll calls and stages (D51–D56)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/groups/{group_id}/turn-back` | `checkin`, `ops` | `{id, trekker_ids[], reason, escort_trekker_id?, exit_point_id?}`. No escort → `202 approval_required` and an approval request on the dashboard (D51). Returns the new group code (e.g. `G-12-R`). |
+| POST | `/turn-backs/{id}/approve` · `/refuse` | `ops` | Operator decision on a turn back without escort (audited) |
+| POST | `/camps/{point_id}/roll-call` | `checkin` | `{kind: camp_in|camp_out, scans[]}` (D54). Missing people become overdue after the window. |
+| GET | `/treks/{id}/stages?group_id=` | `ops` | Itinerary (per group) with planned and actual times |
+| POST | `/treks/{id}/stages/{seq}/shift` | `ops` | `{group_ids[] | all, new_depart, new_arrive, reason}` weather hold or early stop (audited) |
+| GET | `/control-points` | `ops` | Base and camp kits: zones covered, last heard, groups present, open alerts (D55) |
+
 ## 2.5 Checkpoint scans on trail — DF-06
 
 | Method | Path | Perm | Purpose |

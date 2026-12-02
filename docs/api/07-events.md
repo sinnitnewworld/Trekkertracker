@@ -24,7 +24,9 @@ Server modules communicate through domain events (architecture doc 1 §1.3). Eve
 | | `identity.group.merged` | from, into | safety |
 | | `identity.override.used` | registration_id, extras, supervisor (D28) | billing, audit |
 | | `identity.credential.revoked` | credential_id | tracking |
-| tracking | `tracking.scan.recorded` | trekker, checkpoint, scanned_at | safety, billing, WS, webhooks |
+| tracking | `tracking.rollcall.recorded` | camp, kind (in/out), group, present, missing (D54) | safety, WS, camp link |
+| | `tracking.turn_back.recorded` | group, new group, reason, escort, exit (D51) | safety (expected presence, health alert), company view, WS |
+| | `tracking.scan.recorded` | trekker, checkpoint, scanned_at | safety, billing, WS, webhooks |
 | | `tracking.position.batch` | subject, fixes | safety, WS |
 | | `tracking.device.silent` | device_id, last_seen | safety (lower GPS confidence), WS |
 | aerial_ops | `aerial.patrol.started` / `.ended` | patrol_id, drone, mode | perception, WS |

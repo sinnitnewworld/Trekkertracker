@@ -18,7 +18,8 @@ This folder describes how Trekker Tracker is built. Each document covers one vie
 | 6 | [Integration architecture](06-integration-architecture.md) | Booking API, drones, wearables, SMS, maps: contracts and adapters |
 | 7 | [Operations architecture](07-operations-architecture.md) | Install, update, observe, back up, recover, scale |
 | 8 | [Architecture decision records](08-decisions.md) | Why each major choice was made, and what it costs |
-| 9 | [Data flows](09-data-flows.md) | Every path data takes (DF-01–DF-23), with the APIs that carry it |
+| 9 | [Data flows](09-data-flows.md) | Every path data takes (DF-01–DF-25), with the APIs that carry it |
+| 10 | [Trek types, multi-day and turning back](10-multi-day-and-turn-back.md) | Camps, stages, roll calls, camp kits, camp links, turning back |
 
 API specifications are in [`docs/api/`](../api/README.md).
 
@@ -70,7 +71,7 @@ These follow from the PRD decisions and the TRD. Every design choice in this fol
 | P10 | **Boring, offline-friendly technology** | D9, D21 | Postgres for data *and* job queue *and* change notifications on the field station. No extra brokers that can fail on a laptop in a forest. |
 
 ## Status of decisions referenced here
-- **Confirmed (PRD):** D1–D50 (D28–D38 edge cases, D39 AI model licences, D40–D50 scenario decisions; see [SCENARIOS.md](../SCENARIOS.md)).
+- **Confirmed (PRD):** D1–D56 (D51–D56: turning back and multi-day treks; D28–D38 edge cases, D39 AI model licences, D40–D50 scenario decisions; see [SCENARIOS.md](../SCENARIOS.md)).
 - **Open (PRD):** O1 pilot trail · O2 wearable device · O3 field hardware · O5 price and default retention · O6 first booking partners.
 - **Open (TRD):** TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 RTMP path · TQ5 map tile source.
 

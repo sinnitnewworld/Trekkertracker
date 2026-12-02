@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 2 December 2026 |
 | **Purpose** | Check the current design (PRD v0.3, TRD v0.2, architecture, APIs) against the full range of real treks, before making further changes |
-| **Status** | Gaps 1–6 decided on 2 Dec 2026 as PRD D40–D50 (see section 0). Gaps 7–13 still open. |
+| **Status** | Gaps 1–9 and S29 decided on 2 Dec 2026 as PRD D40–D56 (see section 0). Gaps 10, 11 and 13 still open; 12 (international) is out of scope under D50. |
 
 ## 0. Decisions made
 
@@ -22,6 +22,11 @@
 | 5b Who pays without a company | Set per site contract | D49 | T-SITE-10 |
 | 6 Sites without drones | **Out of scope for now:** only sites with drone permission are taken on; no site types | D50 | T-SITE-12 |
 | (clarification) Group codes | System-generated and unique per trek | — | T-SITE-11 |
+
+| 7 Multi-day, camps, several control points | Stages and camps, roll calls, base + camp kits | D54, D55 | T-MD-1–6, 9, 10 |
+| 8 Remote links | Radio, LoRa, satellite messenger per camp (amends D16 for camps) | D56 | T-MD-7, 8 |
+| 9 Crowd mode | Not now | D53 | — |
+| S29 Turning back | Turn back with escort; unwell or injured raises an alert | D51, D52 | T-TB-1–5 |
 
 Because of D50, these scenarios are out of scope for now: S37 (drones not allowed), and the GPS-first parts of border areas, US national parks, Nepal and most international parks. Section 5 (site types) is not adopted.
 

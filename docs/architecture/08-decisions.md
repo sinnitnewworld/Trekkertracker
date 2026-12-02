@@ -107,6 +107,16 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Decision:** A site-level `trail_mode`. On open trails, drone-only person alerts are off unless the operator starts a search on a zone; GPS and scans drive alerts for our people. Populated areas are excluded from counts and person alerts on every trail.
 - **Consequences:** Far fewer false alerts on busy trails, at the cost of relying more on GPS devices there (raises the importance of O2).
 
+### ADR-020 — Camp kits own their zones
+- **Status:** Accepted (D55)
+- **Decision:** Camp kits run the same field software in a `camp` role. Each zone belongs to exactly one control point, which runs its checks, rules and alerts. Groups are handed over by position. Every kit carries the full trek dataset so it can run offline for the whole trek.
+- **Consequences:** More hardware and staff per multi-day site. No cross-node conflicts, because only one node writes each zone's results (extends ADR-006).
+
+### ADR-021 — Constrained links carry summaries, full sync merges later
+- **Status:** Accepted (D56; amends D16 for camps)
+- **Decision:** LoRa and satellite carry a small, priority-queued message set that uses the same record IDs as the full data. Satellite carries counts and post-escalation incident summaries only. Full sync on return merges everything by ID.
+- **Consequences:** The base knows each camp's state within minutes to hours, without video or evidence leaving the camp until it's back.
+
 ## Seams for open items
 
 | Open item | Seam | Default until decided |

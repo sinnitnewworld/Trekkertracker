@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Product** | Trekker Tracker |
-| **Document** | Technical Requirements Document (TRD), v0.3 draft |
+| **Document** | Technical Requirements Document (TRD), v0.4 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.4](PRD.md) (decisions D1–D50, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.5](PRD.md) (decisions D1–D56, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -422,6 +422,28 @@ class DeviceReading:
 | T-SITE-11 | Group codes `G-<n>` are generated per trek, unique across all companies; a partner's `label` is stored as `partner_label` only. | P0 |
 | T-SITE-12 | A site can't be activated without at least one valid `permission` of type `drone_ops` and `area_access` (D50, extends T-DRN-7). | P0 |
 
+### 10.6 Trek types, multi-day treks and turning back (D51–D56, PRD §9.10)
+
+Design: [architecture doc 10](architecture/10-multi-day-and-turn-back.md).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| T-TB-1 | `turn_back(id, group_id, trekker_ids[], reason: tired|unwell|injured|weather|personal|other, escort_trekker_id?, exit_point_id?, approved_by?, at)`. Creates a group with `parent_group_id`, `direction = return` and `exit_target_point_id`. No free text about health. | P0 |
+| T-TB-2 | Escort required (D51): if no trekker with a staff role is scanned into the returning group, the app requests approval; the operator approves or refuses on the dashboard. Approval is audited. Warn when the main group is left with no guide. | P0 |
+| T-TB-3 | Expected presence for a `return` group runs backwards along the route from the turn-back position, at the group's observed pace, to the target exit (nearest exit if none). Zones on the way, including other control points' zones, expect it. | P0 |
+| T-TB-4 | Reason `unwell` or `injured` creates a warning alert (`rule = turn_back_health`) at the group's position (D52). Other reasons create an information event only. | P0 |
+| T-TB-5 | Group separation (A5) that matches people moving backwards suggests "Record a turn back?" to the operator and the guide. | P1 |
+| T-MD-1 | `trek` gains `start_date`, `end_date`. `route_point.kind` adds `camp` (with an area polygon). `trek_stage(trek_id, seq, day, from_point_id, to_point_id, depart_window, arrive_window)`. Each group gets its own copy (`group_stage`) so it can be shifted on its own. | P0 |
+| T-MD-2 | Roll calls: `scan_event.kind` adds `camp_in` and `camp_out`. Everyone in the group, staff included, must be scanned in the arrival window; anyone missing is overdue (A6). | P0 |
+| T-MD-3 | Between `camp_in` and `camp_out` the group is "at camp": A3 is suspended inside the camp area; A2 uses the camp area as allowed. | P0 |
+| T-MD-4 | Stage shift: operator or camp operator moves one group's or all groups' stage times (weather hold, early stop); audited; overdue rules follow the new times. | P0 |
+| T-MD-5 | `control_point(site_id, kind: base|camp, node_id, zone_ids[])`. Each zone belongs to one control point; only that node runs zone checks, rules and alerts for it. A group is "owned" by the control point of the zone it's in or the camp it's at. | P0 |
+| T-MD-6 | A camp kit is the field software in role `camp`. Before the trek it receives the full trek dataset from the base (registrations, groups, credentials, itinerary, config, packs, models). It must run fully offline for the trek's length. | P0 |
+| T-MD-7 | LoRa link: a compact message set (roll call, scan batch, group status, turn back, alert summary, incident summary, heartbeat) with record IDs, priority-queued (incident → alert → overdue/turn back → roll call → heartbeat), relayed camp to camp. Full sync merges by ID later. | P1 |
+| T-MD-8 | Satellite: a status summary every N hours (counts only) and an incident summary only after a human escalation. Device chosen with O2. | P1 |
+| T-MD-9 | Night: after local dusk, a control point with no thermal source marks aerial checks unreliable; affected zones show "No drone check (night)" (neutral), not "Check overdue". | P0 |
+| T-MD-10 | Base dashboard shows each camp: last heard, groups present and expected, open alerts and incidents. A camp not heard from within its interval shows amber "No update". | P0 |
+
 ## 11. Dashboard (C3) — D13, F-UI-*
 
 | ID | Requirement | Priority |
@@ -574,6 +596,7 @@ Each build step in §18 comes with sample data, so it can be checked without fly
 | D26 / O4 model licence | §7.1, T-AI-2 |
 | F-EDGE-1–11, D28–D38 | §10.4 (T-EDGE-1–11) |
 | F-SITE-1–12, D40–D50 | §10.5 (T-SITE-1–12) |
+| F-MD-1–7, D51–D56 | §10.6 (T-TB-1–5, T-MD-1–10) |
 
 ---
 
