@@ -15,6 +15,7 @@ from ..models.people import Trek, TrekGroup, Trekker, TurnBack
 from ..models.site_config import ConfigVersion, Zone
 from ..rules.engine import ACTIVE, trek_start
 from ..config import get_settings
+from ..multiday import group_stages, has_stages
 from .sun import is_night
 
 GPS_RECENT = timedelta(minutes=30)
@@ -34,6 +35,8 @@ def group_fraction(db: Session, g: TrekGroup, trek: Trek, now: datetime) -> tupl
           AND fixed_at >= :since ORDER BY fixed_at DESC LIMIT 1"""), {"g": g.id, "since": now - GPS_RECENT}).first()
     if fix is not None:
         return _fraction_of(db, trek.route_id, fix.lon, fix.lat), "gps"
+    if g.direction != "return" and has_stages(db, trek.id):
+        return _stage_fraction(db, g, trek, now)
     start = trek_start(db, trek)
     per_min = 1.0 / max(trek.expected_duration_min, 1)
     if g.direction == "return":
@@ -49,6 +52,54 @@ def group_fraction(db: Session, g: TrekGroup, trek: Trek, now: datetime) -> tupl
     if scan is not None:
         return min(1.0, scan.f + (now - scan.scanned_at).total_seconds() / 60 * per_min), "scan"
     return min(1.0, max(0.0, (now - start).total_seconds() / 60 * per_min)), "plan"
+
+
+def _point_fraction(db: Session, route_id: uuid.UUID, point_id) -> float:
+    return float(db.scalar(text("SELECT ST_LineLocatePoint(r.geom, p.geom) FROM site_config.route r, "
+                                "site_config.route_point p WHERE r.id = :r AND p.id = :p"),
+                           {"r": route_id, "p": point_id}) or 0.0)
+
+
+def _stage_fraction(db: Session, g: TrekGroup, trek: Trek, now: datetime) -> tuple[float, str]:
+    """On a multi-day trek: at the camp of the latest arrival roll call; walking a stage at that stage's planned
+    pace from the latest scan (or from the planned departure); waiting at a camp before departure (D54)."""
+    stages = group_stages(db, g)
+    if not stages:
+        return 0.0, "plan"
+    last = db.execute(text("""
+        SELECT s.kind, s.scanned_at, coalesce(ST_LineLocatePoint(r.geom, c.geom), ST_LineLocatePoint(r.geom, p.geom)) f
+        FROM tracking.scan_event s JOIN identity.trekker t ON t.id = s.trekker_id
+        JOIN booking.trek k ON k.id = :trek JOIN site_config.route r ON r.id = k.route_id
+        LEFT JOIN site_config.checkpoint c ON c.id = s.checkpoint_id
+        LEFT JOIN site_config.route_point p ON p.id = s.point_id
+        WHERE t.group_id = :g AND (c.id IS NOT NULL OR p.id IS NOT NULL)
+        ORDER BY s.scanned_at DESC LIMIT 1"""), {"g": g.id, "trek": trek.id}).first()
+    fr = {st.seq: (_point_fraction(db, trek.route_id, st.from_point_id) if st.from_point_id else 0.0,
+                   _point_fraction(db, trek.route_id, st.to_point_id)) for st in stages}
+    if last is not None and last.kind == "camp_in":
+        return float(last.f), "scan"
+    # The stage being walked: the first whose end lies beyond the latest known place.
+    here = float(last.f) if last is not None else fr[stages[0].seq][0]
+    st = next((x for x in stages if fr[x.seq][1] > here + 0.001), stages[-1])
+    a, b = fr[st.seq]
+    minutes = max(1.0, ((st.arrive_from - (st.depart_from or st.arrive_from)).total_seconds() / 60) or 1.0)
+    pace = (b - a) / minutes
+    if last is not None and last.kind != "check_in":
+        return min(b, here + (now - last.scanned_at).total_seconds() / 60 * pace), "scan"
+    if st.depart_from is None or now <= st.depart_from:
+        return a, "plan"
+    return min(b, a + (now - st.depart_from).total_seconds() / 60 * pace), "plan"
+
+
+def group_zone(db: Session, g: TrekGroup, now: datetime) -> uuid.UUID | None:
+    """The zone the group should be in now."""
+    trek = db.get(Trek, g.trek_id)
+    frac, _ = group_fraction(db, g, trek, now)
+    return db.scalar(text("""
+        SELECT z.id FROM site_config.zone z JOIN site_config.route_zone rz ON rz.zone_id = z.id
+        JOIN site_config.route r ON r.id = rz.route_id
+        WHERE r.id = :r ORDER BY ST_Distance(z.geom, ST_LineInterpolatePoint(r.geom, :f)) LIMIT 1"""),
+        {"r": trek.route_id, "f": max(0.0, min(1.0, frac))})
 
 
 def expected_presence(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> dict[uuid.UUID, dict]:

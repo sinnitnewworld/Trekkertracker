@@ -13,13 +13,14 @@ import urllib.error
 import urllib.request
 import uuid
 from datetime import UTC, datetime
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models.operations import Evidence, Outbox
+from ..models.platform import Site
 from . import core
 
 CHUNK = 4 << 20
@@ -111,11 +112,20 @@ def sync_once(db: Session, http) -> dict:
                                                                  core.SCHEMA_VERSION, "node_time": sent_at}), "hello")
         rtt = time.time() - sent_at
         st.clock_offset_s = round(float(hello["cloud_time"]) + rtt / 2 - time.time(), 3)
-        if hello.get("site_id"):
-            st.site_id = uuid.UUID(hello["site_id"])
+        site_id = uuid.UUID(hello["site_id"]) if hello.get("site_id") else None
+        if site_id and db.get(Site, site_id) is not None:
+            st.site_id = site_id  # a brand-new camp kit gets the site row in its first pull
+        upstream = hello.get("server_node")  # records that came from upstream are not sent back to it
         while True:
-            records, last, more = core.collect(db, st.pushed_seq)
+            records, last, more = core.collect(db, st.pushed_seq, skip_origin=upstream)
             if not records:
+                if last > st.pushed_seq:  # only upstream's own records were left
+                    st.pushed_seq = last
+                    db.query(Outbox).filter(Outbox.seq <= last, Outbox.pushed_at.is_(None)).update(
+                        {"pushed_at": datetime.now(UTC)})
+                    db.commit()
+                    if more:
+                        continue
                 break
             ack = _ok(http.request("POST", "/sync/v1/push", body={"node": s.node_id, "records": records}), "push")
             st.pushed_seq = max(st.pushed_seq, int(ack["accepted_seq"]))
@@ -127,7 +137,8 @@ def sync_once(db: Session, http) -> dict:
             if not more or st.pushed_seq < last:
                 break
         while True:
-            page = _ok(http.request("GET", f"/sync/v1/pull?cursor={st.pull_cursor}"), "pull")
+            page = _ok(http.request("GET", f"/sync/v1/pull?cursor={st.pull_cursor}&node_id={quote(s.node_id)}"),
+                       "pull")
             if page["records"]:
                 core.apply(db, "cloud", page["records"])
                 result["pulled"] += len(page["records"])
@@ -137,6 +148,9 @@ def sync_once(db: Session, http) -> dict:
             if not page.get("more"):
                 break
         core.retry_parked(db)
+        if site_id and st.site_id is None and db.get(Site, site_id) is not None:
+            st.site_id = site_id
+            db.commit()
         result["files"] = upload_evidence(db, http, st.site_id)
         status = core.status(db)
         _ok(http.request("POST", "/sync/v1/heartbeat", body={

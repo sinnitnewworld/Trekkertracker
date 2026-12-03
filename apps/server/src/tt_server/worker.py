@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import retention, webhooks
+from . import links, retention, webhooks
 from .api.partner import send_daily_reports
 from .config import get_settings
 from .db import get_session
@@ -47,6 +47,8 @@ def run_once(db: Session, now: datetime | None = None, site_ids: list[uuid.UUID]
             _daily_done[sid] = now.date()
     if get_settings().role == "cloud":
         out["webhooks"] = {"queued": webhooks.generate(db), **webhooks.deliver_due(db, now)}
+    elif get_settings().lora or get_settings().satellite:
+        out["links"] = links.tick(db)  # camps ↔ base without internet (R3)
     return out
 
 

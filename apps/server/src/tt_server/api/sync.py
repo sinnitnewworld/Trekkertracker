@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 from .. import audit, webhooks
 from ..auth.principal import Principal
 from ..auth.security import token_hash
+from ..config import get_settings
 from ..db import get_session
-from ..models.operations import Blob
+from ..models.operations import Blob, ControlPoint
 from ..models.platform import DeviceEnrolment
 from ..sync import core
 from .deps import problem, require_any
@@ -37,6 +38,13 @@ def _name(e: DeviceEnrolment) -> str:
     return f"{e.kind}:{e.id}"
 
 
+def _heard(db: Session, e: DeviceEnrolment) -> None:
+    """A camp kit syncing with the base counts as heard from (T-MD-10)."""
+    cp = db.scalars(select(ControlPoint).where(ControlPoint.node_id == e.id)).first()
+    if cp is not None:
+        cp.last_heard_at, cp.last_heard_via = datetime.now(UTC), "sync"
+
+
 @router.post("/hello")
 def hello(body: dict = Body(default={}), e: DeviceEnrolment = Depends(node), db: Session = Depends(get_session)):
     if body.get("schema_version", core.SCHEMA_VERSION) not in core.ACCEPTED_SCHEMAS:
@@ -47,7 +55,7 @@ def hello(body: dict = Body(default={}), e: DeviceEnrolment = Depends(node), db:
         st.clock_offset_s = round(time.time() - float(body["node_time"]), 3)
     db.commit()
     return {"cloud_time": time.time(), "site_id": str(e.site_id), "node": _name(e),
-            "accepted_schemas": sorted(core.ACCEPTED_SCHEMAS)}
+            "server_node": get_settings().node_id, "accepted_schemas": sorted(core.ACCEPTED_SCHEMAS)}
 
 
 @router.post("/push")
@@ -59,6 +67,7 @@ def push(body: dict = Body(...), e: DeviceEnrolment = Depends(node), db: Session
     st = core.node_state(db, _name(e), e.site_id)
     st.pushed_seq = max(st.pushed_seq, result["accepted_seq"])
     st.last_ok_at = datetime.now(UTC)
+    _heard(db, e)
     if result["rejected"]:
         audit.record(db, action="sync.rejected", actor_kind="node", actor_id=_name(e), site_id=e.site_id,
                      payload={"count": len(result["rejected"]), "codes": sorted({r["code"] for r in result["rejected"]})})
@@ -67,8 +76,10 @@ def push(body: dict = Body(...), e: DeviceEnrolment = Depends(node), db: Session
 
 
 @router.get("/pull")
-def pull(cursor: int = 0, e: DeviceEnrolment = Depends(node), db: Session = Depends(get_session)):
-    records, last, more = core.collect(db, cursor, site_id=e.site_id)
+def pull(cursor: int = 0, node_id: str | None = None, e: DeviceEnrolment = Depends(node),
+         db: Session = Depends(get_session)):
+    # node_id: the caller's own name; its own records (relayed through here) are not sent back to it.
+    records, last, more = core.collect(db, cursor, site_id=e.site_id, skip_origin=node_id)
     return {"records": records, "cursor": last, "more": more}
 
 
@@ -78,6 +89,7 @@ def heartbeat(body: dict = Body(default={}), e: DeviceEnrolment = Depends(node),
     st.heartbeat = {k: body.get(k) for k in ("queued", "oldest_unsent_s", "files_waiting", "parked", "clock_offset_s",
                                              "disk_free_gb")}
     st.last_ok_at = datetime.now(UTC)
+    _heard(db, e)
     db.commit()
     return {"ok": True}
 

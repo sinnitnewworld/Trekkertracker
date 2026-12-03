@@ -3,9 +3,10 @@
 A record is the envelope from data architecture §2.6.2:
     {schema_version, seq, id, site_id, origin_node, hlc, entity, op, payload, payload_sha256}
 
-Applying is idempotent by id. Records are written with plain SQL, so they never re-enter the receiving node's
-outbox and can't echo back. Each record runs in its own savepoint: one that can't be applied is parked
-(E-SYN-4) and the rest still go in.
+Applying is idempotent by id. A record that changes something here is put in this node's outbox with its
+original origin and clock stamp, so a base station relays camp kits' changes to the cloud and the other camps.
+A record that changes nothing is not relayed, so nothing loops; and nobody is sent back their own records.
+Each record runs in its own savepoint: one that can't be applied is parked (E-SYN-4) and the rest still go in.
 """
 import hashlib
 import json
@@ -13,14 +14,15 @@ import pathlib
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models.base import Base
 from ..models.operations import Blob, NodeState, Outbox, ParkedRecord
+from ..models.platform import OperatorSite, RoleAssignment
 from . import hlc
-from .capture import record, synced
+from .capture import record, rows, site_of, synced
 
 SCHEMA_VERSION = 1
 ACCEPTED_SCHEMAS = {SCHEMA_VERSION, SCHEMA_VERSION - 1}  # N and N-1 (§2.6.5)
@@ -29,6 +31,8 @@ ACCEPTED_SCHEMAS = {SCHEMA_VERSION, SCHEMA_VERSION - 1}  # N and N-1 (§2.6.5)
 APPEND_ONLY = {"tracking.scan_event", "tracking.position_fix", "audit.audit_event", "safety.incident_transition",
                "safety.alert_action", "perception.observation", "perception.telemetry_sample", "perception.evidence",
                "perception.zone_check", "site_config.config_version", "safety.incident_handover"}
+# Mutable rows that camps and the base both change while apart: the newer change wins (by hybrid clock).
+LAST_WRITER_WINS = {"identity.trekker", "identity.trek_group", "aerial.control_point", "identity.group_stage"}
 # T-SYNC-4d: registration status only moves forward. at_camp is a stage of being on the trail.
 REG_RANK = {"booked": 0, "checked_in": 1, "on_trail": 2, "at_camp": 2, "checked_out": 3}
 
@@ -44,15 +48,30 @@ def envelope(o: Outbox) -> dict:
 
 
 def collect(db: Session, after_seq: int, *, site_id: uuid.UUID | None = None, max_bytes: int | None = None,
-            limit: int = 2000) -> tuple[list[dict], int, bool]:
-    """Outbox records after `after_seq`, oldest first, up to about `max_bytes`. Returns (records, last_seq, more)."""
+            limit: int = 2000, skip_origin: str | None = None) -> tuple[list[dict], int, bool]:
+    """Outbox records after `after_seq`, oldest first, up to about `max_bytes`. Returns (records, last_seq, more).
+    `skip_origin` leaves out records that came from that node (it has them already), but still moves the cursor."""
     max_bytes = max_bytes or get_settings().sync_batch_bytes
     q = select(Outbox).where(Outbox.seq > after_seq).order_by(Outbox.seq).limit(limit + 1)
     if site_id is not None:
-        q = q.where(Outbox.site_id == site_id)
+        # The site's records, the staff accounts with a role there (so guides can log in at a camp kit that has
+        # never been online: T-MD-6; hashes, never the PINs themselves) and the companies booking there.
+        staff = select(RoleAssignment.user_id).where(RoleAssignment.scope_id == site_id)
+        companies = select(OperatorSite.operator_account_id).where(OperatorSite.site_id == site_id)
+        wanted = ((Outbox.site_id == site_id)
+                  | ((Outbox.entity == "platform.user") & Outbox.record_id.in_(staff))
+                  | ((Outbox.entity == "platform.operator_account") & Outbox.record_id.in_(companies)))
+        if get_settings().role != "cloud":
+            # A base station serves one site, so its whole audit chain goes to its camp kits (logins have no
+            # site); with gaps the chain couldn't be checked there. The cloud keeps other sites' events to itself.
+            wanted = wanted | ((Outbox.entity == "audit.audit_event") & Outbox.site_id.is_(None))
+        q = q.where(wanted)
     rows = db.scalars(q).all()
     out, size, last = [], 0, after_seq
     for o in rows[:limit]:
+        if skip_origin and o.origin_node == skip_origin:
+            last = o.seq
+            continue
         env = envelope(o)
         n = len(json.dumps(env, default=str))
         if out and size + n > max_bytes:
@@ -71,7 +90,8 @@ def _columns(table) -> list[str]:
     return [c.name for c in table.columns if c.identity is None]
 
 
-def _upsert(conn, table, payload: dict, *, update: bool) -> None:
+def _upsert(conn, table, payload: dict, *, update: bool) -> bool:
+    """Inserts (or updates) the row. Returns whether anything was written."""
     cols = _columns(table)
     names = ", ".join(f'"{c}"' for c in cols)
     sql = (f"INSERT INTO {_q(table.fullname)} ({names}) SELECT {names} FROM "
@@ -80,7 +100,7 @@ def _upsert(conn, table, payload: dict, *, update: bool) -> None:
         sql += "UPDATE SET " + ", ".join(f'"{c}" = EXCLUDED."{c}"' for c in cols if c != "id")
     else:
         sql += "NOTHING"
-    conn.execute(text(sql), {"row": json.dumps(payload)})
+    return conn.execute(text(sql + " RETURNING 1"), {"row": json.dumps(payload)}).first() is not None
 
 
 def _existing(conn, entity: str, rid: str) -> dict | None:
@@ -91,23 +111,22 @@ class Reconcile(Exception):
     """Applied, but a person needs to look at it (E-BK-3)."""
 
 
-def apply_one(conn, rec: dict) -> None:
+def apply_one(conn, rec: dict) -> bool:
+    """Applies one record. Returns whether this node's data changed (only then is it relayed onwards)."""
     entity, payload, rid = rec["entity"], rec["payload"], rec["id"]
     table = Base.metadata.tables.get(entity)
     if table is None or not synced(table):
         raise ValueError(f"unknown_entity: {entity}")
     if rec["op"] == "delete":
-        conn.execute(text(f"DELETE FROM {_q(entity)} WHERE id = :i"), {"i": rid})
-        return
+        return conn.execute(text(f"DELETE FROM {_q(entity)} WHERE id = :i RETURNING 1"), {"i": rid}).first() \
+            is not None
     if str(payload.get("id")) != rid:
         raise ValueError("id_mismatch")
     if entity in APPEND_ONLY:
-        _upsert(conn, table, payload, update=False)
-        return
+        return _upsert(conn, table, payload, update=False)
     old = _existing(conn, entity, rid)
     if old is None:
-        _upsert(conn, table, payload, update=False)
-        return
+        return _upsert(conn, table, payload, update=False)
     if entity == "booking.registration":
         new, cur = payload.get("status"), old.get("status")
         if new == "cancelled" and REG_RANK.get(cur, 0) >= 1:
@@ -126,13 +145,50 @@ def apply_one(conn, rec: dict) -> None:
     elif entity == "safety.incident":
         nv, ov = int(payload.get("version") or 0), int(old.get("version") or 0)
         if nv < ov:
-            return
+            return False
         if nv == ov:
             differs = any(payload.get(k) != old.get(k) for k in ("status", "outcome", "resolved_at"))
             if differs:
                 conn.execute(text("UPDATE safety.incident SET needs_review = true WHERE id = :i"), {"i": rid})
-            return
-    _upsert(conn, table, payload, update=True)
+            return False
+    elif entity in LAST_WRITER_WINS:
+        # A camp kit that syncs days later must not undo what happened since (T-MD-6): the newer change by
+        # hybrid clock wins, and a check-out is never undone.
+        mine = conn.execute(text("SELECT hlc FROM sync.outbox WHERE record_id = :i AND hlc IS NOT NULL "
+                                 "ORDER BY seq DESC LIMIT 1"), {"i": rid}).scalar()
+        if mine and rec.get("hlc") and _clock(rec["hlc"]) < _clock(mine):
+            return False
+        if entity == "identity.trekker" and old.get("status") == "checked_out" \
+                and payload.get("status") != "checked_out":
+            payload = {**payload, "status": "checked_out"}
+    if _same(old, payload):
+        return False
+    return _upsert(conn, table, payload, update=True)
+
+
+def _clock(h: str) -> str:
+    """The sortable time/counter part of a hybrid clock stamp."""
+    return h.rsplit("/", 1)[0]
+
+
+def _same(old: dict, new: dict) -> bool:
+    """The stored row already says this (compared as Postgres would store it)."""
+    return all(old.get(k) == v or str(old.get(k)) == str(v) for k, v in new.items())
+
+
+def relay(conn, rec: dict) -> None:
+    """Puts an applied record in this node's outbox with its original origin and clock stamp, so a base station
+    passes a camp kit's changes on to the cloud and to the other camps (D55). Only changes are relayed, so the
+    same record arriving back never loops."""
+    entity, rid = rec["entity"], rec["id"]
+    if rec["op"] == "delete":
+        payload, site = {"id": rid}, rec.get("site_id")
+    else:
+        payload = rows(conn, entity, [rid]).get(rid) or rec["payload"]
+        site = rec.get("site_id") or site_of(conn, entity, payload)
+    conn.execute(insert(Outbox).values(record_id=uuid.UUID(rid), site_id=site, entity=entity, op=rec["op"],
+                                       payload=payload, origin_node=rec.get("origin_node"),
+                                       hlc=rec.get("hlc") or hlc.now(get_settings().node_id)))
 
 
 def _park(db: Session, node: str, rec: dict, code: str, detail: str) -> None:
@@ -162,7 +218,8 @@ def apply(db: Session, node: str, records: list[dict], *, site_id: uuid.UUID | N
         if code is None:
             sp = db.begin_nested()
             try:
-                apply_one(db.connection(), rec)
+                if apply_one(db.connection(), rec):
+                    relay(db.connection(), rec)
                 sp.commit()
                 applied += 1
             except Reconcile as e:
@@ -193,7 +250,8 @@ def retry_parked(db: Session) -> int:
                                                    ParkedRecord.code == "apply_failed")).all():
         sp = db.begin_nested()
         try:
-            apply_one(db.connection(), p.record)
+            if apply_one(db.connection(), p.record):
+                relay(db.connection(), p.record)
             sp.commit()
             p.resolved_at = datetime.now(UTC)
             done += 1

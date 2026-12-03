@@ -44,24 +44,28 @@ def verify_chain(db: Session) -> bool:
 
 
 def _verify(events: list, from_genesis: bool = True) -> bool:
-    """One unbroken chain. Another node's chain may start part-way (only events after the sync cursor arrive)."""
+    """This node's own chain: one unbroken chain from the start. Another node's chain may arrive in segments
+    (only events after the sync cursor, and only this site's, are sent here); every link that is here must still be
+    intact, with no forks."""
     by_prev = {}
     for ev in events:
         if ev.prev_hash in by_prev:
             return False  # a fork
         by_prev[ev.prev_hash] = ev
-    hashes = {ev.hash for ev in events}
-    roots = [p for p in by_prev if p not in hashes]
     if not events:
         return True
-    if len(roots) != 1 or (from_genesis and roots[0] != GENESIS):
+    hashes = {ev.hash for ev in events}
+    roots = [p for p in by_prev if p not in hashes]
+    if from_genesis and roots != [GENESIS]:
         return False
-    prev, seen = roots[0], 0
-    while prev in by_prev:
-        ev = by_prev[prev]
-        expected = _h(prev, str(ev.id), ev.action, ev.actor_kind, ev.actor_id or "", ev.entity or "",
-                      ev.entity_id or "", ev.payload_hash)
-        if ev.hash != expected:
-            return False
-        prev, seen = ev.hash, seen + 1
+    seen = 0
+    for root in roots:
+        prev = root
+        while prev in by_prev:
+            ev = by_prev[prev]
+            expected = _h(prev, str(ev.id), ev.action, ev.actor_kind, ev.actor_id or "", ev.entity or "",
+                          ev.entity_id or "", ev.payload_hash)
+            if ev.hash != expected:
+                return False
+            prev, seen = ev.hash, seen + 1
     return seen == len(events)

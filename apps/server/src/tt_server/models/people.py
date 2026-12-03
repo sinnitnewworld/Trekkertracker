@@ -75,6 +75,8 @@ class TrekGroup(Base):
     exit_target_point_id: Mapped[uuid.UUID | None] = fk("site_config.route_point.id", nullable=True)
     expected_size: Mapped[int] = mapped_column(Integer)
     leader_device_id: Mapped[uuid.UUID | None] = fk("identity.device.id", nullable=True, use_alter=True)
+    # R3: the control point (base or camp kit) responsible for the group now (T-MD-5); changes are hand-overs.
+    owner_control_point_id: Mapped[uuid.UUID | None] = fk("aerial.control_point.id", nullable=True)
     created_at: Mapped[datetime] = created()
 
 
@@ -89,6 +91,12 @@ class GroupStage(Base):
     arrive_from: Mapped[datetime] = ts(nullable=False)
     arrive_to: Mapped[datetime] = ts(nullable=False)
     shifted_by: Mapped[uuid.UUID | None] = fk("platform.user.id", nullable=True)
+    # R3: departure window from the previous camp (the departure roll call) and the last shift's reason.
+    from_point_id: Mapped[uuid.UUID | None] = fk("site_config.route_point.id", nullable=True)
+    depart_from: Mapped[datetime | None] = ts()
+    depart_to: Mapped[datetime | None] = ts()
+    shift_reason: Mapped[str | None] = mapped_column(String(300))
+    shifted_at: Mapped[datetime | None] = ts()
 
 
 class Trekker(Base):

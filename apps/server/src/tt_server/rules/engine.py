@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from .. import multiday
+from ..config import get_settings
 from ..models.people import Trek, TrekGroup, Trekker, TurnBack
 from ..models.platform import Site
 from ..models.site_config import AlertRuleConfig, Checkpoint, MapArea, RouteSegment
@@ -83,10 +85,18 @@ def evaluate(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> li
     now = now or datetime.now(UTC)
     results: list[dict] = []
     groups = db.scalars(select(TrekGroup).where(TrekGroup.site_id == site_id)).all()
+    on_trail = []
     for g in groups:
         members = db.scalars(select(Trekker).where(Trekker.group_id == g.id)).all()
         active = [m for m in members if m.status in ACTIVE]
-        if not active:
+        if active:
+            on_trail.append((g, active))
+    # Camp kits (R3): each group's rules run on the control point responsible for it.
+    multiday.update_owners(db, site_id, [g for g, _ in on_trail], now)
+    cps = {cp.id: cp for cp in multiday.control_points(db, site_id)}
+    me = get_settings().control_point_id
+    for g, active in on_trail:
+        if cps and not multiday.runs_here(g, cps, me):
             continue
         trek = db.get(Trek, g.trek_id)
         v = trek.config_version_id
@@ -116,6 +126,8 @@ def _overdue(db: Session, g: TrekGroup, trek: Trek, active: list[Trekker], now: 
     p = params(db, trek.config_version_id, "A6")
     if p is None:
         return []
+    if g.direction != "return" and multiday.has_stages(db, trek.id):
+        return multiday.overdue(db, g, active, now, p, trek.route_id)  # roll calls at camps (D54)
     start = trek_start(db, trek)
     out: list[Candidate] = []
     if g.direction == "return":

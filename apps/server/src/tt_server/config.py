@@ -69,6 +69,19 @@ class Settings(BaseSettings):
     # Webhooks go to public https URLs only. Tests and local demos may allow http and private addresses.
     webhook_allow_private: bool = False
     upload_max_mb: int = 8192
+    # R3 camp kits (role "camp"): the control point this node is. Its rules run only for the groups it owns.
+    # A base station may set its own base control point too; otherwise it runs for every group no camp owns.
+    control_point_id: str = ""
+    # LoRa (T-MD-7): "" (none), "serial:/dev/ttyUSB0" (a radio modem in transparent mode, one base64 line per
+    # message), or "memory" (tests). Messages larger than lora_max_bytes are split.
+    lora: str = ""
+    lora_max_bytes: int = 200
+    lora_max_hops: int = 3
+    # Satellite messenger (T-MD-8): "manual" (the camp operator sends the text shown on screen), "http:<url>"
+    # (a provider gateway that takes a POST), or "" (none). Status summary every satellite_every_h hours.
+    satellite: str = ""
+    satellite_every_h: float = 6
+    satellite_max_chars: int = 160
 
 
 @lru_cache

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import JSON, BigInteger, Boolean, Float, Identity, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, Float, Identity, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created, fk, pk, ts
@@ -21,9 +21,16 @@ class ControlPoint(Base):
     site_id: Mapped[uuid.UUID] = fk("platform.site.id")
     kind: Mapped[str] = mapped_column(String(8))  # base | camp
     label: Mapped[str] = mapped_column(String(80))
-    node_id: Mapped[uuid.UUID | None] = fk("platform.device_enrolment.id", nullable=True)
+    # The camp kit's sync enrolment at the base. Not a foreign key: enrolments stay on the base (they hold token
+    # hashes) while the control point itself syncs to the camps.
+    node_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     zone_ids: Mapped[list] = mapped_column(JSON, default=list)
     last_heard_at: Mapped[datetime | None] = ts()
+    # R3: the camp this kit sits at (a route point of kind camp), how often it should be heard from (T-MD-10),
+    # and how it was last heard from (sync, lora, satellite).
+    point_id: Mapped[uuid.UUID | None] = fk("site_config.route_point.id", nullable=True)
+    report_interval_s: Mapped[int] = mapped_column(Integer, default=3600, server_default="3600")
+    last_heard_via: Mapped[str | None] = mapped_column(String(12))
 
 
 class Drone(Base):
@@ -474,3 +481,25 @@ class WebhookDelivery(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = ts()
     created_at: Mapped[datetime] = created()
+
+
+class LinkMessage(Base):
+    """A LoRa or satellite message (T-MD-7, T-MD-8): queued to send at a camp, or received at the base.
+    Node-local (the sync schema is never synced); the records it carries are merged by id."""
+    __tablename__ = "link_message"
+    __table_args__ = {"schema": "sync"}
+    id: Mapped[uuid.UUID] = pk()
+    msg_id: Mapped[str] = mapped_column(String(32), index=True)  # the same message relayed twice is kept once
+    direction: Mapped[str] = mapped_column(String(4))  # out | in
+    channel: Mapped[str] = mapped_column(String(12))  # lora | satellite
+    priority: Mapped[int] = mapped_column(Integer)  # 0 incident … 5 heartbeat
+    kind: Mapped[str] = mapped_column(String(16))
+    from_node: Mapped[str] = mapped_column(String(80))
+    body: Mapped[dict] = mapped_column(JSON)
+    text: Mapped[str | None] = mapped_column(Text)  # satellite: the short text that was (or is to be) sent
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    hops: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = created()
+    sent_at: Mapped[datetime | None] = ts()
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
