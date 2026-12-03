@@ -16,3 +16,5 @@ One alert with its drone photo and the four things an operator can do: Acknowled
 
 ## Labels and API actions
 Acknowledge = `ack`, Look again = `reinspect`, Dismiss = `dismiss`, Escalate = `escalate` (App API §2.10).
+
+- Action buttons appear only for the handlers you pass. A card with no handlers is read-only (for example in a summary list), so it never shows buttons that do nothing.

@@ -42,6 +42,7 @@ async function check(name, fn) {
   } catch (e) {
     console.log(`not ok ${step} - ${name}\n  ${String(e.message).split('\n').slice(0, 6).join('\n  ')}`);
     process.exitCode = 1;
+    for (const ctx of browser.contexts()) for (const [i, pg] of ctx.pages().entries()) await pg.screenshot({ path: `${shots}/failure-${step}-${i}.png`, fullPage: true }).catch(() => {});
     throw e;
   }
 }
@@ -86,8 +87,13 @@ try {
     await d.screenshot({ path: `${shots}/dashboard-overview-desktop.png`, fullPage: true });
   });
 
+  await check('dashboard: unacknowledged alerts show a banner', async () => {
+    await d.getByRole('alert').filter({ hasText: /2 alerts are not acknowledged/ }).waitFor();
+  });
+
   await check('dashboard: acknowledge the off-trail alert', async () => {
     await d.goto('/#/alerts');
+    await d.getByRole('heading', { name: 'Alerts', exact: true }).waitFor();
     const card = d.locator('.tt-alert', { hasText: 'off the trail' });
     await card.getByRole('button', { name: /Acknowledge/ }).click();
     await card.getByText(/Acknowledged/i).first().waitFor();
@@ -117,6 +123,12 @@ try {
     await d.getByText('Marked as read out').waitFor();
   });
 
+  await check('incident: full-screen briefing for the ground team', async () => {
+    await d.getByRole('button', { name: 'Full-screen briefing' }).click();
+    await d.getByText(/Last known position/).waitFor();
+    await d.getByRole('button', { name: 'Back to the incident' }).click();
+  });
+
   await check('incident: next step, SMS to the duty roster, agency handover, resolve', async () => {
     await d.getByRole('button', { name: 'Mark: Team on the way' }).click();
     await d.getByText('Marked: Team on the way.').waitFor();
@@ -130,8 +142,42 @@ try {
     await d.getByText('Marked: Resolved.').waitFor();
   });
 
-  await check('treks: close is blocked while people are on the trail, and says who', async () => {
+  await check('dashboard: zones show status and expected people', async () => {
+    await d.goto('/#/overview');
+    await d.getByRole('heading', { name: 'Zones' }).waitFor();
+    await d.locator('.tt-zone').first().click();
+    await d.getByText(/expected now/).waitFor();
+  });
+
+  await check('dashboard: set no-fly for weather, then allow flying again', async () => {
+    await pick(d, 'Stop flying because', /Weather/);
+    await d.getByRole('button', { name: 'Set no-fly' }).click();
+    await d.getByText('No flying: weather').waitFor();
+    await d.getByRole('button', { name: 'Allow flying again' }).click();
+    await d.getByText('Flying allowed').waitFor();
+  });
+
+  await check('treks: readiness checklist and printable paper pack', async () => {
     await d.goto('/#/treks');
+    await d.getByText('Ready to start?').waitFor();
+    await d.getByText('Duty roster').waitFor();
+    const [pack] = await Promise.all([d.context().waitForEvent('page'), d.getByRole('link', { name: 'Print paper pack' }).click()]);
+    await pack.getByRole('heading', { name: /Paper pack: Ridge trail/ }).waitFor();
+    await pack.getByText('Spare wristband codes').waitFor();
+    await pack.screenshot({ path: `${shots}/paper-pack.png` });
+    await pack.close();
+  });
+
+  await check('shift: review the handover and take over', async () => {
+    await d.goto('/#/shift');
+    await d.getByRole('heading', { name: 'Shift handover' }).waitFor();
+    await d.getByRole('button', { name: /take over the shift/ }).click();
+    await d.getByText('You are now the operator on shift.').waitFor();
+    await d.screenshot({ path: `${shots}/dashboard-shift-desktop.png`, fullPage: true });
+  });
+
+  await check('treks: close is blocked while people are on the trail, and says who', async () => {
+    await d.getByRole('link', { name: 'Treks' }).or(d.getByRole('button', { name: 'Treks' })).first().click();
     await d.getByRole('button', { name: 'Close trek' }).click();
     await d.getByText('Everyone must be accounted for before the trek can close').waitFor();
     await d.getByText(/^T-\d+: /).first().waitFor();
@@ -203,6 +249,7 @@ try {
 
   await check('dashboard: operator approves the turn back from the alert', async () => {
     await d.goto('/#/alerts');
+    await d.getByRole('heading', { name: 'Alerts', exact: true }).waitFor();
     await d.getByRole('button', { name: 'Approve turn back' }).click();
     await d.getByText('Turn back approved. Tell the guide by radio.').waitFor();
   });

@@ -59,6 +59,11 @@ def seed(suffix: str = "") -> dict:
     now = datetime.now(UTC)
     db.add(DutyRoster(site_id=site.id, user_id=users["operator"].id, duty="ground_team", phone="+910000000001",
                       starts_at=now))
+    db.add(DutyRoster(site_id=site.id, user_id=users["site_lead"].id, duty="backup", phone="+910000000002",
+                      starts_at=now))
+    # The demo laptop's clock is taken as correct (a real site checks it against GPS, T-EDGE-8).
+    site.settings = {"clock_checked_at": now.isoformat(), "clock_source": "manual", "clock_offset_s": 0,
+                     "power": "Laptop on battery with a 20,000 mAh power bank (demo)"}
     db.add(SiteAgency(site_id=site.id, name="Forest range office", role="forest", radio_channel="Ch 4"))
     token, h = new_token()
     db.add(DeviceEnrolment(site_id=site.id, kind="checkpoint", label="Demo phone", token_hash=h))

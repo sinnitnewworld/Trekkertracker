@@ -117,6 +117,7 @@ class DeviceEnrolment(Base):
     token_hash: Mapped[str | None] = mapped_column(String(128), unique=True)
     created_at: Mapped[datetime] = created()
     revoked_at: Mapped[datetime | None] = ts()
+    last_seen_at: Mapped[datetime | None] = ts()  # shift handover lists devices not heard from (T-EDGE-6)
 
 
 class PinAttempt(Base):

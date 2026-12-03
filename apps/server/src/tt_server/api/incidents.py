@@ -15,6 +15,7 @@ from ..models.platform import DutyRoster, SiteAgency
 from ..outbox import emit
 from ..safety.escalation import open_incident
 from ..safety.scripts import handover_summary, location, radio_script
+from ..safety import attention
 from .deps import problem, require
 
 router = APIRouter(prefix="/app/v1/sites/{site_id}", tags=["alerts and incidents"])
@@ -70,6 +71,8 @@ def _alert_out(db: Session, a: Alert) -> dict:
 
 
 def _act(db: Session, a: Alert, p: Principal, action: str, reason: str | None = None, note: str | None = None):
+    if action in ("ack", "dismiss", "escalate"):
+        attention.clear_for_alert(db, a.id)
     db.add(AlertAction(alert_id=a.id, user_id=p.user_id, action=action, reason=reason, note=note))
     audit.record(db, action=f"alert.{action}", actor_kind="user", actor_id=str(p.user_id), site_id=a.site_id,
                  entity="alert", entity_id=str(a.id), payload={"reason": reason})

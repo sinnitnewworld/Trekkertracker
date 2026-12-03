@@ -4,8 +4,9 @@ import { siteUrl } from '../shared/api';
 import { usePoll } from '../shared/hooks';
 import type { AlertDto, Overview } from '../shared/types';
 import { Updated } from '../shared/Updated';
-import { alertSummary } from './Alerts';
+import { alertAction, alertSummary } from './Alerts';
 import { AlertCard } from '@trekker-tracker/ui';
+import { NoFlyCard, ZonesCard } from './Zones';
 
 export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to: string) => void; onCount: (n: number) => void }) {
   const ov = usePoll<Overview>(siteUrl(siteId, '/overview'));
@@ -36,15 +37,20 @@ export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to:
             <EmptyState icon="check" title="No open alerts" text="New alerts appear here within 10 seconds." />
           ) : (
             <div className="stack">
-              {open.slice(0, 3).map((a) => <AlertCard key={a.id} alert={alertSummary(a)} />)}
+              {open.slice(0, 3).map((a) => (
+                <AlertCard key={a.id} alert={alertSummary(a)}
+                  onAcknowledge={() => void alertAction(siteId, a, 'ack', go).then(alerts.reload)}
+                  onEscalate={() => void alertAction(siteId, a, 'escalate', go)}
+                  onDismiss={() => go('alerts')} />
+              ))}
               {open.length > 3 && <p className="muted">{open.length - 3} more on the Alerts page.</p>}
             </div>
           )}
         </Card>
 
-        <Card span="third" title="Map">
-          <EmptyState icon="map" title="Offline map not loaded" text="The live map arrives with offline map packs. Locations are shown as coordinates and the nearest landmark for now." />
-        </Card>
+        <NoFlyCard siteId={siteId} />
+
+        <ZonesCard siteId={siteId} />
 
         <Card span="full" title="Groups today" loading={!d} flush>
           {d && d.groups.length === 0 ? (

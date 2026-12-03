@@ -55,6 +55,12 @@ function DismissForm({ onSubmit, onCancel }: { onSubmit: (reason: string, note: 
   );
 }
 
+/** Runs an alert action; escalation opens the new incident. Shared by the Alerts page and the overview. */
+export async function alertAction(siteId: string, a: AlertDto, path: string, go: (to: string) => void, json?: unknown) {
+  const out = await api<unknown>(siteUrl(siteId, `/alerts/${a.id}/${path}`), { method: 'POST', json });
+  if (path === 'escalate') go(`incidents/${(out as IncidentDto).id}`);
+}
+
 export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (n: number) => void; go: (to: string) => void }) {
   const list = usePoll<AlertDto[]>(siteUrl(siteId, '/alerts'));
   const [dismissing, setDismissing] = useState<string | null>(null);
@@ -65,11 +71,8 @@ export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (
   async function act(a: AlertDto, path: string, json?: unknown, done?: string) {
     setMessage(null);
     try {
-      const out = await api<unknown>(siteUrl(siteId, `/alerts/${a.id}/${path}`), { method: 'POST', json });
-      if (path === 'escalate') {
-        go(`incidents/${(out as IncidentDto).id}`);
-        return;
-      }
+      await alertAction(siteId, a, path, go, json);
+      if (path === 'escalate') return;
       if (done) setMessage({ ok: true, text: done });
       setDismissing(null);
       await list.reload();

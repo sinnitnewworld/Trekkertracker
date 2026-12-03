@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     pin_max_attempts: int = 5
     # Folder with the built screens (apps/web/dist) to serve at "/"; empty to disable.
     web_dist: str = ""
+    # SMS provider (TQ1 open): "log" writes instead of sending. sms_outbox_file collects what would be sent.
+    sms_provider: str = "log"
+    sms_outbox_file: str = ""
+    # Attention escalation for unacknowledged alerts (T-EDGE-5), in seconds. Sites can override in settings.
+    attention_banner_after_s: int = 60
+    attention_page_after_s: int = 180
+    # Trek start needs a checked clock (T-EDGE-8). Tests turn this off; the demo seed checks the clock.
+    require_clock_check: bool = True
+    # How often the field-station worker runs rules, paging and delivery.
+    worker_interval_s: int = 15
 
 
 @lru_cache

@@ -48,3 +48,23 @@ export const RULE_LABEL: Record<string, string> = {
   turn_back_health: 'Turning back: unwell or injured',
   turn_back_no_escort: 'Turning back without an escort',
 };
+
+export interface AttentionItem { alert_id: string; severity: string; title: string; stage: 'sound' | 'banner' | 'paged'; unacknowledged_s: number; page_after_s: number }
+export interface ZoneRow {
+  zone_id: string; label: string; status: 'clear' | 'warning' | 'alert' | 'stale' | 'unknown' | 'aerial_unavailable';
+  reason: string | null; expected: number; last_count: number | null; last_check_at: string | null;
+  groups: { code: string; people: number; basis: string }[];
+}
+export interface NoFly { id: string; reason: 'no_fly' | 'weather' | 'night'; note: string | null; since: string; until: string | null }
+export interface Handover {
+  hash: string;
+  open_alerts: { id: string; title: string; severity: string; status: string }[];
+  open_incidents: { id: string; code: string; status: string }[];
+  stale_zones: { id: string; label: string; status: string; reason: string | null }[];
+  devices_not_heard: { id: string; label: string; last_seen_at: string | null }[];
+  messages_not_sent: { id: string; status: string; attempts: number }[];
+  no_fly: { reason: string } | null;
+}
+export interface Readiness { overall: 'ok' | 'warn' | 'fail'; items: { key: string; label: string; state: 'ok' | 'warn' | 'fail'; detail: string | null }[] }
+
+export const NO_DRONE_REASON: Record<string, string> = { no_fly: 'no-fly set', weather: 'weather', night: 'night' };

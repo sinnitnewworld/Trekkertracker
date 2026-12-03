@@ -255,6 +255,7 @@ class AttentionPage(Base):
     channel: Mapped[str] = mapped_column(String(8))  # lan_push | sms
     sent_at: Mapped[datetime] = created()
     acked_at: Mapped[datetime | None] = ts()
+    status: Mapped[str] = mapped_column(String(10), default="sent", server_default="sent")  # sent | failed
 
 
 class Shift(Base):
@@ -277,9 +278,13 @@ class Notification(Base):
     channel: Mapped[str] = mapped_column(String(16))  # radio_script|sms|push|onsite_briefing
     recipient_ref: Mapped[str | None] = mapped_column(String(80))  # roster entry id, never a trekker
     payload: Mapped[dict] = mapped_column(JSON)
-    status: Mapped[str] = mapped_column(String(10), default="queued")
+    status: Mapped[str] = mapped_column(String(10), default="queued")  # queued | sent | failed
     queued_at: Mapped[datetime] = created()
     sent_at: Mapped[datetime | None] = ts()
+    # Delivery retries with exponential backoff (TRD §9.4).
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    next_attempt_at: Mapped[datetime | None] = ts()
+    last_error: Mapped[str | None] = mapped_column(String(200))
 
 
 # ---------------- billing ----------------

@@ -17,10 +17,11 @@ from ..auth.security import new_token, token_hash, verify_secret
 from ..codes import next_group_code, next_trekker_code
 from ..db import get_session
 from ..models.people import (Credential, Device, Registration, ScanEvent, Trek, TrekGroup, Trekker)
-from ..models.platform import AuthSession, User
+from ..models.platform import AuthSession, Site, User
 from ..models.site_config import Checkpoint, RoutePoint
 from ..outbox import emit
 from .deps import problem, require_any
+from .operations import clock_ok
 
 router = APIRouter(prefix="/app/v1/sites/{site_id}", tags=["check-in"])
 CHECKIN = require_any("checkin.all", "checkin.own_company")
@@ -263,6 +264,12 @@ def checkin_batch(site_id: uuid.UUID, body: CheckinBatch, db: Session = Depends(
         if pt is None or pt.kind != "entry":
             reject(s.id, "not_an_entry_point")
             continue
+        trek = db.get(Trek, db.get(TrekGroup, tk.group_id).trek_id)
+        if trek.status == "planned" and not clock_ok(db.get(Site, site_id)):
+            reject(s.id, "clock_unchecked")  # T-EDGE-8: a trek can't start on an unchecked clock
+            continue
+        if trek.status == "planned":
+            trek.status = "running"
         ev = ScanEvent(id=s.id, site_id=site_id, trekker_id=tk.id, kind="check_in", point_id=pt.id,
                        credential_kind=s.credential_kind, scanned_at=s.scanned_at)
         db.add(ev)

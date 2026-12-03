@@ -671,6 +671,15 @@ wheels = [
 ]
 
 [[package]]
+name = "segno"
+version = "1.6.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5d/74/3896e205306a1b43d6b88326e5838572d97b4b74df8c9cd11acfcd9db503/segno-1.6.1.tar.gz", hash = "sha256:f23da78b059251c36e210d0cf5bfb1a9ec1604ae6e9f3d42f9a7c16d306d847e", size = 72531, upload-time = "2024-02-08T22:41:12.544Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/27/7c/abc460494640767edfce9c920da3e03df22327fc5e3d51c7857f50fd89c4/segno-1.6.1-py3-none-any.whl", hash = "sha256:e90c6ff82c633f757a96d4b1fb06cc932589b5237f33be653f52252544ac64df", size = 73927, upload-time = "2024-02-08T22:41:09.679Z" },
+]
+
+[[package]]
 name = "sqlalchemy"
 version = "2.0.36"
 source = { registry = "https://pypi.org/simple" }
@@ -724,6 +733,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyotp" },
+    { name = "segno" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
 ]
@@ -745,6 +755,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.10.3" },
     { name = "pydantic-settings", specifier = "==2.6.1" },
     { name = "pyotp", specifier = "==2.9.0" },
+    { name = "segno", specifier = "==1.6.1" },
     { name = "sqlalchemy", specifier = "==2.0.36" },
     { name = "uvicorn", specifier = "==0.32.1" },
 ]

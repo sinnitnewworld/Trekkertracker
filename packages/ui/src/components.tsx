@@ -506,12 +506,12 @@ export function AlertCard({ alert, evidence, threshold, onAcknowledge, onDismiss
           {alert.confidence != null && <ConfidenceMeter value={alert.confidence} threshold={threshold} />}
         </div>
       </div>
-      <footer className="tt-alert__actions">
-        {alert.status === 'open' && <Button icon="tick" onClick={onAcknowledge}>Acknowledge</Button>}
-        <Button icon="eye" onClick={onReinspect}>Look again</Button>
-        <Button variant="ghost" icon="x" onClick={onDismiss}>Dismiss</Button>
-        <Button variant="danger" icon="siren" onClick={onEscalate} className="tt-alert__escalate">Escalate</Button>
-      </footer>
+      {(onAcknowledge || onReinspect || onDismiss || onEscalate) && <footer className="tt-alert__actions">
+        {alert.status === 'open' && onAcknowledge && <Button icon="tick" onClick={onAcknowledge}>Acknowledge</Button>}
+        {onReinspect && <Button icon="eye" onClick={onReinspect}>Look again</Button>}
+        {onDismiss && <Button variant="ghost" icon="x" onClick={onDismiss}>Dismiss</Button>}
+        {onEscalate && <Button variant="danger" icon="siren" onClick={onEscalate} className="tt-alert__escalate">Escalate</Button>}
+      </footer>}
     </article>
   );
 }

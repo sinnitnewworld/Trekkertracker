@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Badge, Button, Card, EmptyState } from '@trekker-tracker/ui';
+import { Badge, Button, Card, EmptyState, ReadinessChecklist } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { usePoll } from '../shared/hooks';
-import type { Overview } from '../shared/types';
+import type { Overview, Readiness } from '../shared/types';
 import { Updated } from '../shared/Updated';
 
 interface Blocked { title: string; unresolved_trekkers?: { code: string; status: string }[]; open_incidents?: { code: string }[] }
@@ -44,6 +44,7 @@ export function TreksPage({ siteId }: { siteId: string }) {
               : <Button size="sm" onClick={() => close(t.id)}>Close trek</Button>}>
             <div className="stack">
               <p>{groups.length} groups, {onTrail} people on the trail{t.end_date !== t.start_date ? `, ends ${t.end_date}` : ''}.</p>
+              {t.status !== 'closed' && <ReadinessPanel siteId={siteId} trekId={t.id} />}
               {r && (
                 <div className={`notice ${r.ok ? 'is-ok' : 'is-error'}`} role="status">
                   <p>{r.text}</p>
@@ -54,6 +55,33 @@ export function TreksPage({ siteId }: { siteId: string }) {
           </Card>
         );
       })}
+    </div>
+  );
+}
+
+function ReadinessPanel({ siteId, trekId }: { siteId: string; trekId: string }) {
+  const r = usePoll<Readiness>(siteUrl(siteId, `/treks/${trekId}/readiness`), 60000);
+  const [clock, setClock] = useState<string | null>(null);
+  async function checkClock() {
+    try {
+      const out = await api<{ offset_s: number }>(siteUrl(siteId, '/clock/check'), { method: 'POST', json: { source: 'manual', reference_time: new Date().toISOString() } });
+      setClock(`Clock checked: ${Math.abs(out.offset_s)} s difference.`);
+      await r.reload();
+    } catch (e) {
+      setClock((e as ApiError).problem.title);
+    }
+  }
+  if (!r.data) return null;
+  const clockItem = r.data.items.find((i) => i.key === 'clock');
+  return (
+    <div className="stack">
+      <h3 className="text-heading">Ready to start?</h3>
+      <ReadinessChecklist items={r.data.items.map((i) => ({ label: i.label, state: i.state, detail: i.detail ?? undefined }))} />
+      <div className="row">
+        <a className="tt-btn tt-btn--secondary text-body-strong" href={siteUrl(siteId, `/treks/${trekId}/paper-pack`)} target="_blank" rel="noreferrer">Print paper pack</a>
+        {clockItem?.state !== 'ok' && <Button onClick={checkClock}>The station time matches my phone: confirm clock</Button>}
+      </div>
+      {clock && <p className="muted">{clock}</p>}
     </div>
   );
 }

@@ -3,7 +3,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..auth.principal import Principal, load_principal
@@ -11,7 +11,7 @@ from ..auth.roles import NEVER_STEP_UP, STEP_UP
 from ..auth.security import token_hash
 from ..config import get_settings
 from ..db import get_session
-from ..models.platform import AuthSession, User
+from ..models.platform import AuthSession, DeviceEnrolment, User
 
 COOKIE = "tt_session"
 
@@ -29,6 +29,13 @@ def current_session(request: Request, db: Session = Depends(get_session)) -> Aut
     now = datetime.now(UTC)
     if sess is None or sess.revoked_at is not None or sess.expires_at <= now:
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Session expired. Log in again.")
+    if sess.device_id is not None:
+        # Shift handover lists checkpoint phones not heard from recently (T-EDGE-6). At most once a minute.
+        db.execute(update(DeviceEnrolment).where(
+            DeviceEnrolment.id == sess.device_id,
+            (DeviceEnrolment.last_seen_at.is_(None)) | (DeviceEnrolment.last_seen_at < now - timedelta(minutes=1))
+        ).values(last_seen_at=now))
+        db.commit()
     return sess
 
 

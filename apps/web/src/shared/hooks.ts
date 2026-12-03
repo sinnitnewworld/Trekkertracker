@@ -3,17 +3,22 @@ import { ApiError, api } from './api';
 
 /** Loads a URL now and every `everyMs`. Keeps the last good data if a refresh fails. */
 export function usePoll<T>(url: string | null, everyMs = 10000) {
-  const [data, setData] = useState<T | null>(null);
+  // The last good answer is kept on this device, so a staff tablet still shows the picture "as of HH:MM"
+  // when the field station is gone (read-only replica, T-EDGE-10b).
+  const cached = url ? readCache<T>(url) : null;
+  const [data, setData] = useState<T | null>(cached?.data ?? null);
   const [error, setError] = useState<ApiError | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(cached ? new Date(cached.at) : null);
   const timer = useRef<number>();
 
   const load = useCallback(async () => {
     if (!url) return;
     try {
-      setData(await api<T>(url));
+      const d = await api<T>(url);
+      setData(d);
       setError(null);
       setUpdatedAt(new Date());
+      writeCache(url, d);
     } catch (e) {
       setError(e as ApiError);
     }
@@ -61,4 +66,12 @@ export function hhmm(d: Date | string | null | undefined): string {
   if (!d) return '';
   const x = typeof d === 'string' ? new Date(d) : d;
   return x.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+const CACHE = 'tt.snap.';
+function readCache<T>(url: string): { at: string; data: T } | null {
+  try { return JSON.parse(localStorage.getItem(CACHE + url) ?? 'null'); } catch { return null; }
+}
+function writeCache(url: string, data: unknown) {
+  try { localStorage.setItem(CACHE + url, JSON.stringify({ at: new Date().toISOString(), data })); } catch { /* full or blocked */ }
 }

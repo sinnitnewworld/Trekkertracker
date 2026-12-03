@@ -1,0 +1,130 @@
+"""Expected presence per zone and zone status (TRD §7.3, T-RULE-1, T-EDGE-9, T-EDGE-7, T-WX-4, T-MD-9).
+
+Expected presence is worked out per group and summed per zone across every route and company (D40):
+the group's place on its route comes from recent GPS, else its last checkpoint scan moved on at the planned pace,
+else the plan from the trek start.
+"""
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from ..models.operations import Alert, NoFlyFlag, ZoneCheck
+from ..models.people import Trek, TrekGroup, Trekker, TurnBack
+from ..models.site_config import ConfigVersion, Zone
+from ..rules.engine import ACTIVE, trek_start
+from .sun import is_night
+
+GPS_RECENT = timedelta(minutes=30)
+VALID_COVERAGE = 0.8  # a zone check counts for mismatch only if it covered most of the zone
+
+
+def _fraction_of(db: Session, route_id: uuid.UUID, lon: float, lat: float) -> float:
+    return float(db.scalar(text("SELECT ST_LineLocatePoint(geom, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)) "
+                                "FROM site_config.route WHERE id = :r"), {"r": route_id, "lon": lon, "lat": lat}))
+
+
+def group_fraction(db: Session, g: TrekGroup, trek: Trek, now: datetime) -> tuple[float, str]:
+    """Where the group should be on its route now (0 = start, 1 = end), and how that was worked out."""
+    fix = db.execute(text("""
+        SELECT ST_X(geom) lon, ST_Y(geom) lat, fixed_at FROM tracking.position_fix
+        WHERE (group_id = :g OR trekker_id IN (SELECT id FROM identity.trekker WHERE group_id = :g))
+          AND fixed_at >= :since ORDER BY fixed_at DESC LIMIT 1"""), {"g": g.id, "since": now - GPS_RECENT}).first()
+    if fix is not None:
+        return _fraction_of(db, trek.route_id, fix.lon, fix.lat), "gps"
+    start = trek_start(db, trek)
+    per_min = 1.0 / max(trek.expected_duration_min, 1)
+    if g.direction == "return":
+        tb = db.scalars(select(TurnBack).where(TurnBack.new_group_id == g.id)).first()
+        if tb is not None:
+            at_turn = min(1.0, max(0.0, (tb.at - start).total_seconds() / 60 * per_min))
+            return max(0.0, at_turn - (now - tb.at).total_seconds() / 60 * per_min), "plan"
+    scan = db.execute(text("""
+        SELECT ST_LineLocatePoint(r.geom, c.geom) f, s.scanned_at FROM tracking.scan_event s
+        JOIN identity.trekker t ON t.id = s.trekker_id JOIN site_config.checkpoint c ON c.id = s.checkpoint_id
+        JOIN site_config.route r ON r.id = c.route_id
+        WHERE t.group_id = :g ORDER BY s.scanned_at DESC LIMIT 1"""), {"g": g.id}).first()
+    if scan is not None:
+        return min(1.0, scan.f + (now - scan.scanned_at).total_seconds() / 60 * per_min), "scan"
+    return min(1.0, max(0.0, (now - start).total_seconds() / 60 * per_min)), "plan"
+
+
+def expected_presence(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> dict[uuid.UUID, dict]:
+    """zone_id → {expected, groups: [{code, people, basis}]} for groups on the trail now."""
+    now = now or datetime.now(UTC)
+    out: dict[uuid.UUID, dict] = {}
+    for g in db.scalars(select(TrekGroup).where(TrekGroup.site_id == site_id)).all():
+        people = sum(1 for m in db.scalars(select(Trekker).where(Trekker.group_id == g.id)).all() if m.status in ACTIVE)
+        if not people:
+            continue
+        trek = db.get(Trek, g.trek_id)
+        frac, basis = group_fraction(db, g, trek, now)
+        zone_id = db.scalar(text("""
+            SELECT z.id FROM site_config.zone z JOIN site_config.route_zone rz ON rz.zone_id = z.id
+            JOIN site_config.route r ON r.id = rz.route_id
+            WHERE r.id = :r ORDER BY ST_Distance(z.geom, ST_LineInterpolatePoint(r.geom, :f)) LIMIT 1"""),
+            {"r": trek.route_id, "f": max(0.0, min(1.0, frac))})
+        if zone_id is None:
+            continue
+        z = out.setdefault(zone_id, {"expected": 0, "groups": []})
+        z["expected"] += people
+        z["groups"].append({"group_id": g.id, "code": g.code, "people": people, "basis": basis})
+    return out
+
+
+def current_zones(db: Session, site_id: uuid.UUID) -> list[Zone]:
+    v = db.scalars(select(ConfigVersion).where(ConfigVersion.site_id == site_id, ConfigVersion.status == "published")
+                   ).first()
+    if v is None:
+        return []
+    return db.scalars(select(Zone).where(Zone.config_version_id == v.id).order_by(Zone.label)).all()
+
+
+def _centroid(db: Session, zone_id: uuid.UUID) -> tuple[float, float]:
+    r = db.execute(text("SELECT ST_Y(ST_Centroid(geom)) lat, ST_X(ST_Centroid(geom)) lon FROM site_config.zone "
+                        "WHERE id = :z"), {"z": zone_id}).first()
+    return r.lat, r.lon
+
+
+def no_drone_reason(db: Session, site_id: uuid.UUID, lat: float, lon: float, now: datetime) -> str | None:
+    flag = db.scalars(select(NoFlyFlag).where(NoFlyFlag.site_id == site_id, NoFlyFlag.starts_at <= now,
+                                              (NoFlyFlag.ends_at.is_(None)) | (NoFlyFlag.ends_at > now))).first()
+    if flag is not None:
+        return flag.reason
+    if is_night(now, lat, lon):
+        return "night"
+    return None
+
+
+def zone_statuses(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> list[dict]:
+    """Status per zone: alert, warning (count mismatch), stale (check overdue), clear, unknown (never checked),
+    or aerial_unavailable (no-fly, weather, night: shown as "No drone check", never as overdue)."""
+    now = now or datetime.now(UTC)
+    presence = expected_presence(db, site_id, now)
+    open_alert_zones = set(db.scalars(select(Alert.zone_id).where(
+        Alert.site_id == site_id, Alert.status.in_(["open", "acknowledged", "escalated"]),
+        Alert.zone_id.is_not(None))).all())
+    out = []
+    for z in current_zones(db, site_id):
+        lat, lon = _centroid(db, z.id)
+        exp = presence.get(z.id, {"expected": 0, "groups": []})
+        last = db.scalars(select(ZoneCheck).where(ZoneCheck.zone_id == z.id).order_by(ZoneCheck.checked_at.desc())).first()
+        row = {"zone_id": z.id, "label": z.label, "expected": exp["expected"], "groups": exp["groups"],
+               "last_check_at": last.checked_at if last else None, "last_count": last.people_count if last else None,
+               "patrol_interval_s": z.patrol_interval_s, "reason": None}
+        nd = no_drone_reason(db, site_id, lat, lon, now)
+        if z.id in open_alert_zones:
+            row["status"] = "alert"
+        elif nd:
+            row["status"], row["reason"] = "aerial_unavailable", nd
+        elif last is None:
+            row["status"] = "unknown"
+        elif (now - last.checked_at).total_seconds() > z.patrol_interval_s:
+            row["status"] = "stale"
+        elif last.coverage_fraction >= VALID_COVERAGE and last.people_count < exp["expected"]:
+            row["status"], row["reason"] = "warning", "count_mismatch"  # T-EDGE-9: not an alert
+        else:
+            row["status"] = "clear"
+        out.append(row)
+    return out

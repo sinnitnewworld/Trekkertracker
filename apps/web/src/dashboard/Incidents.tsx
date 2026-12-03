@@ -56,6 +56,7 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
   const inc = usePoll<IncidentDto>(base);
   const script = usePoll<RadioScriptDto>(`${base}/radio-script`, 60000);
   const contacts = usePoll<Contacts>(siteUrl(siteId, '/contacts'), 60000);
+  const overdue = usePoll<{ incident_id: string; last_error: string | null }[]>(siteUrl(siteId, '/notifications/overdue'), 30000);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -109,8 +110,14 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
           <h1 className="text-title">{i.code}</h1>
           <StatusBadge status={i.status} />
         </div>
-        <Updated at={inc.updatedAt} error={inc.error} />
+        <div className="row">
+          <Button size="sm" onClick={() => go(`incidents/${incidentId}/briefing`)}>Full-screen briefing</Button>
+          <Updated at={inc.updatedAt} error={inc.error} />
+        </div>
       </div>
+      {overdue.data && overdue.data.filter((n) => n.incident_id === incidentId).length > 0 && (
+        <p className="notice is-error" role="alert">SMS not sent yet after 10 minutes{overdue.data.find((n) => n.incident_id === incidentId)?.last_error ? ` (${overdue.data.find((n) => n.incident_id === incidentId)?.last_error})` : ''}. Use the radio, or send it from a phone with signal.</p>
+      )}
       {message && <p className={`notice ${message.ok ? 'is-ok' : 'is-error'}`} role="status">{message.text}</p>}
       <DashboardGrid>
         {script.data ? (
@@ -175,6 +182,26 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
           )}
         </Card>
       </DashboardGrid>
+    </div>
+  );
+}
+
+/** On-site briefing (TRD §9.4): the radio script full screen, for a team at the control point. */
+export function BriefingPage({ siteId, incidentId, go }: { siteId: string; incidentId: string; go: (to: string) => void }) {
+  const script = usePoll<RadioScriptDto>(siteUrl(siteId, `/incidents/${incidentId}/radio-script`), 30000);
+  return (
+    <div className="briefing">
+      <div className="row-between no-print">
+        <Button onClick={() => go(`incidents/${incidentId}`)}>Back to the incident</Button>
+        <Button onClick={() => window.print()}>Print</Button>
+      </div>
+      {!script.data ? <Card loading /> : (
+        <>
+          <h1 className="text-display">{script.data.code}</h1>
+          {script.data.lines.map((l, i) => <p key={i} className="big">{l}</p>)}
+          <div><p className="muted">Location</p><p className="coords">{script.data.coords ?? 'No position yet'}</p></div>
+        </>
+      )}
     </div>
   );
 }
