@@ -150,3 +150,197 @@ def test_group_spread_out_along_the_trail_by_gps(client, make, db):
     r = [x for x in evaluate(db, site.id, at(30)) if x["rule"] == "A5"]
     assert len(r) == 1 and r[0]["title"].startswith("G-1 is spread over 9")
     assert r[0]["title"].endswith("1 person ahead of the rest")
+
+
+# ------------------------------------------------------------------ weather forecast (F-OPS-2) and flight plan
+
+def _open_meteo_answer(wind=3.0, rain_mm=0.0, temp=22.0):
+    hours = [f"2026-12-03T{h:02d}:00" for h in range(12)]
+    return {"current": {"temperature_2m": temp, "wind_speed_10m": wind, "wind_gusts_10m": wind * 1.3,
+                        "precipitation": rain_mm},
+            "hourly": {"time": hours, "temperature_2m": [temp] * 12, "wind_speed_10m": [wind] * 12,
+                       "precipitation": [rain_mm] * 12, "precipitation_probability": [10] * 12}}
+
+
+def test_forecast_is_cached_and_used_to_start_a_patrol(client, make, db, monkeypatch):
+    from tt_server import weather
+    from tt_server.config import get_settings
+    from tt_server.models.platform import Site
+
+    monkeypatch.setattr(get_settings(), "weather", "open-meteo")
+    monkeypatch.setattr("tt_server.aerial.patrols.is_night", lambda *a: False)
+    site, cfg, atom = flyable_site(client, make, db)
+    site = db.get(Site, site.id)
+    site.settings = {**site.settings, "base": {"lat": 13.2, "lon": 75.7}}
+    db.commit()
+    asked = []
+    windy = lambda url: asked.append(url) or _open_meteo_answer(wind=12.0)  # noqa: E731
+    assert weather.refresh(db, site, get=windy)["refreshed"]
+    db.commit()
+    assert "latitude=13.2000" in asked[0] and "wind_speed_unit=ms" in asked[0]
+    wx = client.get(f"/app/v1/sites/{site.id}/weather").json()
+    assert wx["state"] == "fresh" and wx["wind_ms"] == 12.0 and len(wx["hours"]) == 12
+    assert "Wind 12 m/s" in wx["drones"][0]["problems"][0]
+    # No conditions typed in: the fresh forecast is used, and it's too windy.
+    r = client.post(f"/app/v1/sites/{site.id}/patrols", json={"drone_id": str(atom.id), "battery_pct": 90})
+    assert r.status_code == 423 and "outside this drone's limits" in r.json()["title"], r.text
+    assert "Wind 12 m/s" in r.json()["detail"]
+    # Offline: the fetch fails and the cached forecast stays.
+    def offline(url):
+        raise OSError("Network is unreachable")
+    assert weather.refresh(db, site, get=offline, force=True)["reason"] == "offline"
+    db.commit()
+    wx = client.get(f"/app/v1/sites/{site.id}/weather").json()
+    assert wx["wind_ms"] == 12.0 and "unreachable" in wx["error"]
+    calm = lambda url: _open_meteo_answer(wind=3.0)  # noqa: E731
+    weather.refresh(db, site, get=calm, force=True)
+    db.commit()
+    r = client.post(f"/app/v1/sites/{site.id}/patrols", json={"drone_id": str(atom.id), "battery_pct": 90})
+    assert r.status_code == 201, r.text
+
+
+def test_rain_levels():
+    from tt_server.weather import rain_level
+    assert [rain_level(x) for x in (None, 0.0, 0.5, 3.0)] == ["none", "none", "light", "heavy"]
+
+
+def test_flight_plan_fits_zones_to_the_battery(client, make, db):
+    from tt_server.models.platform import Site
+
+    site, cfg, atom = flyable_site(client, make, db)
+    s = db.get(Site, site.id)
+    s.settings = {**s.settings, "base": {"lat": 13.2, "lon": 75.7}}
+    db.commit()
+    url = f"/app/v1/sites/{site.id}/planner/flight-plan"
+    full = client.get(url, params={"drone_id": str(atom.id), "battery_pct": 100}).json()
+    assert full["flight_min"] == 32 and len(full["zones"]) == len(cfg["zones"]) and full["spare_min"] > 0
+    low = client.get(url, params={"drone_id": str(atom.id), "battery_pct": 22}).json()
+    assert low["zones"] == [] and "Not enough battery" in low["note"]
+    cold = client.get(url, params={"drone_id": str(atom.id), "battery_pct": 100, "temp_c": 2}).json()
+    assert cold["cold"] and cold["flight_min"] < full["flight_min"]
+    assert client.get(url, params={"drone_id": str(atom.id), "battery_pct": 0}).status_code == 422
+
+
+# ------------------------------------------------------------------ booking imports (F-REG-3, F-SITE-9)
+
+def test_csv_import_checks_every_row_like_the_api(client, make, db):
+    from tt_server.models.people import Registration
+
+    from .test_booking_checkin import DATE, partner_key, setup
+
+    site, cfg, _ = setup(client, make, db)
+    acct, _h = partner_key(make, db, site)
+    csv = ("booking_ref,route,trek_date,start_time,participant_count,minors_present,guardian_consent_confirmed\n"
+           f"BK-501,Route A,{DATE},07:30,6,no,\n"
+           f"BK-502,route a,{DATE},07:30,3,yes,\n"            # minors without consent
+           f"BK-503,Nowhere,{DATE},07:30,2,no,\n"            # unknown route
+           f"9876543210,Route A,{DATE},07:30,2,no,\n"  # a phone number as the reference
+           f"BK-504,Route A,{DATE},09:00,2,no,\n")            # no trek at that time
+    url = f"/app/v1/sites/{site.id}/imports/bookings"
+    dry = client.post(url, params={"operator_account_id": str(acct.id)}, content=csv)
+    assert dry.status_code == 200, dry.text
+    d = dry.json()
+    assert d["dry_run"] and d["created"] == 1 and d["failed"] == 4 and d["rows"] == 5
+    why = {r["booking_ref"]: r["errors"][0]["message"] for r in d["results"] if r["errors"]}
+    assert "consent" in why["BK-502"] and "Nowhere" in why["BK-503"] and "phone" in why["9876543210"]
+    assert "No trek" in why["BK-504"]
+    assert db.scalar(select(func.count()).select_from(Registration).where(Registration.site_id == site.id)) == 0
+    real = client.post(url, params={"operator_account_id": str(acct.id), "dry_run": "false"}, content=csv).json()
+    assert real["created"] == 1
+    reg = db.scalars(select(Registration).where(Registration.booking_ref == "BK-501")).one()
+    assert reg.source == "import" and reg.participant_count == 6
+    # Again: the same booking is updated, not duplicated.
+    again = client.post(url, params={"operator_account_id": str(acct.id), "dry_run": "false"},
+                        content=csv.replace(",6,no", ",7,no")).json()
+    assert again["updated"] == 1 and again["created"] == 0
+    assert client.post(url, params={"operator_account_id": str(acct.id)}, content="ref,date\nx,y\n").status_code == 422
+    # The company uploads its own file from the company page.
+    login_as(client, make, "company_manager", scope="company", account=acct)
+    own = client.post("/app/v1/company/imports/bookings", params={"site_id": str(site.id)},
+                      content=f"booking_ref,route,trek_date,start_time,participant_count\nBK-600,Route A,{DATE},07:30,4\n")
+    assert own.status_code == 200 and own.json()["created"] == 1, own.text
+
+
+def test_permit_portal_export_is_read_through_the_saved_mapping(client, make, db):
+    from tt_server.models.people import Registration
+
+    from .test_booking_checkin import setup
+
+    site, cfg, _ = setup(client, make, db)
+    walkin = make.account("Walk-in (permit portal)")
+    login_as(client, make, "site_lead", site)
+    url = f"/app/v1/sites/{site.id}/imports"
+    assert client.post(f"{url}/permits", content="x").status_code == 409  # no mapping yet
+    m = client.put(f"{url}/permit-mapping", json={
+        "operator_account_id": str(walkin.id), "date_format": "%d/%m/%Y",
+        "columns": {"booking_ref": "Permit No", "trek_date": "Date of Visit", "participant_count": "No. of Persons",
+                    "route": "Trek"},
+        "defaults": {"start_time": "07:30", "minors_present": "no"}})
+    assert m.status_code == 200, m.text
+    export = ("Permit No,Visitor Name,Mobile,ID Proof No,Date of Visit,No. of Persons,Trek\n"
+              "KFD-2026-0091,Asha Rao,9876543210,XXXX1234,14/12/2026,3,Route A\n")
+    r = client.post(f"{url}/permits", params={"dry_run": "false"}, content=export).json()
+    assert r["created"] == 1 and sorted(r["ignored_columns"]) == ["ID Proof No", "Mobile", "Visitor Name"]
+    reg = db.scalars(select(Registration).where(Registration.booking_ref == "KFD-2026-0091")).one()
+    assert reg.operator_account_id == walkin.id and reg.participant_count == 3
+    # Nothing from the ignored columns is stored anywhere.
+    from sqlalchemy import text
+    hit = db.scalar(text("SELECT count(*) FROM sync.outbox WHERE payload::text LIKE '%Asha%' "
+                         "OR payload::text LIKE '%9876543210%'"))
+    assert hit == 0
+
+
+# ------------------------------------------------------------------ break-glass (F-ROLE-7, T-ROLE-10)
+
+def test_break_glass_is_asked_approved_time_limited_and_audited(client, make, db):
+    from tt_server.models.operations import AuditEvent
+
+    from .conftest import totp_now
+
+    site = make.site()
+    support, secret = make.user(username=f"support-{uuid.uuid4().hex[:6]}")
+    make.grant(support, "support_engineer", "site", site)
+
+    def as_support():
+        r = client.post("/app/v1/session/login", json={"username": support.username, "password": "correct horse",
+                                                       "totp": totp_now(secret)})
+        assert r.status_code == 200
+
+    as_support()
+    base = f"/app/v1/sites/{site.id}"
+    assert client.get(f"{base}/overview").status_code == 403  # no access to site data by default
+    assert client.post(f"{base}/break-glass", json={"reason": "short", "hours": 2}).status_code == 422
+    assert client.post(f"{base}/break-glass", json={"reason": "Rule A6 fires twice", "hours": 5}).status_code == 422
+    ask = client.post(f"{base}/break-glass", json={"reason": "Rule A6 fires twice for one group", "hours": 2})
+    assert ask.status_code == 201 and ask.json()["status"] == "pending"
+    gid = ask.json()["id"]
+    assert client.post(f"{base}/break-glass/{gid}/approve").status_code == 403  # can't approve your own
+    # An operator sees the request but can't approve; the site lead can.
+    login_as(client, make, "operator", site)
+    assert client.get(f"{base}/break-glass").json()[0]["status"] == "pending"
+    assert client.post(f"{base}/break-glass/{gid}/approve").status_code == 403
+    login_as(client, make, "site_lead", site)
+    ok = client.post(f"{base}/break-glass/{gid}/approve", json={"note": "Until the fix"})
+    assert ok.status_code == 200 and ok.json()["status"] == "active"
+    ends = datetime.fromisoformat(ok.json()["ends_at"])
+    assert 7190 <= (ends - datetime.fromisoformat(ok.json()["starts_at"])).total_seconds() <= 7210
+    assert client.post(f"{base}/break-glass/{gid}/approve").status_code == 409
+    # Now the engineer can read the site, read-only, and every request is logged.
+    as_support()
+    assert client.get(f"{base}/overview").status_code == 200
+    assert client.post(f"{base}/no-fly", json={"reason": "weather"}).status_code == 403
+    logged = db.scalars(select(AuditEvent).where(AuditEvent.action == "breakglass.access",
+                                                 AuditEvent.site_id == site.id)).all()
+    assert len(logged) == 1 and logged[0].entity_id.endswith("/overview")
+    mine = client.get("/app/v1/break-glass/mine").json()
+    assert mine[0]["status"] == "active" and mine[0]["site"] == site.name
+    # The site lead ends it early; access stops at once.
+    login_as(client, make, "site_lead", site)
+    assert client.post(f"{base}/break-glass/{gid}/end").json()["status"] == "ended"
+    as_support()
+    assert client.get(f"{base}/overview").status_code == 403
+    actions = {a.action for a in db.scalars(select(AuditEvent).where(AuditEvent.entity_id == gid)).all()}
+    assert {"breakglass.requested", "breakglass.approved", "breakglass.ended"} <= actions
+    # Only support engineers can ask.
+    login_as(client, make, "operator", site)
+    assert client.post(f"{base}/break-glass", json={"reason": "I want to look around"}).status_code == 403

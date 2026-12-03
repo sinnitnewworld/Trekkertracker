@@ -139,8 +139,11 @@ class BreakGlassGrant(Base):
     site_id: Mapped[uuid.UUID | None] = fk("platform.site.id", nullable=True)
     reason: Mapped[str] = mapped_column(Text)
     approved_by: Mapped[uuid.UUID | None] = fk("platform.user.id", nullable=True)
-    starts_at: Mapped[datetime] = ts(nullable=False)
-    ends_at: Mapped[datetime] = ts(nullable=False)
+    starts_at: Mapped[datetime] = ts(nullable=False)  # when asked, until approved; then when access began
+    ends_at: Mapped[datetime] = ts(nullable=False)  # = starts_at while pending
+    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending | active | refused | ended
+    hours: Mapped[int] = mapped_column(Integer, default=2)  # asked for, at most 4 (T-ROLE-10)
+    decided_at: Mapped[datetime | None] = ts()
 
 
 class Permission(Base):

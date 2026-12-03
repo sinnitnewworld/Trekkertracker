@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     # Satellite messenger (T-MD-8): "manual" (the camp operator sends the text shown on screen), "http:<url>"
     # (a provider gateway that takes a POST), or "" (none). Status summary every satellite_every_h hours.
     satellite: str = ""
+    # Live weather forecast (R4, F-OPS-2): "", "open-meteo" or "http:<url>". See weather.py.
+    weather: str = ""
     satellite_every_h: float = 6
     satellite_max_chars: int = 160
 

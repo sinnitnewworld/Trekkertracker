@@ -44,6 +44,8 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
     "authority_viewer": frozenset({"authority.view", "report.view", "evidence.export.request"}),
     "authority_approver": frozenset({"authority.view", "report.view", "evidence.export.request",
                                      "evidence.export.approve"}),
+    # Not assignable: comes only from an approved, time-limited break-glass grant (T-ROLE-10). Read-only.
+    "break_glass": frozenset({"dashboard.view", "video.view", "evidence.view", "report.view", "audit.view"}),
 }
 
 # Which scope each role may be assigned at (doc 11 §11.2, §11.4).
@@ -61,6 +63,7 @@ ROLE_SCOPES: Final[dict[str, frozenset[str]]] = {
     "company_guide": frozenset({"company_site"}),
     "authority_viewer": frozenset({"site"}),
     "authority_approver": frozenset({"site"}),
+    "break_glass": frozenset(),  # never assigned: only an approved break-glass grant gives it
 }
 
 # Actions that need a fresh second-factor check (doc 11 ⚠, T-ROLE-4).

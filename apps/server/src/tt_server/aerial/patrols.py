@@ -49,7 +49,7 @@ def current_conditions(site: Site, given: dict | None, now: datetime) -> dict | 
         return {**given, "source": given.get("source", "pilot")}
     wx = (site.settings or {}).get("weather")
     if wx and wx.get("at") and now - datetime.fromisoformat(wx["at"]) <= FORECAST_FRESH:
-        return {k: wx.get(k) for k in ("rain", "wind_ms", "temp_c")} | {"source": "forecast"}
+        return {k: wx.get(k) for k in ("rain", "wind_ms", "gust_ms", "temp_c")} | {"source": "forecast"}
     return None
 
 
@@ -62,6 +62,9 @@ def weather_problems(profile: dict, cond: dict) -> list[str]:
     wind = cond.get("wind_ms")
     if wind is not None and float(wind) > lim["max_wind_ms"]:
         out.append(f"Wind {float(wind):g} m/s is above the {lim['max_wind_ms']:g} m/s limit")
+    gust = cond.get("gust_ms")
+    if gust is not None and float(gust) > lim["max_wind_ms"] * 1.5:
+        out.append(f"Gusts of {float(gust):g} m/s are too strong for this drone")
     temp = cond.get("temp_c")
     if temp is not None and not lim["min_temp_c"] <= float(temp) <= lim["max_temp_c"]:
         out.append(f"Temperature {float(temp):g} °C is outside {lim['min_temp_c']:g}–{lim['max_temp_c']:g} °C")

@@ -64,6 +64,11 @@ def partner(authorization: str = Header(""), db: Session = Depends(get_session))
     return Partner(key)
 
 
+def _allowed_account_site(db: Session, account_id: uuid.UUID, site_id: uuid.UUID) -> bool:
+    return db.scalar(select(OperatorSite.site_id).where(OperatorSite.operator_account_id == account_id,
+                                                        OperatorSite.site_id == site_id)) is not None
+
+
 def _allowed_site(db: Session, p: Partner, site_id: uuid.UUID) -> bool:
     return db.scalars(select(OperatorSite).where(OperatorSite.operator_account_id == p.account_id,
                                                  OperatorSite.site_id == site_id)).first() is not None
@@ -163,65 +168,70 @@ async def upsert_registration(request: Request, idempotency_key: str | None = He
             body = RegistrationIn.model_validate_json(raw)
         except ValidationError as e:
             return 422, _problem_body("validation_failed", "Validation failed", _validation_errors(e))
-        errors = []
-        for field, value in [("booking_ref", body.booking_ref)] + [
-                (f"groups[{i}].label", g.label) for i, g in enumerate(body.groups or []) if g.label]:
-            reason = screen(value)
-            if reason:
-                errors.append({"field": field, "code": "pii_detected", "message": reason})
-        if body.minors_present and body.guardian_consent_confirmed is not True:
-            errors.append({"field": "guardian_consent_confirmed", "code": "consent_required",
-                           "message": "Confirm parental consent was collected when minors are present"})
-        if body.groups and sum(g.size for g in body.groups) != body.participant_count:
-            errors.append({"field": "groups", "code": "sum_mismatch",
-                           "message": "Group sizes must add up to participant_count"})
-        if errors:
-            screened = [e for e in errors if e["code"] == "pii_detected"]
-            if screened:
-                audit.record(db, action="booking.pii_rejected", actor_kind="partner", actor_id=str(p.account_id),
-                             payload={"fields": [e["field"] for e in screened]})
-            return 422, _problem_body("validation_failed", "Validation failed", errors)
-        if not _allowed_site(db, p, body.site_id):
-            return 403, _problem_body("site_scope", "You can't book this site")
-        route = published_route(db, body.site_id, body.route_id)
-        if route is None:
-            return 422, _problem_body("unknown_route", "No published route with that route_id at this site")
-        hh, mm = map(int, body.start_time.split(":"))
-        from datetime import time as _time
-
-        st = _time(hh, mm)
-        trek = db.scalars(select(Trek).join(Route, Route.id == Trek.route_id)
-                          .where(Trek.site_id == body.site_id, Route.stable_id == body.route_id,
-                                 Trek.start_date == body.trek_date, Trek.start_time == st)).first()
-        site = db.get(Site, body.site_id)
-        if trek is None:
-            if not (site.settings or {}).get("allow_auto_create_trek"):
-                return 422, _problem_body("unknown_trek", "No trek is scheduled for that route, date and time")
-            trek = create_trek(db, body.site_id, route, body.trek_date, st,
-                               int((site.settings or {}).get("default_trek_duration_min", 480)))
-        reg = db.scalars(select(Registration).where(Registration.operator_account_id == p.account_id,
-                                                    Registration.booking_ref == body.booking_ref)).first()
-        created = reg is None
-        if reg is not None and reg.status != "booked" and reg.participant_count != body.participant_count:
-            return 409, _problem_body("already_checked_in", "This booking has started; counts can't change now")
-        if created:
-            reg = Registration(site_id=body.site_id, operator_account_id=p.account_id, booking_ref=body.booking_ref,
-                               trek_id=trek.id, participant_count=body.participant_count, source="api",
-                               minors_present=body.minors_present,
-                               guardian_consent_confirmed=bool(body.guardian_consent_confirmed))
-            db.add(reg)
-        else:
-            reg.trek_id, reg.participant_count = trek.id, body.participant_count
-            reg.minors_present = body.minors_present
-            reg.guardian_consent_confirmed = bool(body.guardian_consent_confirmed)
-            reg.updated_at = datetime.now(reg.updated_at.tzinfo)
-        db.flush()
-        if body.groups and reg.status == "booked":
-            _replace_planned_groups(db, reg, trek, body.groups)
-        emit(db, reg)
-        return (201 if created else 200), _reg_out(db, reg)
+        return apply_registration(db, p.account_id, body, "api")
 
     return _with_idempotency(db, f"partner:{p.account_id}", idempotency_key, raw, run)
+
+
+def apply_registration(db: Session, account_id: uuid.UUID, body: RegistrationIn, source: str) -> tuple[int, dict]:
+    """Creates or updates one booking: the same checks for the API and for CSV or permit-portal imports (D48)."""
+    errors = []
+    for field, value in [("booking_ref", body.booking_ref)] + [
+            (f"groups[{i}].label", g.label) for i, g in enumerate(body.groups or []) if g.label]:
+        reason = screen(value)
+        if reason:
+            errors.append({"field": field, "code": "pii_detected", "message": reason})
+    if body.minors_present and body.guardian_consent_confirmed is not True:
+        errors.append({"field": "guardian_consent_confirmed", "code": "consent_required",
+                       "message": "Confirm parental consent was collected when minors are present"})
+    if body.groups and sum(g.size for g in body.groups) != body.participant_count:
+        errors.append({"field": "groups", "code": "sum_mismatch",
+                       "message": "Group sizes must add up to participant_count"})
+    if errors:
+        screened = [e for e in errors if e["code"] == "pii_detected"]
+        if screened:
+            audit.record(db, action="booking.pii_rejected", actor_kind="partner", actor_id=str(account_id),
+                         payload={"fields": [e["field"] for e in screened]})
+        return 422, _problem_body("validation_failed", "Validation failed", errors)
+    if not _allowed_account_site(db, account_id, body.site_id):
+        return 403, _problem_body("site_scope", "You can't book this site")
+    route = published_route(db, body.site_id, body.route_id)
+    if route is None:
+        return 422, _problem_body("unknown_route", "No published route with that route_id at this site")
+    hh, mm = map(int, body.start_time.split(":"))
+    from datetime import time as _time
+
+    st = _time(hh, mm)
+    trek = db.scalars(select(Trek).join(Route, Route.id == Trek.route_id)
+                      .where(Trek.site_id == body.site_id, Route.stable_id == body.route_id,
+                             Trek.start_date == body.trek_date, Trek.start_time == st)).first()
+    site = db.get(Site, body.site_id)
+    if trek is None:
+        if not (site.settings or {}).get("allow_auto_create_trek"):
+            return 422, _problem_body("unknown_trek", "No trek is scheduled for that route, date and time")
+        trek = create_trek(db, body.site_id, route, body.trek_date, st,
+                           int((site.settings or {}).get("default_trek_duration_min", 480)))
+    reg = db.scalars(select(Registration).where(Registration.operator_account_id == account_id,
+                                                Registration.booking_ref == body.booking_ref)).first()
+    created = reg is None
+    if reg is not None and reg.status != "booked" and reg.participant_count != body.participant_count:
+        return 409, _problem_body("already_checked_in", "This booking has started; counts can't change now")
+    if created:
+        reg = Registration(site_id=body.site_id, operator_account_id=account_id, booking_ref=body.booking_ref,
+                           trek_id=trek.id, participant_count=body.participant_count, source=source,
+                           minors_present=body.minors_present,
+                           guardian_consent_confirmed=bool(body.guardian_consent_confirmed))
+        db.add(reg)
+    else:
+        reg.trek_id, reg.participant_count = trek.id, body.participant_count
+        reg.minors_present = body.minors_present
+        reg.guardian_consent_confirmed = bool(body.guardian_consent_confirmed)
+        reg.updated_at = datetime.now(reg.updated_at.tzinfo)
+    db.flush()
+    if body.groups and reg.status == "booked":
+        _replace_planned_groups(db, reg, trek, body.groups)
+    emit(db, reg)
+    return (201 if created else 200), _reg_out(db, reg)
 
 
 def _replace_planned_groups(db: Session, reg: Registration, trek: Trek, groups: list[GroupIn]) -> None:

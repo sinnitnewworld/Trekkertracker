@@ -143,3 +143,35 @@ def next_instruction(db: Session, patrol: Patrol, now: datetime | None = None) -
     db.add(ins)
     db.flush()
     return as_dict(db, ins, patrol, now)
+
+
+def flight_plan(db: Session, site_id: uuid.UUID, drone: Drone, battery_pct: int, temp_c: float | None,
+                now: datetime) -> dict:
+    """Battery and flight-time plan for one flight (F-DRN-7): the zones that fit, in priority order, with the time
+    each takes (fly there, scan) and the flight back, keeping 20 % of a full battery in hand. An estimate from the
+    drone's rated flight time; the test drones report no live battery level."""
+    prof = drone.capability_profile or profile_for(drone.model)
+    full = float(prof.get("max_flight_min", 20))
+    cold = float(prof.get("cold_factor", 0.8)) if temp_c is not None and temp_c < 10 else 1.0
+    have = battery_pct / 100 * full * cold
+    margin = full * RETURN_MARGIN
+    speed = float(prof.get("cruise_ms", 6.0)) * 60  # metres per minute
+    base = site_point(db.get(Site, site_id))
+    pos = (base[1], base[0]) if base else None  # (lon, lat)
+    used, zones = 0.0, []
+    for z in priorities(db, site_id, now, thermal=bool(prof.get("thermal"))):
+        lon, lat = _target(db, z["zone_id"])
+        there = distance_m(pos[1], pos[0], lat, lon) / speed if pos else 0
+        back = distance_m(base[0], base[1], lat, lon) / speed if base else 0
+        scan = min(90, 30 + 10 * len(z["groups"])) / 60
+        if used + there + scan + back > have - margin:
+            break
+        used += there + scan
+        pos = (lon, lat)
+        zones.append({"zone_id": z["zone_id"], "label": z["label"], "minutes": round(there + scan, 1),
+                      "reinspect": z.get("reinspect", False)})
+    back = distance_m(base[0], base[1], pos[1], pos[0]) / speed if base and pos else 0
+    total = used + back
+    return {"flight_min": round(have, 1), "safety_margin_min": round(margin, 1), "cold": cold < 1,
+            "zones": zones, "planned_min": round(total, 1), "spare_min": round(have - margin - total, 1),
+            "note": None if zones else "Not enough battery for even one zone and the way back"}

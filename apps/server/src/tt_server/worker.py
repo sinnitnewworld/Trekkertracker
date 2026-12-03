@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import links, retention, webhooks
+from . import links, retention, weather, webhooks
 from .api.partner import send_daily_reports
 from .config import get_settings
 from .db import get_session
@@ -35,6 +35,10 @@ def run_once(db: Session, now: datetime | None = None, site_ids: list[uuid.UUID]
     update_where(db, VideoSource, VideoSource.status == "live", VideoSource.last_frame_at < now - timedelta(seconds=15),
                  status="stalled")
     for sid in site_ids:
+        if get_settings().weather and get_settings().role != "cloud":
+            site = db.get(Site, sid)
+            if site is not None:
+                weather.refresh(db, site, now)
         alerts = evaluate(db, sid, now)
         pages = page_unacknowledged(db, sid, now)
         sms = deliver_queued(db, sid, now)

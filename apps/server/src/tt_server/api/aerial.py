@@ -15,9 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, weather
 from ..aerial import planner
-from ..aerial.patrols import Blocked, current_conditions, end_patrol, new_live_source, start_checks, stream_addresses
+from ..aerial.patrols import (Blocked, current_conditions, end_patrol, new_live_source, start_checks, stream_addresses,
+                              weather_problems)
 from ..aerial.profiles import PROFILES, RELAY_MASKS, limits, profile_for
 from ..auth.principal import Principal, load_principal
 from ..auth.security import token_hash
@@ -274,11 +275,47 @@ def planner_next(site_id: uuid.UUID, patrol_id: uuid.UUID, db: Session = Depends
     return {"instruction": nxt, "battery": planner.battery_advice(db, pt, None, 0, _now())}
 
 
+@router.get("/planner/flight-plan")
+def flight_plan(site_id: uuid.UUID, drone_id: uuid.UUID, battery_pct: int = 100, temp_c: float | None = None,
+                db: Session = Depends(get_session), _: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """How many zones one battery covers, before take-off (F-DRN-7)."""
+    d = db.get(Drone, drone_id)
+    if d is None or d.site_id != site_id:
+        raise problem(404, "not_found", "Drone not found")
+    if not 1 <= battery_pct <= 100:
+        raise problem(422, "validation_failed", "Battery must be 1–100 %")
+    if temp_c is None:
+        temp_c = ((db.get(Site, site_id).settings or {}).get("weather") or {}).get("temp_c")
+    return planner.flight_plan(db, site_id, d, battery_pct, temp_c, _now())
+
+
+@router.get("/weather")
+def get_weather(site_id: uuid.UUID, db: Session = Depends(get_session),
+                _: Principal = Depends(require_any("patrol.fly", "dashboard.view"))):
+    """The cached forecast (F-OPS-2), its age, and whether each drone may fly in it."""
+    site = db.get(Site, site_id)
+    out = weather.status(site, _now())
+    cond = current_conditions(site, None, _now())
+    out["drones"] = [{"drone_id": d.id, "label": d.label,
+                      "problems": weather_problems(d.capability_profile or profile_for(d.model), cond) if cond else None}
+                     for d in db.scalars(select(Drone).where(Drone.site_id == site_id).order_by(Drone.label)).all()]
+    return out
+
+
+@router.post("/weather/refresh")
+def refresh_weather(site_id: uuid.UUID, db: Session = Depends(get_session),
+                    _: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    site = db.get(Site, site_id)
+    res = weather.refresh(db, site, _now(), force=True)
+    db.commit()
+    return {**res, **weather.status(site, _now())}
+
+
 @router.get("/planner/queue")
 def planner_queue(site_id: uuid.UUID, db: Session = Depends(get_session),
                   _: Principal = Depends(require("dashboard.view"))):
     return [{"zone_id": z["zone_id"], "label": z["label"], "priority": z["priority"], "status": z["status"],
-             "expected": z["expected"]} for z in planner.priorities(db, site_id, _now())]
+             "expected": z["expected"], "reinspect": z["reinspect"]} for z in planner.priorities(db, site_id, _now())]
 
 
 def _instruction(db: Session, site_id: uuid.UUID, ins_id: uuid.UUID) -> tuple[PlannerInstruction, Patrol]:

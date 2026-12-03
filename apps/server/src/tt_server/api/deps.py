@@ -49,10 +49,21 @@ def current_principal(sess: AuthSession = Depends(current_session), db: Session 
     return p
 
 
+def _log_break_glass(db: Session, p: Principal, site_id, request: Request, permission: str) -> None:
+    """Every request made with break-glass access is in the audit log (T-ROLE-10)."""
+    from .. import audit  # noqa: PLC0415
+
+    audit.record(db, action="breakglass.access", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="request", entity_id=request.url.path[:120],
+                 payload={"method": request.method, "path": request.url.path, "permission": permission})
+    db.commit()
+
+
 def require(permission: str) -> Callable[..., Principal]:
     """Dependency factory: permission at the request's site (path or query `site_id`), plus step-up if needed."""
 
-    def check(request: Request, p: Principal = Depends(current_principal)) -> Principal:
+    def check(request: Request, p: Principal = Depends(current_principal),
+              db: Session = Depends(get_session)) -> Principal:
         raw = request.path_params.get("site_id") or request.query_params.get("site_id") or get_settings().site_id
         site_id = None
         if raw:
@@ -61,6 +72,8 @@ def require(permission: str) -> Callable[..., Principal]:
             site_id = uuid.UUID(str(raw))
         if not p.can(permission, site_id):
             raise problem(status.HTTP_403_FORBIDDEN, "forbidden", "You don't have permission for this action")
+        if p.only_by_break_glass(permission, site_id):
+            _log_break_glass(db, p, site_id, request, permission)
         if permission in STEP_UP and permission not in NEVER_STEP_UP and not p.stepped_up:
             raise problem(status.HTTP_403_FORBIDDEN, "step_up_required", "Enter your authenticator code again")
         return p
@@ -71,13 +84,17 @@ def require(permission: str) -> Callable[..., Principal]:
 def require_any(*permissions: str) -> Callable[..., Principal]:
     """Passes if the caller has any one of the permissions at the request's site (no step-up)."""
 
-    def check(request: Request, p: Principal = Depends(current_principal)) -> Principal:
+    def check(request: Request, p: Principal = Depends(current_principal),
+              db: Session = Depends(get_session)) -> Principal:
         import uuid
 
         raw = request.path_params.get("site_id") or get_settings().site_id
         site_id = uuid.UUID(str(raw)) if raw else None
-        if not any(p.can(perm, site_id) for perm in permissions):
+        allowed = [perm for perm in permissions if p.can(perm, site_id)]
+        if not allowed:
             raise problem(status.HTTP_403_FORBIDDEN, "forbidden", "You don't have permission for this action")
+        if all(p.only_by_break_glass(perm, site_id) for perm in allowed):
+            _log_break_glass(db, p, site_id, request, allowed[0])
         return p
 
     return check

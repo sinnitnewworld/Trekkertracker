@@ -25,6 +25,14 @@ class Principal:
     kind: str
     grants: list[Grant] = field(default_factory=list)
     stepped_up: bool = False
+    break_glass_sites: set = field(default_factory=set)
+
+    def only_by_break_glass(self, permission: str, site_id: uuid.UUID | None) -> bool:
+        """True when this permission at this site comes from break-glass alone (so the access is logged)."""
+        if site_id not in self.break_glass_sites:
+            return False
+        return not any(permission in ROLE_PERMISSIONS[g.role] and g.role != "break_glass" and (
+            g.scope_type == "platform" or g.scope_type == "company" or g.site_id == site_id) for g in self.grants)
 
     def permissions(self, site_id: uuid.UUID | None = None) -> set[str]:
         """Permissions that apply at a site (or platform-wide when site_id is None)."""
@@ -62,4 +70,10 @@ def load_principal(db: Session, user: User, at: datetime | None = None) -> Princ
         for r in rows
         if (r.valid_from is None or r.valid_from <= at) and (r.valid_until is None or r.valid_until > at)
     ]
-    return Principal(user_id=user.id, kind=user.kind, grants=grants)
+    from ..models.platform import BreakGlassGrant  # noqa: PLC0415
+
+    glass = db.scalars(select(BreakGlassGrant).where(
+        BreakGlassGrant.user_id == user.id, BreakGlassGrant.status == "active", BreakGlassGrant.starts_at <= at,
+        BreakGlassGrant.ends_at > at)).all()
+    grants += [Grant("break_glass", "site", g.site_id, None, None) for g in glass if g.site_id]
+    return Principal(user_id=user.id, kind=user.kind, grants=grants, break_glass_sites={g.site_id for g in glass})
