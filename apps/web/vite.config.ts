@@ -15,7 +15,7 @@ export default defineConfig({
     },
   },
   server: {
-    proxy: { '/app': api, '/api': api, '/health': api },
+    proxy: { '/app': { target: api, ws: true }, '/api': api, '/health': api, '/media': api },
     fs: { allow: [resolve(__dirname, '../..')] },
   },
   build: {
@@ -24,6 +24,7 @@ export default defineConfig({
         dashboard: resolve(__dirname, 'index.html'),
         checkpoint: resolve(__dirname, 'checkpoint.html'),
         tracker: resolve(__dirname, 'tracker.html'),
+        pilot: resolve(__dirname, 'pilot.html'),
       },
     },
   },

@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     # How often the field-station worker runs rules, paging and delivery.
     worker_interval_s: int = 15
 
+    # Night rule (T-MD-9): no drone checks after dusk without thermal. Only browser tests and demos run at any hour
+    # turn this off; the readiness check fails while it is off.
+    night_rule: bool = True
+
     # ---- drones and video (R1 step 7) ----
     # Address drones and relay apps push to, as seen from the site Wi-Fi (shown with a QR code per patrol).
     media_host: str = "field-station.local"

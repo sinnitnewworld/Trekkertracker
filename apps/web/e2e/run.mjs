@@ -6,6 +6,8 @@
 import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -48,6 +50,11 @@ async function check(name, fn) {
 }
 
 const browser = await chromium.launch();
+let vision = null;
+/** Stops the analysis runner and its children (uv starts python as a child). */
+function stopVision() {
+  if (vision) { try { process.kill(-vision.pid, 'SIGTERM'); } catch { /* already gone */ } vision = null; }
+}
 const errors = [];
 async function context(opts) {
   const ctx = await browser.newContext({ baseURL: base, ...opts });
@@ -287,6 +294,81 @@ try {
     await t.getByText("That wristband isn't active").waitFor();
   });
 
+  // ---------------------------------------------------------------- pilot page (phone), live analysis, drones page
+  const pc = await context({ ...devices['Pixel 7'] });
+  const pl = await pc.newPage();
+  const lavfi = 'lavfi:color=c=0x3d6b35:s=1280x720:r=25,drawbox=x=620:y=330:w=36:h=70:color=red:t=fill';
+
+  async function fillStart(wind) {
+    await pick(pl, 'Drone', /Atom 2/);
+    await pl.getByLabel('Capture card or window on the station').check();
+    await pl.getByLabel('Capture device').fill(lavfi);
+    await pl.getByLabel('Battery level now (%)').fill('85');
+    await pl.getByLabel('Wind (m/s)').fill(wind);
+    await pl.getByLabel('Temperature (°C)').fill('24');
+    await pl.getByRole('button', { name: 'Start patrol' }).click();
+  }
+
+  await check('pilot: a start outside the weather limits is refused with the reason', async () => {
+    const u = demo.users.pilot;
+    await pl.goto('/pilot.html');
+    await pl.getByLabel('Username').fill(u.username);
+    await pl.getByLabel('Password').fill(demo.password);
+    await pl.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
+    await pl.getByRole('button', { name: 'Log in' }).click();
+    await pl.getByText('Start a patrol').waitFor();
+    await fillStart('12');
+    await pl.getByRole('alert').filter({ hasText: 'Wind 12 m/s is above the 8 m/s limit' }).waitFor();
+    await pl.screenshot({ path: `${shots}/pilot-start-blocked-phone.png`, fullPage: true });
+  });
+
+  await check('pilot: start the patrol and get the next zone to check', async () => {
+    await fillStart('3');
+    await pl.getByText('Next check').waitFor();
+    await pl.getByRole('button', { name: 'Start scan' }).waitFor();
+    const src = await pl.evaluate(async (site) => {
+      const ps = await (await fetch(`/app/v1/sites/${site}/patrols?active=true`)).json();
+      return ps[0].video_sources[0].id;
+    }, demo.site_id);
+    const server = fileURLToPath(new URL('../../server', import.meta.url));
+    vision = spawn('uv', ['run', 'tt-vision', 'capture', '--source', src], { cwd: server, env: process.env, stdio: 'ignore', detached: true });
+    await pl.getByText('Video arriving').waitFor({ timeout: 30000 });
+    await pl.screenshot({ path: `${shots}/pilot-instruction-phone.png`, fullPage: true });
+  });
+
+  await check('pilot: start scan, finish it, and the zone is counted', async () => {
+    await pl.getByRole('button', { name: 'Start scan' }).click();
+    await pl.getByText(/s left|Time up/).waitFor();
+    await pl.waitForTimeout(4000);
+    await pl.getByRole('button', { name: 'Scan done' }).click();
+    await pl.getByRole('button', { name: 'The whole zone' }).click();
+    await pl.getByText(/checked: [1-9]\d* seen/).waitFor();
+  });
+
+  await check('dashboard: drones page shows the live patrol with AI boxes', async () => {
+    await d.goto('/#/drones');
+    await d.getByRole('heading', { name: 'Drones', exact: true }).waitFor();
+    await d.getByText(/[1-9] (person|people) in view/).waitFor({ timeout: 20000 });
+    await d.getByText('Picture not playing here; AI boxes still shown').waitFor();
+    await d.screenshot({ path: `${shots}/dashboard-drones-desktop.png`, fullPage: true });
+  });
+
+  await check('dashboard: the map shows the trail, zones, groups and drone sightings', async () => {
+    await d.goto('/#/overview');
+    const fig = d.locator('figure.sitemap');
+    await fig.waitFor();
+    if (await fig.locator('path').count() < 5) throw new Error('map has too few shapes');
+    await fig.locator('circle title', { hasText: /^Drone saw: person/ }).first().waitFor({ state: 'attached', timeout: 20000 });
+    await fig.screenshot({ path: `${shots}/dashboard-map.png` });
+  });
+
+  await check('pilot: end the patrol after landing', async () => {
+    await pl.getByRole('button', { name: 'Landed: end patrol' }).click();
+    await pl.getByRole('button', { name: 'End patrol' }).click();
+    await pl.getByText('Start a patrol').waitFor();
+    stopVision();
+  });
+
   // ---------------------------------------------------------------- responsive screenshots
   await check('dashboard: tablet and phone layouts load without horizontal scroll', async () => {
     for (const [name, dev] of [['tablet', devices['iPad (gen 7)']], ['phone', devices['Pixel 7']]]) {
@@ -308,5 +390,6 @@ try {
   // reported above
 } finally {
   await browser.close();
+  stopVision();
 }
 console.log(process.exitCode ? 'FAILED' : `PASSED ${step} checks`);

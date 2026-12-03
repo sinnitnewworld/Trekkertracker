@@ -441,7 +441,11 @@ def test_map_has_routes_zones_and_patrol_target(client, make, db):
     site, cfg, atom = flyable_site(client, make, db)
     body = start(client, site, atom).json()
     _scan(client, site, body["patrol_id"])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
+             ).process([blank(time.time())])
     m = client.get(f"/app/v1/sites/{site.id}/map").json()
+    assert len(m["observations"]) == 1 and m["observations"][0]["geo_quality"] == "coarse", m["observations"]
+    assert all(z["status"] for z in m["zones"]), [z["status"] for z in m["zones"]]
     assert m["routes"][0]["geometry"]["type"] == "LineString" and len(m["zones"]) >= 3
     assert {a["kind"] for a in m["areas"]} == {"restricted", "allowed"} and len(m["checkpoints"]) == 2
     assert m["patrols"][0]["status"] == "scanning"

@@ -21,6 +21,7 @@ from ..models.people import Registration, Trek
 from ..models.platform import DeviceEnrolment, DutyRoster, Site, SiteAgency, User
 from ..models.site_config import ConfigVersion, OfflinePack
 from ..outbox import emit
+from ..aerial.profiles import needs_registration, profile_for
 from ..perception.zones import zone_statuses
 from ..safety import attention, delivery, paper_pack
 from .deps import current_principal, problem, require
@@ -246,12 +247,25 @@ def readiness(site_id: uuid.UUID, trek_id: uuid.UUID, db: Session = Depends(get_
     add("no_fly", "Drone flying allowed", "warn" if flag else "ok",
         f"No-fly set: {flag.reason.replace('_', ' ')}. GPS and scan checks continue." if flag else None)
     drones = db.scalars(select(Drone).where(Drone.site_id == site_id)).all()
-    valid = [d for d in drones if d.permission_valid_until and d.permission_valid_until > now]
-    add("drones", "Drones with valid permission", "ok" if valid else "warn",
-        ", ".join(d.label for d in valid) if valid else "No drone registered with valid permission. GPS and scan checks only.")
-    model = (site.settings or {}).get("ai_model") or None
-    add("model", "AI person counting", "ok" if model else "warn",
-        model or "No AI model loaded yet (chosen after the footage benchmark). Drone video can still be watched.")
+    area = (site.settings or {}).get("area_permission") or {}
+    area_ok = bool(area.get("ref")) and bool(area.get("valid_until")) and \
+        datetime.fromisoformat(area["valid_until"]) > now
+    valid = [d for d in drones if not needs_registration(d.capability_profile or profile_for(d.model))
+             or (d.registration_ref and d.permission_valid_until and d.permission_valid_until > now)]
+    if not area_ok:
+        add("drones", "Drones ready to fly", "warn", "The site's permission to fly is missing or expired. GPS and scan "
+            "checks only.")
+    else:
+        add("drones", "Drones ready to fly", "ok" if valid else "warn",
+            ", ".join(d.label for d in valid) if valid else "No drone with a valid registration. GPS and scan checks only.")
+    s = get_settings()
+    if s.detector == "test-marker":
+        add("model", "AI person counting", "warn", "Only the test detector is loaded (finds red marker boards, not "
+            "people). The person model is chosen after the footage benchmark. Drone video can still be watched.")
+    else:
+        add("model", "AI person counting", "ok", s.detector)
+    if not s.night_rule:
+        add("night_rule", "Night rule", "fail", "Turned off on this station (demo or test setting). Turn it back on.")
     pack = db.scalars(select(OfflinePack).where(OfflinePack.site_id == site_id).order_by(OfflinePack.built_at.desc())).first()
     add("offline_map", "Offline map pack", "ok" if pack else "warn", "Built" if pack else "Not built: the map shows coordinates only")
     power = (site.settings or {}).get("power")

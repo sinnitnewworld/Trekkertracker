@@ -14,6 +14,7 @@ from ..models.operations import Alert, NoFlyFlag, ZoneCheck
 from ..models.people import Trek, TrekGroup, Trekker, TurnBack
 from ..models.site_config import ConfigVersion, Zone
 from ..rules.engine import ACTIVE, trek_start
+from ..config import get_settings
 from .sun import is_night
 
 GPS_RECENT = timedelta(minutes=30)
@@ -92,7 +93,7 @@ def no_drone_reason(db: Session, site_id: uuid.UUID, lat: float, lon: float, now
                                               (NoFlyFlag.ends_at.is_(None)) | (NoFlyFlag.ends_at > now))).first()
     if flag is not None:
         return flag.reason
-    if is_night(now, lat, lon):
+    if get_settings().night_rule and is_night(now, lat, lon):
         return "night"
     return None
 

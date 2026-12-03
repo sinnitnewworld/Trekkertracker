@@ -7,6 +7,8 @@ import { Updated } from '../shared/Updated';
 import { alertAction, alertSummary } from './Alerts';
 import { AlertCard } from '@trekker-tracker/ui';
 import { NoFlyCard, ZonesCard } from './Zones';
+import { SiteMap } from '../shared/SiteMap';
+import type { MapDto } from '../shared/types';
 
 export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to: string) => void; onCount: (n: number) => void }) {
   const ov = usePoll<Overview>(siteUrl(siteId, '/overview'));
@@ -50,6 +52,8 @@ export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to:
 
         <NoFlyCard siteId={siteId} />
 
+        <MapCard siteId={siteId} />
+
         <ZonesCard siteId={siteId} />
 
         <Card span="full" title="Groups today" loading={!d} flush>
@@ -83,5 +87,14 @@ export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to:
         </Card>
       </DashboardGrid>
     </div>
+  );
+}
+
+function MapCard({ siteId }: { siteId: string }) {
+  const m = usePoll<MapDto>(siteUrl(siteId, '/map'), 10000);
+  return (
+    <Card span="full" title="Map" loading={!m.data}>
+      {m.data && <SiteMap map={m.data} height={520} />}
+    </Card>
   );
 }

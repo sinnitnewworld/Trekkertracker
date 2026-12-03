@@ -17,9 +17,11 @@ import pyotp
 from fastapi.testclient import TestClient
 from sqlalchemy import func
 
+from .aerial.profiles import profile_for
 from .api.app import create_app
 from .auth.security import hash_secret, new_token, token_hash
 from .db import get_session
+from .models.operations import Drone, Pilot
 from .models.people import PositionFix
 from .models.platform import (ApiKey, DeviceEnrolment, DutyRoster, OperatorAccount, OperatorSite, RoleAssignment, Site,
                               SiteAgency, User)
@@ -47,7 +49,7 @@ def seed(suffix: str = "") -> dict:
     db.flush()
     out = {"site_id": str(site.id), "password": PASSWORD, "pin": PIN, "users": {}}
     users = {}
-    for role in ("site_lead", "operator", "guide"):
+    for role in ("site_lead", "operator", "guide", "pilot"):
         secret = pyotp.random_base32()
         u = User(username=f"demo-{role.replace('_', '-')}{suffix}", kind="staff", display_name=role.replace("_", " ").title(),
                  password_hash=hash_secret(PASSWORD), totp_secret=secret, pin_hash=hash_secret(PIN))
@@ -63,7 +65,16 @@ def seed(suffix: str = "") -> dict:
                       starts_at=now))
     # The demo laptop's clock is taken as correct (a real site checks it against GPS, T-EDGE-8).
     site.settings = {"clock_checked_at": now.isoformat(), "clock_source": "manual", "clock_offset_s": 0,
-                     "power": "Laptop on battery with a 20,000 mAh power bank (demo)"}
+                     "power": "Laptop on battery with a 20,000 mAh power bank (demo)",
+                     # Demo values: a real site records its actual permission and the relay apps that passed V2.
+                     "area_permission": {"ref": "DEMO-AREA-PERMISSION", "valid_until": (now + timedelta(days=365))
+                                         .isoformat()},
+                     "base": {"lat": 13.200, "lon": 75.700}, "approved_relay_apps": []}
+    db.add(Drone(site_id=site.id, label="Atom 2", model="Potensic Atom 2", capability_profile=profile_for(
+        "Potensic Atom 2")))
+    db.add(Drone(site_id=site.id, label="Avata 360", model="DJI Avata 360", capability_profile=profile_for(
+        "DJI Avata 360"), registration_ref="DEMO-UIN", permission_valid_until=now + timedelta(days=365)))
+    db.add(Pilot(user_id=users["pilot"].id, rpc_ref="DEMO-RPC", valid_until=now + timedelta(days=365)))
     db.add(SiteAgency(site_id=site.id, name="Forest range office", role="forest", radio_channel="Ch 4"))
     token, h = new_token()
     db.add(DeviceEnrolment(site_id=site.id, kind="checkpoint", label="Demo phone", token_hash=h))

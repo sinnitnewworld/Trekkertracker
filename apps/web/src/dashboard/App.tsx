@@ -6,6 +6,7 @@ import { Login } from '../shared/Login';
 import type { Me, SiteRef } from '../shared/types';
 import { AlertsPage } from './Alerts';
 import { AttentionBanner, MyPages } from './Attention';
+import { DronesPage } from './Drones';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
 import { ShiftPage } from './Shift';
 import { OverviewPage } from './Overview';
@@ -78,6 +79,7 @@ export function App() {
         { id: 'alerts', label: 'Alerts', icon: 'bell', count: alertCount },
         { id: 'incidents', label: 'Incidents', icon: 'siren' },
         { id: 'treks', label: 'Treks', icon: 'users' },
+        { id: 'drones', label: 'Drones', icon: 'drone' },
         { id: 'shift', label: 'Shift', icon: 'timer' },
       ]}
       banner={<div className="stack"><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
@@ -93,6 +95,7 @@ export function App() {
       {page === 'incidents' && arg && <IncidentPage siteId={site.id} incidentId={arg} go={go} />}
       {page === 'treks' && <TreksPage siteId={site.id} />}
       {page === 'shift' && <ShiftPage siteId={site.id} />}
+      {page === 'drones' && <DronesPage siteId={site.id} canEdit={me.roles.some((r) => (r.site_id === site.id && r.role === 'site_lead') || r.scope_type === 'platform')} />}
       {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}
     </AppShell>
   );

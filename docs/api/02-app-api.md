@@ -114,12 +114,15 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | POST | `/zones/{zone_id}/manual-check` | `pilot` | Tier 1 manual tag: `{video_source_id, from, to, coverage_fraction, note}` |
 | POST | `/patrols/{id}/missions` | `pilot` | (Phase 2, D64) Build waypoint mission for the next N zones → sent to Pilot Companion for approval |
 
+**As built in R1 step 7 (additions):** `GET /drone-models`, `POST /drones` (`config.edit`), `GET|PUT /pilots/me` (certificate), `POST /patrols` also takes `{observer_name, goggles, battery_pct, conditions: {rain, wind_ms, temp_c}, video: stream|capture, capture_input}` and answers `423 patrol_start_blocked` with the reason in `title` (`registration`, `certificate`, `area_permission`, `observer`, `no_fly`, `night`, `weather`, `battery`); `POST /patrols/{id}/battery {pct}`; `GET /planner/queue`; Start scan takes `{at_instructed_point}` and Done takes `{coverage: whole|most|part}`; the planner endpoints also accept operators (`alert.handle`). `GET /map` returns everything the dashboard map draws. `POST /video-sources/{id}/whep` (WebRTC playback through the station) and WebSocket `/video-sources/{id}/overlay` (`overlay.frame`, session cookie, `video.view`). `POST /media/auth` is the media server's auth hook (not for clients).
+
 ## 2.8 Uploads (periodic analysis) — DF-11
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
 | POST | `/uploads` | `pilot` | Resumable upload (tus protocol) of video, images, `.SRT`, flight logs. Metadata: `{patrol_id, kind, captured_at?}` |
 | GET | `/uploads/{id}` | `pilot` | Status: `uploading|queued|analysing|done|failed` + counts |
+| HEAD / PATCH | `/uploads/{id}` | `pilot` | tus core: current `Upload-Offset`; append bytes (`application/offset+octet-stream`) |
 
 ## 2.9 Observations, zones and feedback
 

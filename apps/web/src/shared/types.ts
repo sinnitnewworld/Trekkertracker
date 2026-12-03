@@ -68,3 +68,46 @@ export interface Handover {
 export interface Readiness { overall: 'ok' | 'warn' | 'fail'; items: { key: string; label: string; state: 'ok' | 'warn' | 'fail'; detail: string | null }[] }
 
 export const NO_DRONE_REASON: Record<string, string> = { no_fly: 'no-fly set', weather: 'weather', night: 'night' };
+
+// ---- drones and video (R1 step 7)
+export interface DroneDto {
+  id: string; label: string; model: string; tier: number; registration_ref: string | null;
+  permission_valid_until: string | null; registration_valid: boolean; telemetry: string; placement: string;
+  camera: string; max_flight_min: number; category: string; needs_observer_with_goggles: boolean;
+  relay_mask: string; limits: { rain: string; max_wind_ms: number; min_temp_c: number; max_temp_c: number };
+  limits_verified: boolean;
+}
+export interface Battery { minutes_left: number; minutes_needed: number; return_now: boolean; reason: string | null; cold: boolean }
+export interface VideoSourceDto { id: string; kind: string; status: 'waiting' | 'live' | 'stalled' | 'ended'; latency_ms: number | null; fps: number | null; last_frame_at: string | null; capture_input: string | null }
+export interface PatrolDto {
+  id: string; drone: { id: string; label: string; model: string }; pilot: string | null; observer_name: string | null;
+  mode: string; status: string; started_at: string; ended_at: string | null; battery_start_pct: number | null;
+  conditions: { rain?: string; wind_ms?: number; temp_c?: number; source?: string } | null;
+  video_sources: VideoSourceDto[]; battery: Battery | null;
+}
+export interface PatrolStart {
+  patrol_id: string; video_source_id: string; warnings: string[]; approved_relay_apps: string[];
+  stream_key?: string; rtmp_url?: string; rtmp_server?: string; rtmp_stream_key?: string; rtsp_url?: string;
+  srt_url?: string; qr_svg?: string; capture_input?: string; start_command?: string;
+}
+export interface Instruction {
+  instruction_id: string; zone_id: string; zone: string; target: [number, number]; alt_m: number; pitch_deg: number;
+  scan_s: number; status: 'issued' | 'scanning' | 'done' | 'skipped'; scan_started_at: string | null;
+  at_instructed_point: boolean | null; expected: { group_label: string; count: number }[]; expected_total: number;
+  battery: Battery;
+}
+export interface UploadDto { id: string; kind: string; filename: string; status: string; result: Record<string, unknown>; error: string | null; created_at?: string }
+export interface OverlayBox { bbox: [number, number, number, number]; class: string; conf: number; track_id: number; approximate: boolean }
+export interface OverlayFrame { type: 'overlay.frame'; video_source_id: string; frame_ts: string; latency_ms: number | null; boxes: OverlayBox[] }
+export interface QueueRow { zone_id: string; label: string; priority: number; status: string; expected: number }
+type Geo = { type: string; coordinates: unknown };
+export interface MapDto {
+  routes: { id: string; name: string; geometry: Geo }[];
+  zones: { id: string; label: string; geometry: Geo; status: string | null; reason: string | null; expected: number }[];
+  areas: { id: string; label: string; kind: string; geometry: Geo }[];
+  points: { id: string; label: string; kind: string; lon: number; lat: number }[];
+  checkpoints: { id: string; label: string; lon: number; lat: number }[];
+  groups: { group_id: string; code: string; lon: number; lat: number; at: string; accuracy_m: number | null }[];
+  observations: { id: string; class: string; conf: number; lon: number; lat: number; geo_quality: string; error_radius_m: number | null; placement: string | null; t: string }[];
+  patrols: { patrol_id: string; lon: number; lat: number; status: string }[];
+}

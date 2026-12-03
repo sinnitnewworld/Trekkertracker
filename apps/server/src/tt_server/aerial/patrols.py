@@ -97,7 +97,7 @@ def start_checks(db: Session, site: Site, drone: Drone, pilot: Pilot | None, *, 
     if flag is not None:
         raise Blocked("no_fly", f"No-fly is set ({flag.reason})", [flag.note or "Ask the operator to lift it"])
     loc = site_point(site)
-    if loc and is_night(now, *loc) and not profile.get("thermal"):
+    if loc and get_settings().night_rule and is_night(now, *loc) and not profile.get("thermal"):
         raise Blocked("night", "It is after dusk and this drone has no thermal camera",
                       ["Drone checks at night are not reliable without thermal"])
     if conditions is None:

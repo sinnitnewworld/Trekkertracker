@@ -3,9 +3,64 @@
 | | |
 |---|---|
 | **Release** | R1 Day-trek pilot (PRD §13, D66) |
-| **Build** | `tt-server 0.1.0` + R1 steps 4, 5, 6 and 8, and the first screens (`apps/web`) |
-| **Date** | 2 December 2026 |
-| **Status** | **In progress.** Map setup, bookings, check-in, GPS/scan rules and the escalation workflow are built and tested, and now have screens: the operator dashboard, the Checkpoint App and the Tracker App. The drone/video pipeline (with the pilot web page) and cloud sync are still to come. R0 is still waiting on the drone checks. |
+| **Build** | `tt-server 0.1.0` + R1 steps 4–8 and the screens (`apps/web`) |
+| **Date** | 3 December 2026 |
+| **Status** | **In progress.** Steps 4–8 are built and tested in software, including the drone and video pipeline and the pilot web page. What needs your drones, footage or providers is listed under "Waiting for you". Cloud sync (step 9) is next. |
+
+## Round 2 (3 December): control-room operations and drones
+
+### Step 8, the rest of it
+
+| What | What it does |
+|---|---|
+| **Background worker** (`tt-worker`) | Every 15 s on the field station: runs the rules, pages for unacknowledged alerts, sends queued SMS with retries (1, 2, 4… up to 30 min apart), marks silent video streams as stalled, analyses uploaded footage. |
+| **Unacknowledged alerts** | Sound at once, a red banner after 60 s, then the backup on the duty roster is paged (LAN and SMS) after 3 min. Sites can change the timings. |
+| **No-fly** | One switch for the site with a reason (not allowed, weather, night). Zones then show "No drone check", never "Check overdue". GPS and scan checks carry on. |
+| **Night rule** | After civil dusk (worked out for the site's position), zones show "No drone check (night)" and a patrol without a thermal camera can't start. |
+| **Shift handover** | A summary of open alerts, incidents, silent checkpoint phones and no-fly. Taking over needs the summary you saw to still be current. |
+| **Clock check** | A trek's first entry scan needs the station clock checked within 24 h. A gap over 60 s against GPS or the cloud is refused. |
+| **Ready to start?** | A per-trek checklist: map, bookings, roster, agencies, clock, no-fly, drones, AI model, offline map, power, paper pack. It says plainly what is missing. |
+| **Paper pack** | One printable page per trek: points with coordinates, checkpoint times, restricted areas, roster and agencies, each group's QR code, a radio log, an incident form and spare wristband codes. Used when the screens are down. |
+| **Incident briefing** | A full-screen view for briefing the ground team. |
+| **Installable screens** | The screens can be added to a home screen, and they open from cache when the station is unreachable, showing the last data "as of hh:mm". |
+
+### Step 7: drones and video
+
+| What | What it does |
+|---|---|
+| **Drone profiles** | Potensic Atom 2 (nano, no telemetry: approximate positions) and DJI Avata 360 (micro, `.SRT` telemetry: exact positions after upload; single-lens until `.OSV` conversion is solved). Each has a lens, a flight time and weather limits. The limits are cautious defaults (no rain, wind ≤ 8 m/s, 0–40 °C) until copied from the manuals, and the screens say so. |
+| **Patrol start checks** | Blocked, with the reason in plain words, when: the drone's UIN is missing or expired (micro and above), the pilot certificate is missing or expired, the site's flying permission is missing or expired, goggles are used without a named observer, no-fly is set, it's after dusk without thermal, the weather is outside the limits, or no battery level was entered. |
+| **Getting video in** | Each patrol gets its own RTMP, RTSP and SRT address with a QR code, for DJI Fly or an approved relay app. The address stops working when the patrol ends. Or the station captures an HDMI capture card or a window (your Avata setup on the MacBook: `avfoundation:0`). The media server is MediaMTX (MIT licence): `tt-vision mediamtx-config` writes its configuration, and it asks our server before accepting any stream. |
+| **Analysis** | Frames are decoded at 5 per second. If the station falls behind, old frames are dropped rather than queued, so the boxes never drift further behind the picture. Each drone app's on-screen controls are masked out. A tracker counts each person once across frames. |
+| **Detector** | One interface for any model. Models come from a registry file with a SHA-256 for each model file. A release build refuses any model not under Apache-2.0, MIT or BSD, and refuses the test detector. **The person model isn't chosen yet** (that needs your footage benchmark). Until then the station runs a test detector that finds red marker boards, which also serves for the ground-marker accuracy check. An ONNX runner for a YOLO-style model is written and ready. |
+| **Placement** | With telemetry, a ray is cast through the lens to the ground (fine, about ±4 m at 50 m height). With position only, the camera is assumed to point straight down (coarse). With nothing, the pilot's **Start scan** places the sighting at the instructed point with a wide radius, labelled "approximate". Restricted-area and off-trail alerts from the drone fire only when the sighting is beyond its error radius, so an approximate position can't cause a false critical alert. |
+| **`.SRT` uploads** | Upload after landing (resumable, so a dropped Wi-Fi connection doesn't restart it). An `.SRT` on its own re-places that flight's live sightings, keeps the old positions in history and recounts the zone checks. A video with its `.SRT` is analysed frame by frame with exact positions, and its counts replace the live ones. `.OSV` 360° files are refused with an explanation (conversion open, TQ8). |
+| **Zone checks and rules** | Start scan → Scan done → "whole zone / most of it / only part". The check counts unique people seen in that zone. Fewer than expected shows amber on the zone (not an alert). Fewer than expected in two good checks in a row raises a group-separation warning (closed trails only). More than 25 people per 100 m of trail raises a crowding warning. |
+| **Planner** | Suggests the next zone: overdue zones first, then zones with open alerts or with groups expected now. Two drones are never sent to the same zone. It estimates the battery left from the level entered at the start (with a cold-weather factor) and says "return and land" when the next zone plus the way back won't fit with a 20% margin. |
+| **Pilot web page** (`/pilot.html`) | For phone, tablet or laptop: start a patrol (drone, video route, observer, battery, weather), the stream address with a QR code and copy buttons, the next zone in large type (height, camera angle, scan time, expected groups), Start scan, "I'm elsewhere: scan here", Scan done with coverage, Skip with a reason, battery update, footage upload with progress, end patrol. A no-fly or low-battery warning shows at the top. |
+| **Dashboard: Drones** | Each live patrol with its video (WebRTC through the station) and AI boxes drawn over it, how far behind the AI is, the battery estimate, and **Start scan for the pilot**. Also the zones queue, the site's drones with registration and limits, and "Add a drone" for site leads. |
+| **Dashboard: map** | Drawn from the site's own map data, so no internet or map tiles are needed: the trail coloured by zone status, checkpoints, entry and exit, restricted areas, groups' latest GPS, drone sightings (with a dashed ring when approximate) and where the drone is checking. |
+
+| Pilot page (phone) | Dashboard: drones | Dashboard: map |
+|---|---|---|
+| ![Pilot](screens/pilot-instruction-phone.png) | ![Drones](screens/dashboard-drones-desktop.png) | ![Map](screens/dashboard-map.png) |
+
+### Waiting for you (drones, footage, providers)
+
+These parts are written and tested with synthetic video, but they can only be finished with your hardware:
+
+| Item | What's needed | What's built |
+|---|---|---|
+| Live video from the Avata 360 | Install MediaMTX on the MacBook (the sandbox here couldn't run it), plug in the HDMI capture card, run device check V1 | Config generator, auth hook, capture input, WebRTC playback route |
+| Live video from the Atom 2 | Try relay apps with Potensic Eve (V2); add the ones that work to the site's approved list | Stream addresses, QR, crop mask |
+| Crop masks | Measure the DJI Fly and Potensic Eve on-screen controls on real recordings | Starting masks for both apps |
+| Lens and placement accuracy | Fly over surveyed ground markers (T-GEO-4) and compare | Ray-casting, lens profiles, marker detector |
+| `.SRT` field names | Check a real Avata 360 `.SRT` file against the parser | Parser for current and older DJI formats |
+| Weather limits | Copy from each drone's manual | Cautious defaults, flagged on screen |
+| Person model | Footage benchmark, then choose a permissive model | Registry, licence gate, ONNX runner, evaluation-ready |
+| "Boxes within 1 s" on the station | Measure with the chosen model on the station laptop | Measured here: 42 ms (p95) with the test detector |
+| SMS provider | Choose one (TQ1) | Provider interface, retries; "log" provider for now |
+
 
 ## Built in this round
 
@@ -49,8 +104,9 @@ Tablet and phone layouts: [tablet](screens/dashboard-overview-tablet.png), [phon
 
 | Check | Result |
 |---|---|
-| Server tests | **72 passed**, 0 failed (29 from R0 + 43 new) |
-| Browser tests (`apps/web/e2e`) | **21 passed** against a real server and database: login refusal, alerts and all actions, escalation, radio script, incident steps, SMS, handover, blocked trek close, phone setup and PIN, supervisor approval, check-in with wristbands, offline scans sent on reconnect, unknown wristband message, turn back and approval, Tracker App start/stop, check-out, checked-out wristband refused, tablet and phone layouts without sideways scrolling, no script errors |
+| Server tests | **101 passed**, 0 failed (round 2 added 29: operations, drones, video, placement, uploads) |
+| Browser tests (round 2) | **33 passed**, adding: alert banner, zones, no-fly, readiness and paper pack, shift handover, incident briefing, pilot weather refusal, patrol start, live analysis of a synthetic video feed through Start scan to a counted zone, Drones page with live boxes, map with a drone sighting, end patrol |
+| Browser tests (round 1) | **21 passed** against a real server and database: login refusal, alerts and all actions, escalation, radio script, incident steps, SMS, handover, blocked trek close, phone setup and PIN, supervisor approval, check-in with wristbands, offline scans sent on reconnect, unknown wristband message, turn back and approval, Tracker App start/stop, check-out, checked-out wristband refused, tablet and phone layouts without sideways scrolling, no script errors |
 | Lint | Clean |
 | Every migration applies, matches the models and rolls back | Yes |
 | GitHub Actions CI | **Passed on every commit** through steps 4, 5, 6 and 8 (`faf74c7`). A new `web` job builds the screens and runs the browser tests on every push. |
@@ -70,11 +126,11 @@ Tablet and phone layouts: [tablet](screens/dashboard-overview-tablet.png), [phon
 | Area | Status |
 |---|---|
 | **Screens:** operator dashboard, Checkpoint App, Tracker App | **Built** (see above) |
-| Pilot web page (Start scan, patrol list) | Comes with step 7, because it needs the patrol planner |
+| Pilot web page (Start scan, patrol list) | **Built** (round 2) |
 | Admin screens (map drawing, users, devices) | Not started; `tt-admin` and the API page cover these for now |
-| **Drone and video (step 7):** media server, relay intake, crop masks, AI counting, `.SRT` uploads, approximate placement, zone checks, patrol planner | Not started; the live paths and AI model depend on your R0 checks V1–V5 and footage |
-| **Background rule runner** on the field station (rules currently run on request) | Not started |
-| Attention paging, shift handover, no-fly flag, weather limits, readiness check, paper pack, read-only replica | Not started |
+| **Drone and video (step 7)** | **Built in software** (round 2); see "Waiting for you" for the parts that need the drones |
+| **Background rule runner** on the field station | **Built** (`tt-worker`) |
+| Attention paging, shift handover, no-fly flag, weather limits, readiness check, paper pack | **Built** (round 2). The read-only replica is a cached view on each screen; a separate replica device comes with sync. |
 | **Cloud (step 9):** sync between station and cloud, evidence upload, retention and day-partitioned tables, partner webhooks, daily report, billing endpoint | Not started |
 | Offline map packs | Not started |
 
@@ -86,6 +142,11 @@ cd apps/web && npm ci && npm run build
 cd ../server && uv sync && uv run alembic upgrade head
 uv run python -m tt_server.demo --out demo.json      # prints logins, PIN, device code and wristband codes
 TT_WEB_DIST=../web/dist uv run uvicorn tt_server.api.app:app --host 0.0.0.0 --port 8000
+uv run tt-worker                                      # second terminal: rules, paging, SMS, uploads
+# For drones: install MediaMTX, then
+TT_MEDIA_HOST=<laptop-ip> uv run tt-vision mediamtx-config > mediamtx.yml && mediamtx mediamtx.yml
+# For a capture card instead of streaming, after the pilot starts the patrol:
+uv run tt-vision capture --source <video_source_id shown on the Drones page>
 ```
 The demo site has a 3 km trail with a forest gate, two checkpoints (Stream crossing, Ridge top), a village road exit and a cliff edge. A trek started an hour ago. Group G-1 (Trek Co, 3 trekkers and a guide) is on the trail, late at Stream crossing and off the trail. Booking BK-102 (Hill Walkers, 4 people) hasn't arrived yet. Add the printed authenticator secrets to an authenticator app.
 
@@ -110,6 +171,12 @@ The demo site has a 3 km trail with a forest gate, two checkpoints (Stream cross
 | 13 | Guide | Check out that wristband at Village road | Tracker App: once the whole group is out, sharing stops by itself |
 | 14 | Operator | Treks → Close trek | Refused, with a list of who is still on the trail |
 | 15 | Anyone | Repeat 1 on a tablet and a phone | Same information, no sideways scrolling |
+| 16 | Pilot, phone | Open `/pilot.html`, log in as `demo-pilot`, choose Atom 2, wind 12 | Refused: "Wind 12 m/s is above the 8 m/s limit" |
+| 17 | Pilot | Wind 3, Start patrol | The next zone, with height, camera angle and expected groups, plus a stream address and QR code |
+| 18 | Pilot, with the drone | Point the relay app or DJI Fly at the address (or choose the capture card) | "Video arriving"; on the dashboard's Drones page the video with boxes |
+| 19 | Pilot | Fly to the point, Start scan, Scan done, "The whole zone" | "Zone 1 checked: N seen, M expected"; the map colours Zone 1 |
+| 20 | Pilot | After landing, upload the Avata video and its `.SRT` together | "Done: N sightings"; the map shows them without the dashed ring |
+| 21 | Operator | Set no-fly (weather) | Pilot page: "No flying: land now"; zones show "No drone check" |
 
 Write down anything confusing, slow or wrong, with the step number. The automated version of these steps runs with `apps/web/e2e/run.sh`.
 
