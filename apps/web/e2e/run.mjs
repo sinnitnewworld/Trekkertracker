@@ -358,14 +358,16 @@ try {
 
   await check('pilot: start scan, finish it, and the zone is counted', async () => {
     // Wait for the station to actually analyse frames during the scan (slow CI runners take a while), not a fixed time.
-    const people = () => pl.evaluate(async (sid) => {
+    // The newest sighting time before the scan (server clock), then wait for one newer than that.
+    const newest = () => pl.evaluate(async (sid) => {
       const r = await fetch(`/app/v1/sites/${sid}/observations?since_min=5&cls=person`);
-      return r.ok ? (await r.json()).length : 0;
+      const rows = r.ok ? await r.json() : [];
+      return rows.length ? rows[0].t : '';
     }, demo.site_id);
-    const before = await people();
     await pl.getByRole('button', { name: 'Start scan' }).click();
     await pl.getByText(/s left|Time up/).waitFor();
-    for (let i = 0; i < 60 && (await people()) <= before; i++) await pl.waitForTimeout(1000);
+    const start = await newest();
+    for (let i = 0; i < 90 && (await newest()) <= start; i++) await pl.waitForTimeout(1000);
     await pl.waitForTimeout(1500);
     await pl.getByRole('button', { name: 'Scan done' }).click();
     await pl.getByRole('button', { name: 'The whole zone' }).click();
