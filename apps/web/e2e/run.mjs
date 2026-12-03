@@ -91,6 +91,7 @@ try {
     await d.getByText('G-1 is 7 min late at Stream crossing').first().waitFor();
     await d.getByText(/G-1 is \d+ m off the trail/).first().waitFor();
     await d.getByText('Updated').first().waitFor();
+    await d.getByText('Cloud link not set up').waitFor();  // T-SYNC-8: this test station has no cloud configured
     await d.screenshot({ path: `${shots}/dashboard-overview-desktop.png`, fullPage: true });
   });
 

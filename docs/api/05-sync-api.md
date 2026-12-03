@@ -8,6 +8,14 @@ Used only by field station sync agents to talk to the cloud. Design: [architectu
 | **Encoding** | JSON, gzip-compressed (`Content-Encoding: gzip`) |
 | **Schema version** | Header `TT-Schema: <n>`. The cloud accepts n and n-1. Older gets `426 update_required` (E-SYN-5). |
 
+> **As built in R1 step 9.** Differences from the design below, kept small on purpose:
+> - Auth is the bearer token issued when the station is enrolled (`DeviceEnrolment` kind `field_station` or `camp_kit`); the site comes from the enrolment, never the body. mTLS can be added in front later without changing the API.
+> - The schema version is the envelope's `schema_version` (and `schema_version` in the hello body); n and n−1 are accepted, older gets `426 update_required`.
+> - Push response: `{accepted_seq, applied, rejected:[{id, seq, code, detail}]}`. Codes: `checksum`, `site_scope`, `update_required`, `unknown_entity`, `apply_failed`. Rejected records are parked on the receiving side and retried; registration conflicts are applied and parked as `reconciliation` items.
+> - Pull: `GET /sync/v1/pull?cursor=<seq>` → `{records, cursor, more}`; the cursor is the cloud's outbox sequence number.
+> - Blobs: `HEAD` returns `Upload-Offset` and `Upload-Complete`; `PATCH ?size=` appends at `Upload-Offset` (`409 offset_mismatch` tells you where to resume; `422 checksum` if the finished file doesn't match its hash). Downloading packs and models by blob is not built yet.
+> - Payloads are whole rows (Postgres `to_jsonb`); geometry travels as hex EWKB.
+
 ## 5.1 Endpoints
 
 | Method | Path | Purpose |

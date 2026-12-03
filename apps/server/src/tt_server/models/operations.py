@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import JSON, BigInteger, Boolean, Float, Identity, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, Float, Identity, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created, fk, pk, ts
@@ -147,6 +147,7 @@ class Evidence(Base):
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     captured_at: Mapped[datetime] = ts(nullable=False)
     retention_class: Mapped[str] = mapped_column(String(12), default="routine")  # routine|incident|minors
+    uploaded_at: Mapped[datetime | None] = ts()  # field station: when the file reached the cloud (T-SYNC-6)
 
 
 class Observation(Base):
@@ -257,6 +258,8 @@ class Incident(Base):
     resolved_at: Mapped[datetime | None] = ts()
     outcome: Mapped[str | None] = mapped_column(String(16))  # resolved | false_alarm | evacuated
     version: Mapped[int] = mapped_column(Integer, default=1)
+    # Set when sync finds two different changes made at the same version on different nodes (T-SYNC-4c).
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class IncidentTransition(Base):
@@ -354,11 +357,13 @@ class AuditEvent(Base):
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
     at: Mapped[datetime] = created()
+    # Each node keeps its own chain, so events synced in from a field station never fork the cloud's (T-SYNC-4a).
+    node: Mapped[str] = mapped_column(String(80), default="local", server_default="local")
 
 
 # ---------------- sync ----------------
 class Outbox(Base):
-    """Written in the same transaction as each change (T-SYNC-1)."""
+    """Written in the same transaction as each change (T-SYNC-1), by the session hook in `sync/capture.py`."""
     __tablename__ = "outbox"
     __table_args__ = {"schema": "sync"}
     seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -369,3 +374,79 @@ class Outbox(Base):
     payload: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = created()
     pushed_at: Mapped[datetime | None] = ts()
+    origin_node: Mapped[str] = mapped_column(String(80), default="local", server_default="local")
+    hlc: Mapped[str | None] = mapped_column(String(80))
+
+
+class NodeState(Base):
+    """Sync bookkeeping. On a field station: one row for the cloud (cursors, last success, last error). In the cloud:
+    one row per field node (last hello, clock offset, heartbeat)."""
+    __tablename__ = "node_state"
+    __table_args__ = {"schema": "sync"}
+    id: Mapped[uuid.UUID] = pk()
+    node: Mapped[str] = mapped_column(String(80), unique=True)
+    site_id: Mapped[uuid.UUID | None] = fk("platform.site.id", nullable=True)
+    pushed_seq: Mapped[int] = mapped_column(BigInteger, default=0)
+    pull_cursor: Mapped[int] = mapped_column(BigInteger, default=0)
+    last_attempt_at: Mapped[datetime | None] = ts()
+    last_ok_at: Mapped[datetime | None] = ts()
+    last_error: Mapped[str | None] = mapped_column(Text)
+    clock_offset_s: Mapped[float | None] = mapped_column(Float)
+    heartbeat: Mapped[dict | None] = mapped_column(JSON)
+
+
+class ParkedRecord(Base):
+    """A pushed or pulled record that could not be applied (E-SYN-4). Kept for review and retried."""
+    __tablename__ = "parked_record"
+    __table_args__ = {"schema": "sync"}
+    id: Mapped[uuid.UUID] = pk()
+    origin_node: Mapped[str] = mapped_column(String(80))
+    record_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    entity: Mapped[str] = mapped_column(String(64))
+    record: Mapped[dict] = mapped_column(JSON)
+    code: Mapped[str] = mapped_column(String(32))
+    detail: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = created()
+    resolved_at: Mapped[datetime | None] = ts()
+
+
+class Blob(Base):
+    """Evidence files received in the cloud, by content hash (T-SYNC-6)."""
+    __tablename__ = "blob"
+    __table_args__ = {"schema": "sync"}
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    size: Mapped[int] = mapped_column(BigInteger)
+    offset: Mapped[int] = mapped_column(BigInteger, default=0)
+    path: Mapped[str] = mapped_column(String(400))
+    complete_at: Mapped[datetime | None] = ts()
+
+
+# ---------------- partner webhooks ----------------
+class WebhookSubscription(Base):
+    __tablename__ = "webhook_subscription"
+    __table_args__ = {"schema": "platform"}
+    id: Mapped[uuid.UUID] = pk()
+    operator_account_id: Mapped[uuid.UUID] = fk("platform.operator_account.id")
+    url: Mapped[str] = mapped_column(String(500))
+    secret: Mapped[str] = mapped_column(String(80))  # needed to sign each delivery; shown to the partner once
+    events: Mapped[list] = mapped_column(JSON, default=list)  # empty = all
+    created_at: Mapped[datetime] = created()
+    disabled_at: Mapped[datetime | None] = ts()
+
+
+class WebhookDelivery(Base):
+    __tablename__ = "webhook_delivery"
+    __table_args__ = (UniqueConstraint("subscription_id", "dedup_key"), {"schema": "platform"})
+    id: Mapped[uuid.UUID] = pk()
+    subscription_id: Mapped[uuid.UUID] = fk("platform.webhook_subscription.id")
+    event: Mapped[str] = mapped_column(String(48))
+    dedup_key: Mapped[str] = mapped_column(String(200))
+    payload: Mapped[dict] = mapped_column(JSON)
+    occurred_at: Mapped[datetime] = ts(nullable=False)
+    status: Mapped[str] = mapped_column(String(12), default="queued")  # queued | sent | failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime | None] = ts()
+    last_error: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()

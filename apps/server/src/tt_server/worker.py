@@ -8,9 +8,11 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import retention, webhooks
+from .api.partner import send_daily_reports
 from .config import get_settings
 from .db import get_session
 from .models.operations import VideoSource
@@ -19,6 +21,7 @@ from .perception.uploads import process_queued
 from .rules.engine import evaluate
 from .safety.attention import page_unacknowledged
 from .safety.delivery import deliver_queued
+from .sync.capture import update_where
 
 log = logging.getLogger("tt.worker")
 
@@ -29,15 +32,27 @@ def run_once(db: Session, now: datetime | None = None, site_ids: list[uuid.UUID]
         sid = get_settings().site_id
         site_ids = [uuid.UUID(sid)] if sid else list(db.scalars(select(Site.id)).all())
     out = {}
-    db.execute(update(VideoSource).where(VideoSource.status == "live",
-                                         VideoSource.last_frame_at < now - timedelta(seconds=15)).values(status="stalled"))
+    update_where(db, VideoSource, VideoSource.status == "live", VideoSource.last_frame_at < now - timedelta(seconds=15),
+                 status="stalled")
     for sid in site_ids:
         alerts = evaluate(db, sid, now)
         pages = page_unacknowledged(db, sid, now)
         sms = deliver_queued(db, sid, now)
         db.commit()
         out[str(sid)] = {"alerts": len(alerts), "pages": len(pages), **sms}
+        if _daily_done.get(sid) != now.date():
+            out[str(sid)]["retention"] = retention.run(db, sid, now)
+            if get_settings().role == "cloud":
+                out[str(sid)]["daily_reports"] = send_daily_reports(db, sid, now.date() - timedelta(days=1))
+            _daily_done[sid] = now.date()
+    if get_settings().role == "cloud":
+        out["webhooks"] = {"queued": webhooks.generate(db), **webhooks.deliver_due(db, now)}
     return out
+
+
+# Daily jobs (retention T-PRV-3, company daily report) run on the first pass of each day. Both are safe to repeat,
+# so a restart that runs them again does no harm.
+_daily_done: dict = {}
 
 
 def main() -> None:

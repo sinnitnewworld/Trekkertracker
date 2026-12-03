@@ -25,6 +25,7 @@ Machine-readable spec: [`booking-api.openapi.yaml`](booking-api.openapi.yaml) (O
 | POST | `/webhooks` | Subscribe | Secret shown once |
 | DELETE | `/webhooks/{id}` | Unsubscribe | |
 | GET | `/billing?from=&to=` | Per-trekker billing lines (D17) | Provisional registrations appear once matched (D38) |
+| GET | `/reports/daily?site_id=&date=` | One day at one site for this company: each booking's status and counts, incidents involving its groups | Also sent as the opt-in `report.daily` webhook |
 
 ## 1.2 Example
 

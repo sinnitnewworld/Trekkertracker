@@ -57,8 +57,17 @@ class Settings(BaseSettings):
     analysis_width: int = 960
     analysis_height: int = 540
     min_person_conf: float = 0.4
+    # Sync (T-SYNC). node_id names this node in outbox rows and HLC stamps ("cloud" in the cloud). A field station
+    # sets cloud_url and the field_station token it was enrolled with.
+    node_id: str = "local"
+    cloud_url: str = ""
+    sync_token: str = ""
+    sync_batch_bytes: int = 1_000_000
+    sync_interval_s: int = 20
     # Where uploads, recordings and evidence frames are stored on the station.
     data_dir: str = "./var"
+    # Webhooks go to public https URLs only. Tests and local demos may allow http and private addresses.
+    webhook_allow_private: bool = False
     upload_max_mb: int = 8192
 
 

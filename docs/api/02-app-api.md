@@ -241,4 +241,5 @@ Permission `company`, scoped to the caller's operator account. Served by the clo
 |---|---|---|---|
 | GET | `/health` | — | Liveness (no details) |
 | GET | `/health/detail` | `ops` | Services, disk, GPU, media server, MQTT, sync lag, clock offset, degradation level (L0–L4) |
-| GET | `/sync/status` | `ops` | Online/offline, queued count, oldest unsent, last success (F-UI-8) |
+| GET | `/sites/{site_id}/sync` | `dashboard.view` or `fleet.view` | Built (step 9). Field: `state` (`online`/`offline`/`not_set_up`), `queued`, `oldest_unsent_s`, `files_waiting`, `parked`, `last_ok_at`, `last_error`, `clock_offset_s`. Cloud: each station's last heartbeat (F-UI-8) |
+| GET | `/sites/{site_id}/billing?from=&to=` | `billing.view` | Built (step 9). Billing counts by payer (D49) and per booking |

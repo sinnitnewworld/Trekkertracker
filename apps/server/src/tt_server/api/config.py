@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -20,6 +20,7 @@ from ..ids import uuid7
 from ..models.site_config import (AlertRuleConfig, Checkpoint, ConfigVersion, MapArea, Route, RoutePoint,
                                   RouteSegment, RouteZone, Zone)
 from ..outbox import emit
+from ..sync.capture import delete_where
 from .deps import problem, require
 
 router = APIRouter(prefix="/app/v1/sites/{site_id}/config", tags=["site configuration"])
@@ -228,9 +229,9 @@ def discard_draft(site_id: uuid.UUID, draft_id: uuid.UUID, db: Session = Depends
     d = _draft(db, site_id, draft_id)
     routes = select(Route.id).where(Route.config_version_id == d.id)
     for model in (RouteSegment, RouteZone, RoutePoint, Checkpoint):
-        db.execute(delete(model).where(model.route_id.in_(routes)))
+        delete_where(db, model, model.route_id.in_(routes))
     for model in (Route, Zone, MapArea, AlertRuleConfig):
-        db.execute(delete(model).where(model.config_version_id == d.id))
+        delete_where(db, model, model.config_version_id == d.id)
     db.delete(d)
     audit.record(db, action="config.discard", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
                  entity="config_version", entity_id=str(draft_id))
@@ -262,7 +263,7 @@ def delete_zone(site_id: uuid.UUID, draft_id: uuid.UUID, zone_id: uuid.UUID, db:
     z = db.get(Zone, zone_id)
     if z is None or z.config_version_id != d.id:
         raise problem(404, "not_found", "Zone not found in this draft")
-    db.execute(delete(RouteZone).where(RouteZone.zone_id == zone_id))
+    delete_where(db, RouteZone, RouteZone.zone_id == zone_id)
     db.delete(z)
     db.commit()
 
@@ -277,7 +278,7 @@ def _save_route(db: Session, d: ConfigVersion, site_id: uuid.UUID, route_id: uui
         db.add(r)
     r.name, r.geom = name, line
     db.flush()
-    db.execute(delete(RouteSegment).where(RouteSegment.route_id == r.id))
+    delete_where(db, RouteSegment, RouteSegment.route_id == r.id)
     if segments:
         for s in segments:
             db.add(RouteSegment(route_id=r.id, seq=s.seq, geom=_geo(s.geometry, "LineString"),
@@ -343,7 +344,7 @@ def put_route_zones(site_id: uuid.UUID, draft_id: uuid.UUID, route_id: uuid.UUID
         z = db.get(Zone, zid)
         if z is None or z.config_version_id != d.id:
             raise problem(422, "validation_failed", f"Zone {zid} isn't in this draft")
-    db.execute(delete(RouteZone).where(RouteZone.route_id == route_id))
+    delete_where(db, RouteZone, RouteZone.route_id == route_id)
     for i, zid in enumerate(body.zone_ids, start=1):
         db.add(RouteZone(route_id=route_id, zone_id=zid, seq=i))
     db.commit()
@@ -442,7 +443,7 @@ def auto_split(site_id: uuid.UUID, draft_id: uuid.UUID, body: SplitIn, db: Sessi
         existing.append(z)
         ordered.append(z.id)
         created += 1
-    db.execute(delete(RouteZone).where(RouteZone.route_id == r.id))
+    delete_where(db, RouteZone, RouteZone.route_id == r.id)
     for i, zid in enumerate(ordered, start=1):
         db.add(RouteZone(route_id=r.id, zone_id=zid, seq=i))
     db.commit()

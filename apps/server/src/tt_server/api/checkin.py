@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -20,6 +20,7 @@ from ..models.people import (Credential, Device, Registration, ScanEvent, Trek, 
 from ..models.platform import AuthSession, Site, User
 from ..models.site_config import Checkpoint, RoutePoint
 from ..outbox import emit
+from ..sync.capture import update_where
 from .deps import problem, require_any
 from .operations import clock_ok
 
@@ -380,10 +381,8 @@ def checkout_batch(site_id: uuid.UUID, body: CheckoutBatch, db: Session = Depend
                        credential_kind=s.credential_kind, scanned_at=s.scanned_at)
         db.add(ev)
         tk.status = "checked_out"
-        db.execute(update(Credential).where(Credential.trekker_id == tk.id, Credential.revoked_at.is_(None))
-                   .values(revoked_at=now))
-        db.execute(update(Device).where(Device.bound_trekker_id == tk.id, Device.unbound_at.is_(None))
-                   .values(unbound_at=now))
+        update_where(db, Credential, Credential.trekker_id == tk.id, Credential.revoked_at.is_(None), revoked_at=now)
+        update_where(db, Device, Device.bound_trekker_id == tk.id, Device.unbound_at.is_(None), unbound_at=now)
         emit(db, ev)
         db.flush()
         remaining = db.scalar(select(func.count()).select_from(Trekker).join(TrekGroup, TrekGroup.id == Trekker.group_id)

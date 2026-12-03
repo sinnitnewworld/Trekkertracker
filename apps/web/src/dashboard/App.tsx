@@ -9,6 +9,7 @@ import { AttentionBanner, MyPages } from './Attention';
 import { DronesPage } from './Drones';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
 import { ShiftPage } from './Shift';
+import { SyncStatusChip } from './Sync';
 import { OverviewPage } from './Overview';
 import { TreksPage } from './Treks';
 
@@ -85,6 +86,7 @@ export function App() {
       banner={<div className="stack"><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
       actions={
         <div className="row">
+          <SyncStatusChip siteId={site.id} />
           {sites.length > 1 && <Button variant="ghost" onClick={() => setSiteId(null)}>Switch site</Button>}
           <Button variant="ghost" onClick={logout}>Log out</Button>
         </div>

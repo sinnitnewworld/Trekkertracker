@@ -5,7 +5,25 @@
 | **Release** | R1 Day-trek pilot (PRD §13, D66) |
 | **Build** | `tt-server 0.1.0` + R1 steps 4–8 and the screens (`apps/web`) |
 | **Date** | 3 December 2026 |
-| **Status** | **In progress.** Steps 4–8 are built and tested in software, including the drone and video pipeline and the pilot web page. What needs your drones, footage or providers is listed under "Waiting for you". Cloud sync (step 9) is next. |
+| **Status** | **In progress.** Steps 4–9 are built and tested in software, including the drone and video pipeline and the pilot web page. What needs your drones, footage or providers is listed under "Waiting for you". Step 9 (cloud sync, evidence upload, retention, webhooks, daily report, billing) is built and tested in software too. |
+
+## Round 3 (3 December): cloud sync and booking companies (step 9)
+
+| What | What it does |
+|---|---|
+| **Every change is recorded for sync** | Each write on the station also writes a sync record in the same transaction, automatically, with a hybrid clock stamp. Nothing has to remember to do it. |
+| **Station ↔ cloud sync** (`tt-sync`) | Sends the station's changes to the cloud and fetches the cloud's (bookings, map versions). Safe to repeat: the same record twice is kept once. A record that can't be applied is set aside for review; the rest still go in. Offline is normal: everything waits and goes when the link is back. |
+| **Conflict rules** | Facts (scans, GPS fixes, audit events, detections) never conflict. A booking's status only moves forward: a cancellation that reaches the site after check-in does not undo the check-in, and both sides get a "needs reconciliation" item. Two different incident changes made at the same moment on station and cloud flag the incident "needs review". |
+| **Audit log** | Each machine keeps its own tamper-evident chain, so merging them never breaks either. |
+| **Evidence upload** | Evidence frames go to the cloud after the event data, by content hash, in resumable chunks. A file that doesn't match its hash is refused. |
+| **Retention** | A daily job on station and cloud. It needs the site's retention periods (there are no defaults); evidence held by an open incident is kept; evidence from a zone and day with a group of minors uses the shorter minimum; the station deletes only what the cloud already has (raw video excepted); deletions stay local; the audit log gets counts only. |
+| **Webhooks for booking companies** | Status changes (checked in, on trail, checked out, cancelled, reconciliation) and incident notices (group code, zone, status only). Signed, retried for 24 h, sent once each, in order of when things happened. Only public https addresses are accepted. |
+| **Daily report and billing** | `GET /api/v1/reports/daily` for each company (also as an opt-in `report.daily` webhook), `GET /api/v1/billing`, and a site billing view by payer for the site lead. |
+| **Sync status on the dashboard** | Top bar: "Cloud: up to date", "Cloud offline · 23 waiting · oldest 2 h", or "Cloud link not set up". Hover for the last problem and files waiting. |
+
+Proven by a test with two real databases: the station is offline for 24 hours while the trek goes on and the cloud cancels the booking and edits the incident; after reconnecting every scan, GPS fix (geometry exact), booking and evidence file matches, the conflict rules hold, and both audit chains verify.
+
+**Waiting for you:** a cloud server to deploy to (any Linux host with Postgres + PostGIS). Enrol the station there as a `field_station` device and set `TT_CLOUD_URL`, `TT_SYNC_TOKEN` and `TT_NODE_ID` on the station. Retention periods per site (O5) must be entered before go-live.
 
 ## Round 2 (3 December): control-room operations and drones
 
@@ -104,7 +122,8 @@ Tablet and phone layouts: [tablet](screens/dashboard-overview-tablet.png), [phon
 
 | Check | Result |
 |---|---|
-| Server tests | **101 passed**, 0 failed (round 2 added 29: operations, drones, video, placement, uploads) |
+| Server tests | **116 passed**, 0 failed (round 3 added 15: sync round trip, conflicts, blob upload, webhooks, billing, daily report, retention) |
+| Browser tests (round 3) | **33 passed** again, now also checking the sync status in the top bar |
 | Browser tests (round 2) | **33 passed**, adding: alert banner, zones, no-fly, readiness and paper pack, shift handover, incident briefing, pilot weather refusal, patrol start, live analysis of a synthetic video feed through Start scan to a counted zone, Drones page with live boxes, map with a drone sighting, end patrol |
 | Browser tests (round 1) | **21 passed** against a real server and database: login refusal, alerts and all actions, escalation, radio script, incident steps, SMS, handover, blocked trek close, phone setup and PIN, supervisor approval, check-in with wristbands, offline scans sent on reconnect, unknown wristband message, turn back and approval, Tracker App start/stop, check-out, checked-out wristband refused, tablet and phone layouts without sideways scrolling, no script errors |
 | Lint | Clean |
@@ -131,7 +150,7 @@ Tablet and phone layouts: [tablet](screens/dashboard-overview-tablet.png), [phon
 | **Drone and video (step 7)** | **Built in software** (round 2); see "Waiting for you" for the parts that need the drones |
 | **Background rule runner** on the field station | **Built** (`tt-worker`) |
 | Attention paging, shift handover, no-fly flag, weather limits, readiness check, paper pack | **Built** (round 2). The read-only replica is a cached view on each screen; a separate replica device comes with sync. |
-| **Cloud (step 9):** sync between station and cloud, evidence upload, retention and day-partitioned tables, partner webhooks, daily report, billing endpoint | Not started |
+| **Cloud (step 9):** sync between station and cloud, evidence upload, retention, partner webhooks, daily report, billing endpoint | **Built** (round 3). Day-partitioned tables wait until real data volumes are known. |
 | Offline map packs | Not started |
 
 ## How to try it now (acceptance testing)
@@ -142,7 +161,8 @@ cd apps/web && npm ci && npm run build
 cd ../server && uv sync && uv run alembic upgrade head
 uv run python -m tt_server.demo --out demo.json      # prints logins, PIN, device code and wristband codes
 TT_WEB_DIST=../web/dist uv run uvicorn tt_server.api.app:app --host 0.0.0.0 --port 8000
-uv run tt-worker                                      # second terminal: rules, paging, SMS, uploads
+uv run tt-worker                                      # second terminal: rules, paging, SMS, uploads, retention
+# With a cloud server: TT_CLOUD_URL=… TT_SYNC_TOKEN=… TT_NODE_ID=field:site-01 uv run tt-sync
 # For drones: install MediaMTX, then
 TT_MEDIA_HOST=<laptop-ip> uv run tt-vision mediamtx-config > mediamtx.yml && mediamtx mediamtx.yml
 # For a capture card instead of streaming, after the pilot starts the patrol:
