@@ -79,10 +79,17 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | POST | `/turn-backs/{id}/approve` · `/refuse` | `ops` | Operator decision on a turn back without escort (audited) |
 | POST | `/groups/{group_id}/split` | `checkin`, `ops` | Built (R2). `{id, trekker_ids[], reason}`: the people on the trail named move to a new group (next `G-n` code, linked to its parent). `id` is made on the phone so a retry doesn't split twice. At least one person stays behind. Audited. |
 | POST | `/groups/{group_id}/merge` | `checkin`, `ops` | Built (R2). `{into_group_id}`: joins a group into another of the same booking on the same trek. Audited. |
-| POST | `/checkpoint/batch` with `kind: camp_in|camp_out` and the camp's `point_id` | `checkin` | Camp roll calls use the checkpoint scan batch (D54). Missing people become overdue after the arrival window (R3). |
-| GET | `/treks/{id}/stages?group_id=` | `ops` | Itinerary (per group) with planned and actual times |
-| POST | `/treks/{id}/stages/{seq}/shift` | `ops` | `{group_ids[] | all, new_depart, new_arrive, reason}` weather hold or early stop (audited) |
-| GET | `/control-points` | `ops` | Base and camp kits: zones covered, last heard, groups present, open alerts (D55) |
+| POST | `/checkpoint/batch` with `kind: camp_in|camp_out` and the camp's `point_id` | `checkin` | Built (R3). Camp roll calls use the checkpoint scan batch (D54); the Checkpoint App's Roll call tab sends one batch per group. Anyone missing after the arrival window raises A6. |
+| GET | `/treks/{id}/stages?group_id=` | `dashboard.view` | Built (R3). The trek's itinerary, its entry/camp/exit points, and each outbound group's own stages with windows, roll-call counts (`people`, `left`, `arrived`) and `state`: `done` · `at_camp` · `walking` · `waiting` · `late` · `ended` |
+| PUT | `/treks/{id}/stages` | `config.edit` | Built (R3). `{stages: [{seq, day, from_point_id, to_point_id, depart_from?, depart_to?, arrive_from, arrive_to}]}`. Must chain from the entry through camps to an exit, with times in order. Refused once anyone has reached a camp. |
+| POST | `/treks/{id}/stages/{seq}/shift` | `stage.shift` | Built (R3). `{group_ids? (leave out for all), minutes, reason}`: moves this stage and every later one (weather hold, or negative for an early stop). Overdue alerts follow the new times. Audited. |
+| GET | `/control-points` | `dashboard.view` | Built (R3). Base and camp kits: zones, last heard (and by network, radio or satellite), `state` `ok`/`never`/`no_update`, groups at the camp, walking and expected, open alerts and incidents (D55, T-MD-10) |
+| PUT | `/control-points/{id}` | `site.settings` | Built (R3). `{kind: base|camp, label, point_id (a camp, for camp kits), zone_ids[], report_interval_s}`. A zone belongs to one control point; one base per site. |
+| POST | `/control-points/{id}/enrol` | `site.settings` | Built (R3). Makes the camp kit's sync token (shown once) and the settings to put on the kit: `TT_ROLE=camp`, `TT_SITE_ID`, `TT_CONTROL_POINT_ID`, `TT_NODE_ID` |
+| GET | `/links/messages?direction=in|out` | `dashboard.view` | Built (R3). Radio (LoRa) and satellite messages: at the base, what arrived from camps; at a camp, what is queued and sent |
+| POST | `/links/inbound` | `alert.handle` | Built (R3). `{text}`: paste a satellite text from a camp (`TT1 S …` status or `TT1 I …` incident). Duplicates are ignored. |
+| POST | `/links/messages/{id}/sent` | `alert.handle` | Built (R3). At a camp with a manual messenger: the operator has sent the text shown |
+| POST | `/sync/v1/satellite` | `gateway` device token | Built (R3). A satellite provider's gateway posts camp texts here |
 
 ## 2.5 Checkpoint scans on trail — DF-06
 

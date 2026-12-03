@@ -95,3 +95,13 @@ a { color: var(--brand); }
   .table th, .table td { padding: var(--space-2) var(--space-3); }
   .hide-phone { display: none; }
 }
+
+/* Camps page (R3) */
+.grid-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.panel { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md, 8px); }
+.table caption { text-align: start; padding-block: var(--space-2); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
+.kv dt { color: var(--ink-muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.show-phone { display: none; }
+@media (max-width: 639px) { .show-phone { display: block; } .stage-cell { min-width: 9rem; } }

@@ -6,6 +6,7 @@ import { Outbox, type OutboxItem, useOutbox } from '../shared/outbox';
 import type { Me, SiteRef } from '../shared/types';
 import { CheckInForm } from './CheckIn';
 import { ScanForm } from './Scan';
+import { RollCallForm } from './RollCall';
 import { TurnBackForm } from './TurnBack';
 import { SplitMergeForm } from './Split';
 import type { DayPack, Notice } from './types';
@@ -79,6 +80,7 @@ function PinLogin({ device, onDone, onReset }: { device: string; onDone: () => v
 const TABS = [
   { id: 'checkin', label: 'Check in' },
   { id: 'scan', label: 'Scan' },
+  { id: 'rollcall', label: 'Roll call' },
   { id: 'checkout', label: 'Check out' },
   { id: 'turnback', label: 'Turn back' },
   { id: 'split', label: 'Split or join' },
@@ -188,6 +190,7 @@ export function CheckpointApp() {
         <>
           {tab === 'checkin' && <CheckInForm siteId={activeSite} pack={pack} add={add} />}
           {tab === 'scan' && <ScanForm pack={pack} add={add} mode="trail" />}
+          {tab === 'rollcall' && <RollCallForm pack={pack} add={add} />}
           {tab === 'checkout' && <ScanForm pack={pack} add={add} mode="checkout" />}
           {tab === 'turnback' && <TurnBackForm siteId={activeSite} pack={pack} onDone={loadPack} />}
           {tab === 'split' && <SplitMergeForm siteId={activeSite} pack={pack} onDone={loadPack} />}

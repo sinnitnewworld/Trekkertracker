@@ -119,12 +119,13 @@
   .tt-nav__count { position: absolute; top: 4px; right: 8px; margin: 0; font-size: 11px; line-height: 16px; }
 }
 @media (max-width: 639px) {
-  .tt-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--topbar) minmax(0, 1fr) auto; grid-template-areas: "top" "main" "nav"; }
-  .tt-topbar { padding: 0 var(--space-4); }
-  .tt-topbar__brand { flex-direction: column; gap: 0; }
+  .tt-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "main" "nav"; }
+  .tt-topbar { padding: var(--space-2) var(--space-4); min-height: var(--topbar); box-sizing: border-box; flex-wrap: wrap; row-gap: var(--space-1); }
+  .tt-topbar__brand { flex-direction: column; gap: 0; white-space: nowrap; }
+  .tt-topbar__actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .tt-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; border-right: 0; border-top: 1px solid var(--border); padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom, 0px)); box-shadow: var(--shadow-overlay); }
-  .tt-nav ul { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .tt-nav li:nth-child(n + 6) { display: none; }
+  /* Every page stays reachable: five fit across, the rest scroll sideways. */
+  .tt-nav ul { grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); overflow-x: auto; scrollbar-width: none; }
   .tt-main { padding: var(--space-4) var(--space-4) calc(88px + env(safe-area-inset-bottom, 0px)); }
 }
 

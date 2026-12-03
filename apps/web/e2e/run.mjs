@@ -167,9 +167,10 @@ try {
 
   await check('treks: readiness checklist and printable paper pack', async () => {
     await d.goto('/#/treks');
-    await d.getByText('Ready to start?').waitFor();
-    await d.getByText('Duty roster').waitFor();
-    const [pack] = await Promise.all([d.context().waitForEvent('page'), d.getByRole('link', { name: 'Print paper pack' }).click()]);
+    const ridge = d.getByRole('region', { name: /^Ridge trail/ });
+    await ridge.getByText('Ready to start?').waitFor();
+    await ridge.getByText('Duty roster').waitFor();
+    const [pack] = await Promise.all([d.context().waitForEvent('page'), ridge.getByRole('link', { name: 'Print paper pack' }).click()]);
     await pack.getByRole('heading', { name: /Paper pack: Ridge trail/ }).waitFor();
     await pack.getByText('Spare wristband codes').waitFor();
     await pack.screenshot({ path: `${shots}/paper-pack.png` });
@@ -186,7 +187,7 @@ try {
 
   await check('treks: close is blocked while people are on the trail, and says who', async () => {
     await d.getByRole('link', { name: 'Treks' }).or(d.getByRole('button', { name: 'Treks' })).first().click();
-    await d.getByRole('button', { name: 'Close trek' }).click();
+    await d.getByRole('region', { name: /^Ridge trail/ }).getByRole('button', { name: 'Close trek' }).click();
     await d.getByText('Everyone must be accounted for before the trek can close').waitFor();
     await d.getByText(/^T-\d+: /).first().waitFor();
   });
@@ -227,6 +228,7 @@ try {
 
   await check('checkpoint: scans made offline wait on the phone and send when back online', async () => {
     await cp.getByRole('button', { name: 'Scan', exact: true }).click();
+    await pick(cp, 'Trek', /Ridge trail/); // the demo also has a 3-day trek on the valley circuit
     await cp.getByLabel('Checkpoint', { exact: true }).selectOption({ label: '1. Stream crossing' });
     await phone.setOffline(true);
     await cp.getByLabel('Wristband or person code').fill(demo.wristbands[0]);
@@ -261,6 +263,45 @@ try {
     await pick(cp, 'Joining', /G-2/);
     await cp.getByRole('button', { name: 'Join groups' }).click();
     await cp.getByText(`${code} has joined G-2.`).waitFor();
+  });
+
+  // ---------------------------------------------------------------- R3: multi-day trek, camps and roll calls
+  await check('checkpoint: roll call at a camp records who is here; the one missing is left out', async () => {
+    await cp.getByRole('button', { name: 'Roll call' }).click();
+    await cp.getByRole('radio', { name: 'Arriving' }).check();
+    await pick(cp, 'Camp', /Camp 2/);
+    await pick(cp, 'Group', /Hill Walkers/);
+    await cp.getByLabel('All present').check();
+    await cp.getByRole('checkbox').nth(2).uncheck();
+    await cp.screenshot({ path: `${shots}/checkpoint-rollcall-phone.png`, fullPage: true });
+    await cp.getByRole('button', { name: 'Record 4 of 5 arrived' }).click();
+    await cp.getByText(/4 of 5 recorded\. 1 missing/).waitFor();
+    await cp.getByText(/Roll call: G-1 arrived at Camp 2 \(4 of 5\): done/).waitFor();
+  });
+
+  await check('dashboard: camps page shows camp kits, the 3-day plan with roll calls, and camp messages', async () => {
+    await d.goto('/#/camps');
+    await d.getByRole('heading', { name: 'Camps and multi-day treks' }).waitFor();
+    await d.getByText('No update').waitFor(); // Camp 2 has been quiet for longer than its report interval
+    await d.getByText(/min ago by radio/).waitFor();
+    await d.getByRole('cell', { name: '4 of 5' }).waitFor();
+    await d.getByText(/by satellite/).first().waitFor();
+    await d.screenshot({ path: `${shots}/dashboard-camps-desktop.png`, fullPage: true });
+  });
+
+  await check('dashboard: a weather hold moves the remaining stages, with the reason', async () => {
+    await d.getByRole('button', { name: 'Weather hold' }).click();
+    await d.getByLabel('From stage').selectOption('3');
+    await d.getByLabel('Hours').fill('3');
+    await d.getByLabel('Reason').fill('Storm over the pass, holding at Camp 2');
+    await d.getByRole('button', { name: 'Move stages' }).click();
+    await d.getByText('Moved: Storm over the pass, holding at Camp 2').waitFor();
+  });
+
+  await check('dashboard: a pasted text that is not a camp message is refused in plain words', async () => {
+    await d.getByLabel('Paste a satellite text from a camp').fill('hello from the hills');
+    await d.getByRole('button', { name: 'Add message' }).click();
+    await d.getByText(/Camp messages start with TT1/).waitFor();
   });
 
   await check('checkpoint: turn back two trekkers without an escort asks the control room', async () => {
@@ -302,6 +343,7 @@ try {
 
   await check('checkpoint: check-out at the exit ends the wristband', async () => {
     await cp.getByRole('button', { name: 'Check out' }).click();
+    await pick(cp, 'Trek', /Ridge trail/);
     await cp.getByLabel('Exit point').selectOption({ label: 'Village road' });
     await cp.getByLabel('Wristband or person code').fill(demo.wristbands[2]);
     await cp.getByRole('button', { name: 'Check out this person' }).click();
@@ -452,15 +494,21 @@ try {
   });
 
   // ---------------------------------------------------------------- responsive screenshots
-  await check('dashboard: tablet and phone layouts load without horizontal scroll', async () => {
+  await check('dashboard: tablet and phone layouts (overview and camps) load without horizontal scroll', async () => {
     for (const [name, dev] of [['tablet', devices['iPad (gen 7)']], ['phone', devices['Pixel 7']]]) {
       const ctx = await context({ ...dev });
       const p = await ctx.newPage();
       await loginDashboard(p);
       await p.getByText('Groups today').waitFor();
-      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      let overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
       await p.screenshot({ path: `${shots}/dashboard-overview-${name}.png`, fullPage: true });
+      await p.goto('/#/camps');
+      await p.getByText('Messages from camps').waitFor();
+      await p.getByRole('cell', { name: '4 of 5' }).waitFor();
+      overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
+      await p.screenshot({ path: `${shots}/dashboard-camps-${name}.png`, fullPage: true });
       await ctx.close();
     }
   });

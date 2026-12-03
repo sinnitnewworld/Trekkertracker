@@ -31,6 +31,8 @@ PASSWORD = "demo-password-1"
 PIN = "482913"
 # A sample trail about 3.2 km long running east (generic coordinates, not a real trek).
 ROUTE = {"type": "LineString", "coordinates": [[75.700, 13.200], [75.715, 13.2005], [75.730, 13.200]]}
+# A 3-day valley circuit south of it, with two overnight camps (R3).
+VALLEY = {"type": "LineString", "coordinates": [[75.700, 13.180], [75.715, 13.1805], [75.730, 13.180]]}
 
 
 def _pt(lon, lat):
@@ -122,11 +124,21 @@ def seed(suffix: str = "") -> dict:
         c.put(f"{base}/drafts/{draft}/routes/{rid}/checkpoints/{uuid.uuid4()}",
               json={"seq": seq, "label": label, "geometry": _pt(lon, 13.2003), "expected_offset_min": off,
                     "tolerance_min": 15}).raise_for_status()
+    vid = str(uuid.uuid4())
+    c.put(f"{base}/drafts/{draft}/routes/{vid}", json={"name": "Valley circuit", "geometry": VALLEY,
+                                                       "corridor_width_m": 30}).raise_for_status()
+    c.post(f"{base}/drafts/{draft}/zones/auto-split", json={"route_id": vid, "zone_length_m": 1000}).raise_for_status()
+    for kind, label, lon in (("entry", "Valley gate", 75.700), ("camp", "Camp 1", 75.710), ("camp", "Camp 2", 75.722),
+                             ("exit", "Valley exit", 75.730)):
+        body = {"kind": kind, "label": label, "geometry": _pt(lon, 13.1803)}
+        if kind == "camp":
+            body["area"] = _sq(lon, 13.1803, 0.0008)
+        c.put(f"{base}/drafts/{draft}/routes/{vid}/points/{uuid.uuid4()}", json=body).raise_for_status()
     c.put(f"{base}/drafts/{draft}/areas/{uuid.uuid4()}",
           json={"kind": "restricted", "label": "Cliff edge", "geometry": _sq(75.716, 13.203)}).raise_for_status()
     c.post(f"{base}/drafts/{draft}/publish").raise_for_status()
     cfg = c.get(base).json()
-    route = cfg["routes"][0]
+    route = next(r for r in cfg["routes"] if r["name"] == "Ridge trail")
 
     local = datetime.now(ZoneInfo(site.timezone)) - timedelta(minutes=62)
     start = max(local, local.replace(hour=0, minute=5))
@@ -162,10 +174,84 @@ def seed(suffix: str = "") -> dict:
                            fixed_at=datetime.now(UTC) - timedelta(minutes=minutes_ago),
                            geom=func.ST_SetSRID(func.ST_MakePoint(75.706, 13.2035), 4326)))
     db.commit()
+    _multiday(c, db, site, cfg, accounts, suffix)
     evaluate(db, site.id, datetime.now(UTC))
     db.commit()
     db.close()
     return out
+
+
+def _multiday(c: TestClient, db, site: Site, cfg: dict, accounts: dict, suffix: str) -> None:
+    """A 3-day trek that started yesterday: the group slept at Camp 1 and is walking to Camp 2. Two camp kits:
+    Camp 1 reports by radio; Camp 2 sent a satellite text three hours ago and has been quiet since."""
+    from .models.operations import ControlPoint  # noqa: PLC0415
+
+    route = next(r for r in cfg["routes"] if r["name"] == "Valley circuit")
+    pt = {p["label"]: p["id"] for p in route["points"]}
+    now = datetime.now(UTC)
+    tz = ZoneInfo(site.timezone)
+    day1 = (now - timedelta(hours=30)).astimezone(tz)
+    trek = c.post(f"/app/v1/sites/{site.id}/treks", json={
+        "route_id": route["stable_id"], "start_date": day1.date().isoformat(), "start_time": "07:00",
+        "expected_duration_min": 3 * 24 * 60, "end_date": (now + timedelta(hours=30)).astimezone(tz).date().isoformat()})
+    trek.raise_for_status()
+    legs = [("Valley gate", "Camp 1", -30, -23), ("Camp 1", "Camp 2", -2, 4), ("Camp 2", "Valley exit", 20, 28)]
+    c.put(f"/app/v1/sites/{site.id}/treks/{trek.json()['trek_id']}/stages", json={"stages": [
+        {"seq": i, "day": i, "from_point_id": pt[a], "to_point_id": pt[b],
+         "depart_from": (now + timedelta(hours=d)).isoformat(), "depart_to": (now + timedelta(hours=d + 1)).isoformat(),
+         "arrive_from": (now + timedelta(hours=r - 2)).isoformat(), "arrive_to": (now + timedelta(hours=r)).isoformat()}
+        for i, (a, b, d, r) in enumerate(legs, start=1)]}).raise_for_status()
+    reg = c.post("/api/v1/registrations", headers={"Authorization": f"Bearer {accounts['Hill Walkers']}",
+                                                   "Idempotency-Key": str(uuid.uuid4())},
+                 json={"booking_ref": f"BK-201{suffix}", "site_id": str(site.id), "route_id": str(route["stable_id"]),
+                       "trek_date": day1.date().isoformat(), "start_time": "07:00",
+                       "participant_count": 4, "minors_present": False})
+    reg.raise_for_status()
+    gid = str(uuid.uuid4())
+    people = [{"id": str(uuid.uuid4()), "group_id": gid} for _ in range(4)]
+    people.append({"id": str(uuid.uuid4()), "group_id": gid, "role": "guide"})
+    creds = [{"id": str(uuid.uuid4()), "trekker_id": p["id"], "kind": "qr", "token": secrets.token_urlsafe(16)}
+             for p in people]
+
+    def scans(kind, point, hours):
+        return [{"id": str(uuid.uuid4()), "credential_token": x["token"], "kind": kind, "point_id": pt[point],
+                 "scanned_at": (now + timedelta(hours=hours)).isoformat()} for x in creds]
+    c.post(f"/app/v1/sites/{site.id}/checkin/batch", json={
+        "groups": [{"id": gid, "registration_id": reg.json()["registration_id"], "size": 4}], "trekkers": people,
+        "credentials": creds,
+        "scans": [{"id": str(uuid.uuid4()), "trekker_id": p["id"], "point_id": pt["Valley gate"],
+                   "scanned_at": (now - timedelta(hours=29, minutes=40)).isoformat()} for p in people]}
+           ).raise_for_status()
+    c.post(f"/app/v1/sites/{site.id}/checkpoint/batch", json={"scans": scans("camp_in", "Camp 1", -24)}
+           ).raise_for_status()
+    c.post(f"/app/v1/sites/{site.id}/checkpoint/batch", json={"scans": scans("camp_out", "Camp 1", -1.5)}
+           ).raise_for_status()
+    db.add(PositionFix(site_id=site.id, group_id=uuid.UUID(gid), source="tracker_app", accuracy_m=10,
+                       fixed_at=now - timedelta(minutes=4), geom=func.ST_SetSRID(func.ST_MakePoint(75.714, 13.1805),
+                                                                                  4326)))
+    db.commit()
+
+    # The valley circuit's zones are the ones south of the ridge trail.
+    zones = sorted((z for z in cfg["zones"] if z["geometry"]["coordinates"][0][0][1] < 13.19),
+                   key=lambda z: z["geometry"]["coordinates"][0][0][0])
+    half = max(1, len(zones) // 2)
+    ids = {"base": str(uuid.uuid4()), "Camp 1": str(uuid.uuid4()), "Camp 2": str(uuid.uuid4())}
+    for name, zs, point in (("base", [], None), ("Camp 1", zones[:half], pt["Camp 1"]),
+                            ("Camp 2", zones[half:], pt["Camp 2"])):
+        c.put(f"/app/v1/sites/{site.id}/control-points/{ids[name]}", json={
+            "kind": "base" if name == "base" else "camp", "label": "Base station" if name == "base" else name,
+            "point_id": point, "zone_ids": [z["id"] for z in zs], "report_interval_s": 3600}).raise_for_status()
+    for name in ("Camp 1", "Camp 2"):
+        c.post(f"/app/v1/sites/{site.id}/control-points/{ids[name]}/enrol").raise_for_status()
+    node2 = f"camp-{ids['Camp 2'][-6:]}"
+    sent = now - timedelta(hours=3)
+    c.post(f"/app/v1/sites/{site.id}/links/inbound",
+           json={"text": f"TT1 S {node2} {sent.strftime('%d%H%MZ')} G0 P0 C0 A0 I0"}).raise_for_status()
+    db.expire_all()
+    cp1, cp2 = db.get(ControlPoint, uuid.UUID(ids["Camp 1"])), db.get(ControlPoint, uuid.UUID(ids["Camp 2"]))
+    cp1.last_heard_at, cp1.last_heard_via = now - timedelta(minutes=12), "lora"
+    cp2.last_heard_at = sent
+    db.commit()
 
 
 def main() -> None:
