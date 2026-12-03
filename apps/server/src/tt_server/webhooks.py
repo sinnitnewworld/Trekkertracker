@@ -27,7 +27,7 @@ from .config import get_settings
 from .ids import uuid7
 from .models.operations import Alert, Incident, NodeState, Outbox, WebhookDelivery, WebhookSubscription
 from .models.people import Registration, ScanEvent, TrekGroup, Trekker
-from .models.site_config import ConfigVersion, Zone
+from .perception.zones import alert_zone
 
 EVENTS = ("registration.checked_in", "registration.on_trail", "registration.checked_out", "registration.cancelled",
           "registration.reconciliation", "registration.incident", "report.daily")
@@ -120,13 +120,7 @@ def _incident(db: Session, o: Outbox) -> int:
     if inc is None:
         return 0
     alert = db.get(Alert, inc.alert_id)
-    zone = db.get(Zone, alert.zone_id) if alert and alert.zone_id else None
-    if zone is None and alert is not None and alert.geom is not None:
-        # Off-trail alerts have no zone of their own: name the nearest one of the site's published map.
-        zone = db.scalars(select(Zone).join(ConfigVersion, ConfigVersion.id == Zone.config_version_id)
-                          .where(Zone.site_id == alert.site_id, ConfigVersion.status == "published")
-                          .order_by(func.ST_Distance(Zone.geom, select(Alert.geom).where(Alert.id == alert.id)
-                                                     .scalar_subquery())).limit(1)).first()
+    zone = alert_zone(db, alert)
     status = inc.status if inc.status in INCIDENT_STATUS else (
         "false_alarm" if inc.outcome == "false_alarm" else "resolved" if inc.resolved_at else "open")
     n = 0

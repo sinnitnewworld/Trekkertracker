@@ -77,6 +77,8 @@ Configuration is edited as a **draft** and then published as a new **version** (
 |---|---|---|---|
 | POST | `/groups/{group_id}/turn-back` | `checkin`, `ops` | `{id, trekker_ids[], reason, escort_trekker_id?, exit_point_id?}`. No escort → `202 approval_required` and an approval request on the dashboard (D51). Returns the new group code (e.g. `G-12-R`). |
 | POST | `/turn-backs/{id}/approve` · `/refuse` | `ops` | Operator decision on a turn back without escort (audited) |
+| POST | `/groups/{group_id}/split` | `checkin`, `ops` | Built (R2). `{id, trekker_ids[], reason}`: the people on the trail named move to a new group (next `G-n` code, linked to its parent). `id` is made on the phone so a retry doesn't split twice. At least one person stays behind. Audited. |
+| POST | `/groups/{group_id}/merge` | `checkin`, `ops` | Built (R2). `{into_group_id}`: joins a group into another of the same booking on the same trek. Audited. |
 | POST | `/checkpoint/batch` with `kind: camp_in|camp_out` and the camp's `point_id` | `checkin` | Camp roll calls use the checkpoint scan batch (D54). Missing people become overdue after the arrival window (R3). |
 | GET | `/treks/{id}/stages?group_id=` | `ops` | Itinerary (per group) with planned and actual times |
 | POST | `/treks/{id}/stages/{seq}/shift` | `ops` | `{group_ids[] | all, new_depart, new_arrive, reason}` weather hold or early stop (audited) |
@@ -203,9 +205,16 @@ There is **no endpoint that sends an attention page manually to an arbitrary rec
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
-| GET | `/reports/trek/{trek_id}?format=json|csv|pdf` | `ops` | Counts, alerts, incidents, zone coverage, billing count |
-| GET | `/reports/daily?date=&format=` | `ops` | Daily summary |
-| POST | `/exports/evidence` | `ops` | Chain-of-custody export for authorities `{incident_id or time range}` (E-REG-1) |
+| GET | `/reports/trek/{trek_id}?format=json|csv|html` | `report.view` | Built (R2). Counts, alerts, incidents, zone checks, billing count. `html` is a printable page (print to PDF from the browser). |
+| GET | `/reports/daily?date=&format=json|csv|html` | `report.view` | Built (R2). Daily summary with one line per trek |
+| GET | `/exports` | any export permission | Built (R2). Evidence export requests and their custody trail |
+| POST | `/exports` | `evidence.export.request` (step-up) | Built (R2). `{incident_id}` or `{from_at, to_at}` (at most 7 days), `reason` (≥ 10 characters), `recipient` |
+| POST | `/exports/{id}/approve` · `/refuse` | `evidence.export.approve` (step-up) | Built (R2). Never by the person who asked; refusing needs a note |
+| POST | `/exports/{id}/execute` | `evidence.export.execute` (step-up) | Built (R2). Builds a zip of the frames as captured, each checked against its stored SHA-256, plus `manifest.json` (file hashes, custody trail). The zip's own SHA-256 is recorded. (E-REG-1) |
+| GET | `/exports/{id}/package` | `evidence.export.execute` | Built (R2). Downloads the zip; header `X-Content-SHA256`. Audited. |
+| GET · PUT | `/trail-mode` | `dashboard.view` · `site.settings` | Built (R2). `closed` (every walker is booked) or `open` (walk-ins allowed: count mismatch and visual unaccounted-person checks are off unless a zone is being searched) (T-SITE-2) |
+| POST · DELETE | `/zones/{zone_id}/search` | `alert.handle` | Built (R2). `{minutes, reason}`: on an open trail, turns the full checks on for one zone for a while (e.g. a walker reported missing) |
+| GET · PUT | `/billing-policy` | `billing.view` · `site.settings` | Built (R2). Who pays for walk-in bookings (D49) |
 
 ## 2.16 Replica (D37) — DF-20
 
@@ -215,7 +224,7 @@ There is **no endpoint that sends an attention page manually to an arbitrary rec
 
 ## 2.17 Company view (D45, D46) — DF-24
 
-Permission `company`, scoped to the caller's operator account. Served by the cloud (`as_of` = last sync from the site) and by the field station on its LAN. Responses never include other accounts' data.
+Built (R2). Paths are as listed, with `/company/me` added; groups are looked up by id. Permission `company`, scoped to the caller's operator account. Served by the cloud (`as_of` = last sync from the site) and by the field station on its LAN. Responses never include other accounts' data.
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
@@ -226,6 +235,8 @@ Permission `company`, scoped to the caller's operator account. Served by the clo
 | GET | `/company/reports/trek/{trek_id}` | `company` | End-of-day report for own bookings |
 
 ## 2.18 Authority view (D61) — permission `authority`
+
+Built (R2) under `/sites/{site_id}/authority/...`. Counts only: no names, no booking refs, no evidence. Incidents appear once escalated. The export request uses the shared `/sites/{site_id}/exports` endpoints above (an authority approver can approve).
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|

@@ -7,6 +7,7 @@ import type { Me, SiteRef } from '../shared/types';
 import { CheckInForm } from './CheckIn';
 import { ScanForm } from './Scan';
 import { TurnBackForm } from './TurnBack';
+import { SplitMergeForm } from './Split';
 import type { DayPack, Notice } from './types';
 import { REJECT } from './types';
 
@@ -80,6 +81,7 @@ const TABS = [
   { id: 'scan', label: 'Scan' },
   { id: 'checkout', label: 'Check out' },
   { id: 'turnback', label: 'Turn back' },
+  { id: 'split', label: 'Split or join' },
 ] as const;
 
 export function CheckpointApp() {
@@ -188,6 +190,7 @@ export function CheckpointApp() {
           {tab === 'scan' && <ScanForm pack={pack} add={add} mode="trail" />}
           {tab === 'checkout' && <ScanForm pack={pack} add={add} mode="checkout" />}
           {tab === 'turnback' && <TurnBackForm siteId={activeSite} pack={pack} onDone={loadPack} />}
+          {tab === 'split' && <SplitMergeForm siteId={activeSite} pack={pack} onDone={loadPack} />}
         </>
       )}
 

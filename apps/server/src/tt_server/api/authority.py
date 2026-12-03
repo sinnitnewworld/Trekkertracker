@@ -11,8 +11,7 @@ from ..auth.principal import Principal
 from ..db import get_session
 from ..models.operations import Alert, Incident
 from ..models.people import Trek
-from ..models.site_config import Zone
-from ..perception.zones import current_zones, expected_presence
+from ..perception.zones import alert_zone, current_zones, expected_presence
 from .deps import problem, require
 from .operations import active_no_fly
 from .views import _today
@@ -22,8 +21,8 @@ VIEW = require("authority.view")
 HAZARD_RULES = {"A8": "Wildlife", "A9": "Fire or smoke", "A10": "Trail obstruction"}
 
 
-def _zone_label(db: Session, zone_id) -> str | None:
-    z = db.get(Zone, zone_id) if zone_id else None
+def _zone_label(db: Session, alert) -> str | None:
+    z = alert_zone(db, alert)
     return z.label if z else None
 
 
@@ -47,9 +46,9 @@ def _incidents(db: Session, site_id: uuid.UUID, since: datetime) -> list[dict]:
     rows = db.execute(select(Incident, Alert).join(Alert, Alert.id == Incident.alert_id)
                       .where(Incident.site_id == site_id, Incident.opened_at >= since)
                       .order_by(Incident.opened_at.desc())).all()
-    return [{"code": i.code, "status": i.status, "outcome": i.outcome, "opened_at": i.opened_at.isoformat(),
+    return [{"id": str(i.id), "code": i.code, "status": i.status, "outcome": i.outcome, "opened_at": i.opened_at.isoformat(),
              "resolved_at": i.resolved_at.isoformat() if i.resolved_at else None, "what": a.title,
-             "zone": _zone_label(db, a.zone_id)} for i, a in rows]
+             "zone": _zone_label(db, a)} for i, a in rows]
 
 
 @router.get("/incidents")
@@ -70,7 +69,7 @@ def _events(db: Session, site_id: uuid.UUID, since: datetime, until: datetime | 
             kind = "Restricted area"
         else:
             continue
-        out.append({"kind": kind, "what": a.title, "zone": _zone_label(db, a.zone_id),
+        out.append({"kind": kind, "what": a.title, "zone": _zone_label(db, a),
                     "first_seen": a.first_seen.isoformat(), "status": a.status})
     return out
 

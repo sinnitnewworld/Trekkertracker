@@ -25,6 +25,8 @@ export default defineConfig({
         checkpoint: resolve(__dirname, 'checkpoint.html'),
         tracker: resolve(__dirname, 'tracker.html'),
         pilot: resolve(__dirname, 'pilot.html'),
+        company: resolve(__dirname, 'company.html'),
+        authority: resolve(__dirname, 'authority.html'),
       },
     },
   },

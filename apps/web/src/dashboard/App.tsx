@@ -8,6 +8,7 @@ import { AlertsPage } from './Alerts';
 import { AttentionBanner, MyPages } from './Attention';
 import { DronesPage } from './Drones';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
+import { ReportsPage } from './Reports';
 import { ShiftPage } from './Shift';
 import { SyncStatusChip } from './Sync';
 import { OverviewPage } from './Overview';
@@ -82,6 +83,7 @@ export function App() {
         { id: 'treks', label: 'Treks', icon: 'users' },
         { id: 'drones', label: 'Drones', icon: 'drone' },
         { id: 'shift', label: 'Shift', icon: 'timer' },
+        { id: 'reports', label: 'Reports', icon: 'report' },
       ]}
       banner={<div className="stack"><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
       actions={
@@ -97,6 +99,7 @@ export function App() {
       {page === 'incidents' && arg && <IncidentPage siteId={site.id} incidentId={arg} go={go} />}
       {page === 'treks' && <TreksPage siteId={site.id} />}
       {page === 'shift' && <ShiftPage siteId={site.id} />}
+      {page === 'reports' && <ReportsPage siteId={site.id} roles={new Set(me.roles.filter((r) => r.site_id === site.id || r.scope_type === 'platform').map((r) => r.role))} />}
       {page === 'drones' && <DronesPage siteId={site.id} canEdit={me.roles.some((r) => (r.site_id === site.id && r.role === 'site_lead') || r.scope_type === 'platform')} />}
       {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}
     </AppShell>

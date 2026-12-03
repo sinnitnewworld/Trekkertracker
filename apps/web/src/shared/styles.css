@@ -82,3 +82,16 @@ a { color: var(--brand); }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .mono { font-family: var(--font-mono); }
 .lg-band { width: 18px; height: 8px; border-radius: 2px; }
+
+/* Company and authority pages: one column of cards, wide enough for tables. */
+.page-wide { max-width: 1120px; margin: 0 auto; padding: var(--space-4); box-sizing: border-box; display: grid; gap: var(--space-4); }
+.metrics { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.progress { position: relative; height: 8px; min-width: 80px; border-radius: 4px; background: var(--surface-sunken, #e7eaee); overflow: hidden; }
+.progress > span { position: absolute; inset: 0 auto 0 0; background: var(--brand); border-radius: 4px; }
+.sub-row td { padding-top: var(--space-2); padding-bottom: var(--space-2); background: var(--surface-sunken, #f6f7f9); }
+.segmented { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.nowrap { white-space: nowrap; }
+@media (max-width: 639px) {
+  .table th, .table td { padding: var(--space-2) var(--space-3); }
+  .hide-phone { display: none; }
+}

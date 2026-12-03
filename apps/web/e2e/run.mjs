@@ -244,6 +244,25 @@ try {
     await cp.getByText(/1 not accepted \(wristband not recognised\)/).waitFor();
   });
 
+  await check('checkpoint: a group splits on the trail, then joins up again', async () => {
+    await cp.getByRole('button', { name: 'Split or join' }).click();
+    await pick(cp, 'Group', /G-2/);
+    const boxes = cp.getByRole('checkbox');
+    await boxes.nth(0).check();
+    await boxes.nth(1).check();
+    await cp.getByLabel('Reason').fill('Slower walkers going at their own pace');
+    await cp.getByRole('button', { name: 'Split off 2 people' }).click();
+    const done = cp.getByText(/2 people are now group (G-\d+)\./);
+    await done.waitFor();
+    const code = (await done.textContent()).match(/group (G-\d+)/)[1];
+    await cp.screenshot({ path: `${shots}/checkpoint-split-phone.png`, fullPage: true });
+    await cp.getByRole('radio', { name: 'Groups are joining' }).check();
+    await pick(cp, 'Group', new RegExp(`^${code}\\b`));
+    await pick(cp, 'Joining', /G-2/);
+    await cp.getByRole('button', { name: 'Join groups' }).click();
+    await cp.getByText(`${code} has joined G-2.`).waitFor();
+  });
+
   await check('checkpoint: turn back two trekkers without an escort asks the control room', async () => {
     await cp.getByRole('button', { name: 'Turn back' }).click();
     await pick(cp, 'Group', /G-2/);
@@ -375,6 +394,59 @@ try {
     await pl.getByRole('button', { name: 'End patrol' }).click();
     await pl.getByText('Start a patrol').waitFor();
     stopVision();
+  });
+
+  // ---------------------------------------------------------------- R2: reports, company and authority pages
+  await check('dashboard: reports page; only the site lead sees evidence exports and billing', async () => {
+    await d.goto('/#/reports');
+    await d.getByRole('heading', { name: 'Reports', exact: true }).waitFor();
+    await d.getByText(/Daily summary/).first().waitFor();
+    await d.getByText('Trail mode and searches').waitFor();
+    if (await d.getByText('Evidence exports').count()) throw new Error('the operator should not see evidence exports');
+    const ctx = await context({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await loginDashboard(p, 'site_lead');
+    await p.goto('/#/reports');
+    await p.getByText('Evidence exports').waitFor();
+    await p.getByText('Who pays for walk-in bookings').waitFor();
+    await p.getByText('Billable trekkers').waitFor();
+    await p.screenshot({ path: `${shots}/dashboard-reports-desktop.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  async function loginPage(page, path, role) {
+    const u = demo.users[role];
+    await page.goto(path);
+    await page.getByLabel('Username').fill(u.username);
+    await page.getByLabel('Password').fill(demo.password);
+    await page.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
+    await page.getByRole('button', { name: 'Log in' }).click();
+  }
+
+  await check('company: the manager sees only their own bookings, with group progress', async () => {
+    const ctx = await context({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await loginPage(p, '/company.html', 'company_manager');
+    await p.getByRole('heading', { name: /Trek Co/ }).waitFor();
+    await p.getByText('Bookings', { exact: true }).waitFor();
+    if (await p.getByText(/Hill Walkers/).count()) throw new Error('another company\'s booking is visible');
+    await p.screenshot({ path: `${shots}/company-desktop.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  await check('authority: the viewer sees counts by zone, incidents and the 7-day report', async () => {
+    for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }], ['phone', { ...devices['Pixel 7'] }]]) {
+      const ctx = await context(opts);
+      const p = await ctx.newPage();
+      await loginPage(p, '/authority.html', 'authority_viewer');
+      await p.getByText('People on the trail').waitFor();
+      await p.getByText('People by zone').waitFor();
+      await p.getByText(/^Last 7 days/).waitFor();
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
+      await p.screenshot({ path: `${shots}/authority-${name}.png`, fullPage: true });
+      await ctx.close();
+    }
   });
 
   // ---------------------------------------------------------------- responsive screenshots

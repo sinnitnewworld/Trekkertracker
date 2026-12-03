@@ -7,7 +7,7 @@ else the plan from the trek start.
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from ..models.operations import Alert, NoFlyFlag, ZoneCheck
@@ -146,3 +146,16 @@ def searching(site, zone_id: uuid.UUID, now: datetime | None = None) -> bool:
     return str(zone_id) in searches(site, now)
 
 
+def alert_zone(db: Session, alert: Alert | None) -> Zone | None:
+    """The alert's zone; for an alert with no zone of its own (off the trail), the nearest zone on the site's
+    published map, so people outside the control room still get a place name."""
+    if alert is None:
+        return None
+    if alert.zone_id:
+        return db.get(Zone, alert.zone_id)
+    if alert.geom is None:
+        return None
+    return db.scalars(select(Zone).join(ConfigVersion, ConfigVersion.id == Zone.config_version_id)
+                      .where(Zone.site_id == alert.site_id, ConfigVersion.status == "published")
+                      .order_by(func.ST_Distance(Zone.geom, select(Alert.geom).where(Alert.id == alert.id)
+                                                 .scalar_subquery())).limit(1)).first()

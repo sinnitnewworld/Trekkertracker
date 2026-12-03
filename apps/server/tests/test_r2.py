@@ -68,8 +68,9 @@ def test_company_a_never_sees_company_b(client, make, db):  # R2 acceptance: aut
 
     login_as(client, make, "company_manager", scope="company", account=acct_b)
     notices = client.get("/app/v1/company/incidents").json()
+    # The alert was off the trail, so it has no zone of its own: the nearest zone is named.
     assert notices == [{"trek_id": trek["trek_id"], "incident_code": inc["code"], "booking_ref": "B-1",
-                        "group_code": "G-2", "zone": None, "status": "open", "opened_at": notices[0]["opened_at"],
+                        "group_code": "G-2", "zone": "Zone 1", "status": "open", "opened_at": notices[0]["opened_at"],
                         "possible_involvement": False}]
     assert [r["booking_ref"] for r in client.get(f"/app/v1/company/registrations?trek_id={trek['trek_id']}").json()] \
         == ["B-1"]

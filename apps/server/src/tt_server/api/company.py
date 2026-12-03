@@ -16,8 +16,8 @@ from ..db import get_session
 from ..models.operations import Alert, Incident, NodeState
 from ..models.people import Registration, ScanEvent, Trek, TrekGroup, Trekker
 from ..models.platform import OperatorAccount, Site
-from ..models.site_config import Checkpoint, Route, Zone
-from ..perception.zones import group_fraction
+from ..models.site_config import Checkpoint, Route
+from ..perception.zones import alert_zone, group_fraction
 from .deps import current_principal, problem
 from .views import _groups
 
@@ -147,7 +147,7 @@ def notices(db: Session, accounts: set[uuid.UUID], since: datetime | None = None
         mine = db.execute(select(TrekGroup, Registration).join(Registration, Registration.id ==
                                                                TrekGroup.registration_id)
                           .where(TrekGroup.id.in_(gids), Registration.operator_account_id.in_(accounts))).all()
-        zone = db.get(Zone, alert.zone_id) if alert.zone_id else None
+        zone = alert_zone(db, alert)
         status = inc.status if inc.status in NOTICE_STATUS else ("false_alarm" if inc.outcome == "false_alarm"
                                                                   else "resolved" if inc.resolved_at else "open")
         for g, reg in mine:

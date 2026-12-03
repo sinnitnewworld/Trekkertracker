@@ -89,6 +89,19 @@ def seed(suffix: str = "") -> dict:
         key = f"tt_{prefix}_{secrets.token_urlsafe(24)}"
         db.add(ApiKey(operator_account_id=a.id, prefix=prefix, key_hash=token_hash(key)))
         accounts[name] = key
+        if name == "Trek Co":
+            trek_co = a
+    # A trekking company's manager and the site authority's viewer, for the company and authority pages.
+    for role, scope_type, scope_id, account_id in (("company_manager", "company", None, trek_co.id),
+                                                   ("authority_viewer", "site", site.id, None)):
+        secret = pyotp.random_base32()
+        u = User(username=f"demo-{role.replace('_', '-')}{suffix}", kind="company" if scope_type == "company" else "authority",
+                 display_name=role.replace("_", " ").title(), password_hash=hash_secret(PASSWORD), totp_secret=secret)
+        db.add(u)
+        db.flush()
+        db.add(RoleAssignment(user_id=u.id, role=role, scope_type=scope_type, scope_id=scope_id,
+                              operator_account_id=account_id))
+        out["users"][role] = {"username": u.username, "totp_secret": secret}
     db.commit()
 
     c = TestClient(create_app())
