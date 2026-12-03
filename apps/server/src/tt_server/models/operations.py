@@ -60,6 +60,7 @@ class Patrol(Base):
     zone_ids: Mapped[list] = mapped_column(JSON, default=list)
     stream_key_hash: Mapped[str | None] = mapped_column(String(128))
     battery_start_pct: Mapped[int | None] = mapped_column(Integer)  # entered by pilot (T-TD-7)
+    conditions: Mapped[dict | None] = mapped_column(JSON)  # weather at start: rain, wind_ms, temp_c, source (T-WX-1)
     status: Mapped[str] = mapped_column(String(12), default="active")
     started_at: Mapped[datetime] = created()
     ended_at: Mapped[datetime | None] = ts()
@@ -91,6 +92,10 @@ class PlannerInstruction(Base):
     status: Mapped[str] = mapped_column(String(12), default="issued")  # issued|scanning|done|skipped
     scan_started_at: Mapped[datetime | None] = ts()
     at_instructed_point: Mapped[bool | None] = mapped_column(Boolean)  # T-TD-3
+    created_at: Mapped[datetime] = created()
+    done_at: Mapped[datetime | None] = ts()
+    skip_reason: Mapped[str | None] = mapped_column(String(200))
+    coverage_fraction: Mapped[float | None] = mapped_column(Float)
 
 
 # ---------------- perception ----------------
@@ -107,6 +112,13 @@ class VideoSource(Base):
     has_telemetry: Mapped[bool] = mapped_column(Boolean, default=False)
     has_thermal: Mapped[bool] = mapped_column(Boolean, default=False)
     camera: Mapped[str] = mapped_column(String(12), default="perspective")  # perspective | 360
+    stream_key_hash: Mapped[str | None] = mapped_column(String(128), index=True)  # live sources; revoked at patrol end
+    capture_input: Mapped[str | None] = mapped_column(String(200))  # window or USB capture device on the station
+    status: Mapped[str] = mapped_column(String(12), default="waiting")  # waiting | live | stalled | ended
+    last_frame_at: Mapped[datetime | None] = ts()
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    fps: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = created()
 
 
 class TelemetrySample(Base):
@@ -154,6 +166,11 @@ class Observation(Base):
     zone_id: Mapped[uuid.UUID | None] = fk("site_config.zone.id", nullable=True)
     model_id: Mapped[str] = mapped_column(String(60))
     model_version: Mapped[str] = mapped_column(String(40))
+    frame_w: Mapped[int | None] = mapped_column(Integer)
+    frame_h: Mapped[int | None] = mapped_column(Integer)
+    instruction_id: Mapped[uuid.UUID | None] = fk("aerial.planner_instruction.id", nullable=True)
+    placement: Mapped[str | None] = mapped_column(String(16))  # telemetry | nadir | instruction | tagged
+    placement_history: Mapped[list] = mapped_column(JSON, default=list)  # earlier placements, kept (T-TD-4)
     evidence_id: Mapped[uuid.UUID | None] = fk("perception.evidence.id", nullable=True)
 
 
@@ -167,6 +184,27 @@ class ZoneCheck(Base):
     checked_at: Mapped[datetime] = ts(nullable=False)
     people_count: Mapped[int] = mapped_column(Integer)
     coverage_fraction: Mapped[float] = mapped_column(Float)
+
+
+class Upload(Base):
+    """Resumable upload (tus core protocol) of footage or a sidecar file, then analysed as a job (T-VID-6)."""
+    __tablename__ = "upload"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    patrol_id: Mapped[uuid.UUID] = fk("aerial.patrol.id")
+    kind: Mapped[str] = mapped_column(String(16))  # video | video_360_osv | image | srt | flight_log
+    filename: Mapped[str] = mapped_column(String(200))
+    length: Mapped[int] = mapped_column(BigInteger)
+    offset: Mapped[int] = mapped_column(BigInteger, default=0)
+    path: Mapped[str] = mapped_column(String(400))
+    captured_at: Mapped[datetime | None] = ts()
+    status: Mapped[str] = mapped_column(String(12), default="uploading")  # uploading|queued|analysing|done|failed
+    video_source_id: Mapped[uuid.UUID | None] = fk("perception.video_source.id", nullable=True)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID] = fk("platform.user.id")
+    created_at: Mapped[datetime] = created()
 
 
 # ---------------- safety ----------------

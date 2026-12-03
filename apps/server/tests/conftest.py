@@ -4,6 +4,7 @@ Set TT_TEST_ADMIN_URL to a database the tests may use to create/drop the test da
 (default: local server on port 55432, user tt).
 """
 import os
+import tempfile
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -22,6 +23,7 @@ os.environ["TT_DATABASE_URL"] = TEST_URL
 os.environ.pop("TT_SITE_ID", None)
 # Most tests skip the trek-start clock check (T-EDGE-8); test_operations turns it on.
 os.environ["TT_REQUIRE_CLOCK_CHECK"] = "false"
+os.environ.setdefault("TT_DATA_DIR", tempfile.mkdtemp(prefix="tt-test-"))
 
 from tt_server.auth.security import hash_secret, new_token  # noqa: E402
 from tt_server.config import get_settings  # noqa: E402

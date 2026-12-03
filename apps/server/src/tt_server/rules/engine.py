@@ -20,10 +20,14 @@ DEFAULTS = {
     "A3": {"radius_m": 10, "minutes": 10},
     "A6": {"gps_recent_min": 30, "critical_after_min": 30},
     "A7": {"recent_min": 10},
+    # Drone rules (R1 step 7): person confidence for counting, crowding per 100 m of trail, visual group separation.
+    "A1": {"conf": 0.4},
+    "A11": {"per_100m": 25},
+    "A5": {"checks_in_a_row": 2},
 }
 
 
-def _params(db: Session, version_id: uuid.UUID, rule: str) -> dict | None:
+def params(db: Session, version_id: uuid.UUID, rule: str) -> dict | None:
     row = db.scalars(select(AlertRuleConfig).where(AlertRuleConfig.config_version_id == version_id,
                                                    AlertRuleConfig.rule == rule)).first()
     if row is not None and not row.enabled:
@@ -88,7 +92,7 @@ def evaluate(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> li
         v = trek.config_version_id
         cands: list[Candidate] = []
         fix = None
-        p2 = _params(db, v, "A2")
+        p2 = params(db, v, "A2")
         if p2:
             fix = _latest_fix(db, g.id, now - timedelta(minutes=p2["recent_min"]))
         late = _overdue(db, g, trek, active, now)
@@ -109,7 +113,7 @@ def evaluate(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> li
 
 
 def _overdue(db: Session, g: TrekGroup, trek: Trek, active: list[Trekker], now: datetime) -> list[Candidate]:
-    p = _params(db, trek.config_version_id, "A6")
+    p = params(db, trek.config_version_id, "A6")
     if p is None:
         return []
     start = trek_start(db, trek)
@@ -165,13 +169,13 @@ def _gps_rules(db: Session, g: TrekGroup, trek: Trek, fix, now: datetime) -> lis
     allowed = _inside(db, v, "allowed", fix.lon, fix.lat)
     in_camp = _in_camp(db, trek.route_id, fix.lon, fix.lat)
     # A7: inside a restricted area.
-    p7 = _params(db, v, "A7")
+    p7 = params(db, v, "A7")
     restricted = _inside(db, v, "restricted", fix.lon, fix.lat)
     if p7 and restricted is not None:
         out.append(Candidate("A7", "critical", f"restricted:{g.id}:{restricted.id}",
                              f"{g.code} is inside {restricted.label}", [g.id], fix.lon, fix.lat))
     # A2: off the corridor (accuracy-aware), unless in an allowed area or at camp.
-    p2 = _params(db, v, "A2")
+    p2 = params(db, v, "A2")
     off_by = None
     if p2 and allowed is None and not in_camp and (fix.accuracy_m or 0) <= p2["max_accuracy_m"]:
         width = db.scalar(select(RouteSegment.corridor_width_m).where(RouteSegment.route_id == trek.route_id)
@@ -182,7 +186,7 @@ def _gps_rules(db: Session, g: TrekGroup, trek: Trek, fix, now: datetime) -> lis
         if dist > margin:
             off_by = int(dist - width)
     # A3: not moving.
-    p3 = _params(db, v, "A3")
+    p3 = params(db, v, "A3")
     stationary_min = None
     if p3 and not in_camp:
         window = p3["minutes"] if allowed is None else max(p3["minutes"], allowed.max_dwell_min or 0)

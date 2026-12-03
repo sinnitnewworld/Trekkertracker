@@ -15,11 +15,13 @@ dependencies = [
   "argon2-cffi==23.1.0",
   "pyotp==2.9.0",
   "segno==1.6.1",
+  "websockets==14.1",
 ]
 
 [project.scripts]
 tt-admin = "tt_server.cli:main"
 tt-worker = "tt_server.worker:main"
+tt-vision = "tt_server.vision:main"
 
 [dependency-groups]
 dev = ["pytest==8.3.4", "httpx==0.28.1", "ruff==0.8.4"]

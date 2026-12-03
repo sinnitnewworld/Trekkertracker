@@ -1,0 +1,168 @@
+"""Zone checks and the drone-based rules (TRD §7.3: A1 count, A11 crowding, visual A5, A2/A7 from detections).
+
+A zone check counts unique person tracks (confidence ≥ c) seen in the zone during one scan. When the same scan was
+also uploaded later with telemetry, the upload's observations are used instead of the live ones (T-TD-4).
+Count mismatch on its own is shown on the zone (D36, T-EDGE-9) and is not an alert; the visual group-separation
+alert (A5) needs the count to stay below expected for two valid checks in a row, and only on closed trails (D41).
+"""
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from ..models.operations import Observation, Patrol, PlannerInstruction, VideoSource, ZoneCheck
+from ..models.platform import Site
+from ..models.site_config import ConfigVersion, Zone
+from ..rules.alerts import Candidate, upsert
+from ..rules.engine import params
+from .zones import VALID_COVERAGE, expected_presence
+
+COVERAGE = {"whole": 1.0, "most": 0.8, "part": 0.5}
+UPLOAD_KINDS = ("upload", "upload_360")
+
+
+def _published(db: Session, site_id: uuid.UUID) -> uuid.UUID | None:
+    return db.scalar(select(ConfigVersion.id).where(ConfigVersion.site_id == site_id,
+                                                    ConfigVersion.status == "published"))
+
+
+def _a1_conf(db: Session, site_id: uuid.UUID) -> float:
+    v = _published(db, site_id)
+    p = params(db, v, "A1") if v else None
+    return float(p["conf"]) if p else 0.4
+
+
+def best_observations(db: Session, ins: PlannerInstruction, conf: float) -> list[Observation]:
+    """Person observations for a scan, in its zone, from the best source (an upload with telemetry beats live)."""
+    rows = db.scalars(select(Observation).where(
+        Observation.instruction_id == ins.id, Observation.cls == "person", Observation.confidence >= conf,
+        Observation.zone_id == ins.zone_id)).all()
+    kinds = {vs.id: vs.kind for vs in db.scalars(select(VideoSource).where(
+        VideoSource.id.in_({o.video_source_id for o in rows}))).all()} if rows else {}
+    uploaded = [o for o in rows if kinds.get(o.video_source_id) in UPLOAD_KINDS]
+    return uploaded or rows
+
+
+def count_tracks(obs: list[Observation]) -> int:
+    return len({(o.video_source_id, o.track_id) for o in obs})
+
+
+def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: datetime | None = None) -> ZoneCheck | None:
+    """Writes (or rewrites, after an upload) the zone check for a finished scan. None if the pilot was elsewhere."""
+    if ins.status != "done" or not ins.at_instructed_point:
+        return None
+    patrol = db.get(Patrol, ins.patrol_id)
+    obs = best_observations(db, ins, _a1_conf(db, patrol.site_id))
+    n = count_tracks(obs)
+    coverage = ins.coverage_fraction if ins.coverage_fraction is not None else COVERAGE["most"]
+    checked_at = ins.done_at or now or datetime.now(UTC)
+    zc = db.scalars(select(ZoneCheck).where(ZoneCheck.patrol_id == patrol.id, ZoneCheck.zone_id == ins.zone_id,
+                                            ZoneCheck.checked_at == checked_at)).first()
+    if zc is None:
+        zc = ZoneCheck(site_id=patrol.site_id, zone_id=ins.zone_id, patrol_id=patrol.id, checked_at=checked_at,
+                       people_count=n, coverage_fraction=coverage)
+        db.add(zc)
+    else:
+        zc.people_count, zc.coverage_fraction = n, coverage
+    db.flush()
+    run_rules(db, patrol.site_id, ins.zone_id, obs, n, checked_at)
+    return zc
+
+
+def manual_check(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, video_source_id: uuid.UUID,
+                 start: datetime, end: datetime, coverage: float, patrol_id: uuid.UUID | None) -> ZoneCheck:
+    """Tier 1 manual tag (T-DRN-2): the pilot or operator says which zone a stretch of footage showed."""
+    conf = _a1_conf(db, site_id)
+    obs = db.scalars(select(Observation).where(
+        Observation.video_source_id == video_source_id, Observation.cls == "person", Observation.confidence >= conf,
+        Observation.frame_t >= start, Observation.frame_t <= end)).all()
+    for o in obs:
+        if o.zone_id is None:
+            o.zone_id = zone_id
+    n = count_tracks(obs)
+    zc = ZoneCheck(site_id=site_id, zone_id=zone_id, patrol_id=patrol_id, checked_at=end, people_count=n,
+                   coverage_fraction=coverage)
+    db.add(zc)
+    db.flush()
+    run_rules(db, site_id, zone_id, obs, n, end)
+    return zc
+
+
+def _trail_length_in_zone_m(db: Session, zone_id: uuid.UUID) -> float:
+    return float(db.scalar(text("""
+        SELECT coalesce(max(ST_Length(geography(ST_Intersection(r.geom, z.geom)))), 0)
+        FROM site_config.zone z JOIN site_config.route_zone rz ON rz.zone_id = z.id
+        JOIN site_config.route r ON r.id = rz.route_id WHERE z.id = :z"""), {"z": zone_id}) or 0)
+
+
+def run_rules(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, obs: list[Observation], count: int,
+              now: datetime) -> list[dict]:
+    v = _published(db, site_id)
+    if v is None:
+        return []
+    zone = db.get(Zone, zone_id)
+    cands: list[Candidate] = []
+    # A11 crowding: people per 100 m of trail in the zone.
+    p11 = params(db, v, "A11")
+    length = _trail_length_in_zone_m(db, zone_id)
+    if p11 and length > 0 and count / (length / 100) > p11["per_100m"]:
+        cands.append(Candidate("A11", "warning", f"crowding:{zone_id}",
+                               f"Crowding in {zone.label}: {count} people on {int(length)} m of trail",
+                               zone_id=zone_id))
+    # Visual A5: fewer than expected in N valid checks in a row (closed trails only).
+    p5 = params(db, v, "A5")
+    site = db.get(Site, site_id)
+    if p5 and site.trail_mode == "closed":
+        expected = expected_presence(db, site_id, now).get(zone_id, {}).get("expected", 0)
+        recent = db.scalars(select(ZoneCheck).where(ZoneCheck.zone_id == zone_id, ZoneCheck.checked_at <= now)
+                            .order_by(ZoneCheck.checked_at.desc()).limit(int(p5["checks_in_a_row"]))).all()
+        if expected and len(recent) == int(p5["checks_in_a_row"]) and all(
+                c.coverage_fraction >= VALID_COVERAGE and c.people_count < expected for c in recent):
+            cands.append(Candidate("A5", "warning", f"separation_visual:{zone_id}",
+                                   f"{zone.label}: {recent[0].people_count} seen, {expected} expected, "
+                                   f"{len(recent)} checks in a row", zone_id=zone_id))
+    # A7 and A2 from placed detections, after their error radius (T-GEO-3).
+    p7, p2 = params(db, v, "A7"), params(db, v, "A2")
+    latest: dict = {}
+    for o in obs:
+        if o.geom is not None:
+            latest[(o.video_source_id, o.track_id)] = o
+    for o in latest.values():
+        radius = o.error_radius_m or 0
+        if p7:
+            area = db.execute(text("""
+                SELECT a.id, a.label FROM site_config.map_area a, perception.observation o
+                WHERE o.id = :o AND a.config_version_id = :v AND a.kind = 'restricted'
+                  AND ST_Contains(a.geom, o.geom)
+                  AND ST_Distance(geography(ST_ExteriorRing(a.geom)), geography(o.geom)) > :r LIMIT 1"""),
+                {"o": o.id, "v": v, "r": radius}).first()
+            if area:
+                lon, lat = _xy(db, o)
+                cands.append(Candidate("A7", "critical", f"restricted_visual:{area.id}",
+                                       f"Person seen inside {area.label} (from drone)", lon=lon, lat=lat,
+                                       zone_id=zone_id, confidence=o.confidence))
+        if p2:
+            row = db.execute(text("""
+                SELECT min(ST_Distance(geography(s.geom), geography(o.geom)) - s.corridor_width_m) off
+                FROM site_config.route_segment s JOIN site_config.route r ON r.id = s.route_id,
+                     perception.observation o
+                WHERE o.id = :o AND r.config_version_id = :v"""), {"o": o.id, "v": v}).first()
+            allowed = db.scalar(text("""SELECT 1 FROM site_config.map_area a, perception.observation o
+                WHERE o.id = :o AND a.config_version_id = :v AND a.kind IN ('allowed', 'populated')
+                  AND ST_Contains(a.geom, o.geom) LIMIT 1"""), {"o": o.id, "v": v})
+            if row and row.off is not None and not allowed and row.off - radius > p2["extra_m"]:
+                lon, lat = _xy(db, o)
+                cands.append(Candidate("A2", "warning", f"offroute_visual:{zone_id}",
+                                       f"Person seen about {int(row.off)} m off the trail in {zone.label} (from drone)",
+                                       lon=lon, lat=lat, zone_id=zone_id, confidence=o.confidence))
+    out = []
+    for c in cands:
+        alert, created = upsert(db, site_id, c, now)
+        out.append({"alert_id": alert.id, "rule": c.rule, "created": created})
+    return out
+
+
+def _xy(db: Session, o: Observation) -> tuple[float, float]:
+    r = db.execute(text("SELECT ST_X(geom), ST_Y(geom) FROM perception.observation WHERE id = :o"), {"o": o.id}).one()
+    return r[0], r[1]

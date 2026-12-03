@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import get_settings
-from . import booking, checkin, config, incidents, operations, session, tracker, trail, treks, views
+from . import aerial, booking, checkin, config, incidents, media, operations, session, tracker, trail, treks, views
 
 
 def create_app() -> FastAPI:
@@ -29,6 +29,8 @@ def create_app() -> FastAPI:
     app.include_router(incidents.router)
     app.include_router(views.router)
     app.include_router(operations.router)
+    app.include_router(aerial.router)
+    app.include_router(media.router)
 
     # Serve the built screens (apps/web/dist) when present: field station and cloud.
     web = get_settings().web_dist

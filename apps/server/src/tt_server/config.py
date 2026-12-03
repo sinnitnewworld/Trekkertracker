@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Configuration from environment variables prefixed TT_."""
 
-    model_config = SettingsConfigDict(env_prefix="TT_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="TT_", env_file=".env", extra="ignore", protected_namespaces=("settings_",))
 
     role: Literal["field", "cloud", "camp"] = "field"
     database_url: str = "postgresql+psycopg://tt@127.0.0.1:55432/tt_dev"
@@ -31,6 +31,31 @@ class Settings(BaseSettings):
     require_clock_check: bool = True
     # How often the field-station worker runs rules, paging and delivery.
     worker_interval_s: int = 15
+
+    # ---- drones and video (R1 step 7) ----
+    # Address drones and relay apps push to, as seen from the site Wi-Fi (shown with a QR code per patrol).
+    media_host: str = "field-station.local"
+    rtmp_port: int = 1935
+    rtsp_port: int = 8554
+    srt_port: int = 8890
+    # Internal addresses of the media server (MediaMTX) on this machine.
+    media_rtsp_internal: str = "rtsp://127.0.0.1:8554"
+    media_webrtc_internal: str = "http://127.0.0.1:8889"
+    # Shared secret the station's own readers (analysis, dashboard playback) use with the media server.
+    media_read_token: str = "change-me-station-read-token"
+    # Detector: "test-marker" (pipeline tests only) or a model id from the registry manifest (T-AI-1).
+    detector: str = "test-marker"
+    model_registry: str = ""
+    model_dir: str = ""
+    release_build: bool = False
+    # Live analysis rate and size (T-VID-2). Frames are dropped, never queued, when the station can't keep up.
+    live_fps: float = 5.0
+    analysis_width: int = 960
+    analysis_height: int = 540
+    min_person_conf: float = 0.4
+    # Where uploads, recordings and evidence frames are stored on the station.
+    data_dir: str = "./var"
+    upload_max_mb: int = 8192
 
 
 @lru_cache

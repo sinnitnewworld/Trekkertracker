@@ -1,0 +1,455 @@
+"""Drones and video (R1 step 7): profiles, patrol start checks, stream keys, planner, video pipeline, placement,
+.SRT re-placement, uploads, zone checks and drone-based rules."""
+import base64
+import shutil
+import subprocess
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from sqlalchemy import func, select
+
+from tt_server.aerial.profiles import profile_for
+from tt_server.models.operations import Alert, Drone, Observation, Upload, VideoSource
+from tt_server.models.platform import Site
+from tt_server.perception import srt
+from tt_server.perception.detector import (
+    Detection, Frame, MarkerDetector, ModelEntry, ModelError, ScriptedDetector, check_release, get_detector)
+from tt_server.perception.georef import Pose, distance_m, footprint, place
+from tt_server.perception.pipeline import Pipeline
+from tt_server.perception.tracker import IouTracker
+from tt_server.perception.uploads import process_queued
+
+from .conftest import build_published_site, login_as
+
+FFMPEG = shutil.which("ffmpeg") is not None
+
+
+@pytest.fixture(autouse=True)
+def daylight(monkeypatch):
+    """Zone status uses the real clock for the night rule; these tests run at any hour, so it is always day here.
+    The night rule has its own test (test_night_blocks_drone_without_thermal, test_operations)."""
+    import tt_server.perception.zones as zones
+    monkeypatch.setattr(zones, "is_night", lambda *a, **k: False)
+W, H = 960, 540
+
+
+def blank(t: float) -> Frame:
+    return Frame(W, H, bytes(W * H * 3), t=t, arrived=time.time())
+
+
+def flyable_site(client, make, db, model="Potensic Atom 2", **drone):
+    site = make.site()
+    site.settings = {"area_permission": {"ref": "AP-1", "valid_until": (datetime.now(UTC) + timedelta(days=30))
+                                         .isoformat()}}
+    db.commit()
+    login_as(client, make, "site_lead", site)
+    cfg = build_published_site(client, site.id)
+    d = Drone(site_id=site.id, label="Drone 1", model=model,
+              capability_profile=profile_for(model), **drone)
+    db.add(d)
+    db.commit()
+    login_as(client, make, "pilot", site)
+    return site, cfg, d
+
+
+GOOD = {"rain": "none", "wind_ms": 3, "temp_c": 22}
+
+
+def start(client, site, d, **kw):
+    body = {"drone_id": str(d.id), "battery_pct": 90, "conditions": GOOD, **kw}
+    return client.post(f"/app/v1/sites/{site.id}/patrols", json=body)
+
+
+# ------------------------------------------------------------------ pure parts
+
+SRT_NEW = """1
+00:00:00,000 --> 00:00:00,033
+<font size="28">FrameCnt: 1, DiffTime: 33ms
+2026-12-03 10:00:00.000
+[iso: 100] [shutter: 1/1000.0] [fnum: 2.8] [ev: 0] [focal_len: 24.00] [latitude: 13.200000] [longitude: 75.716000] [rel_alt: 50.000 abs_alt: 950.000] [gb_yaw: 90.0 gb_pitch: -90.0 gb_roll: 0.0] </font>
+
+2
+00:00:01,000 --> 00:00:01,033
+<font size="28">FrameCnt: 31, DiffTime: 33ms
+2026-12-03 10:00:01.000
+[latitude: 13.200100] [longitude: 75.716000] [rel_alt: 52.000 abs_alt: 952.000] [gb_yaw: 100.0 gb_pitch: -90.0 gb_roll: 0.0] </font>
+"""
+
+SRT_OLD = """1
+00:00:00,000 --> 00:00:01,000
+HOME(75.7000,13.2000) 2026.12.03 10:00:00
+GPS(75.7160,13.2000,18) ISO:100 Shutter:60 EV:0 Fnum:F2.8 BAROMETER:48.5
+"""
+
+
+def test_srt_parses_both_formats_and_interpolates():
+    pts = srt.parse(SRT_NEW, "Asia/Kolkata")
+    assert len(pts) == 2 and pts[0].lat == 13.2 and pts[0].alt_rel == 50 and pts[0].gimbal_pitch == -90
+    assert pts[0].t == datetime(2026, 12, 3, 4, 30, tzinfo=UTC)  # 10:00 IST
+    mid = srt.at_offset(pts, 0.5)
+    assert abs(mid.lat - 13.20005) < 1e-9 and abs(mid.alt_rel - 51) < 1e-9 and abs(mid.gimbal_yaw - 95) < 1e-9
+    assert srt.at_time(pts, datetime(2026, 12, 3, 4, 30, 1, tzinfo=UTC)).lat == 13.2001
+    assert srt.at_offset(pts, 9) is None  # beyond the file
+    old = srt.parse(SRT_OLD, "Asia/Kolkata")
+    assert old[0].lon == 75.716 and old[0].lat == 13.2 and old[0].alt_rel == 48.5
+    assert srt.missing_fields(old) == ["yaw", "gimbal_pitch"]
+
+
+def test_placement_methods_and_error_radius():
+    lens = {"hfov_deg": 82}
+    box = (470, 200, 490, 270)  # bottom-centre at (480, 270): the middle of the frame
+    fine = place(box, W, H, pose=Pose(13.2, 75.716, 50, 0, -90), lens=lens)
+    assert fine.quality == "fine" and fine.method == "telemetry" and fine.error_radius_m < 5
+    assert distance_m(13.2, 75.716, fine.lat, fine.lon) < 0.5
+    oblique = place(box, W, H, pose=Pose(13.2, 75.716, 50, 90, -45), lens=lens)
+    assert abs(distance_m(13.2, 75.716, oblique.lat, oblique.lon) - 50) < 1  # 45° down from 50 m: 50 m east
+    nadir = place(box, W, H, pose=Pose(13.2, 75.716, 50, None, None), lens=lens)
+    assert nadir.quality == "coarse" and nadir.method == "nadir" and nadir.error_radius_m > 40
+    ins = place(box, W, H, pose=None, lens=lens, instruction={"alt_m": 60, "pitch_deg": -45, "lat": 13.2,
+                                                             "lon": 75.716})
+    assert ins.method == "instruction" and ins.quality == "coarse" and ins.error_radius_m > 100
+    assert place(box, W, H, pose=None, lens=lens) is None
+    poly = footprint(Pose(13.2, 75.716, 50, 0, -30), W, H, lens, 150)
+    assert poly[0] == poly[-1] and max(distance_m(13.2, 75.716, la, lo) for lo, la in poly) <= 150.5
+
+
+def test_marker_detector_and_tracker_keep_ids():
+    def frame_with_box(x):
+        rgb = bytearray(W * H * 3)
+        for y in range(200, 260):
+            for xx in range(x, x + 30):
+                rgb[(y * W + xx) * 3] = 230
+        return Frame(W, H, bytes(rgb), t=0)
+    det = MarkerDetector()
+    tr = IouTracker()
+    ids = []
+    for x in (100, 104, 108):
+        found = tr.update(det.infer([frame_with_box(x)])[0])
+        assert len(found) == 1 and abs(found[0].bbox[0] - x) <= 2
+        ids.append(found[0].track_id)
+    assert len(set(ids)) == 1
+
+
+def test_licence_gate_for_release_builds(tmp_path):
+    good = ModelEntry("person-a", "1", "a.onnx", 640, ["person"], "Apache-2.0", "0" * 64)
+    bad = ModelEntry("person-b", "1", "b.onnx", 640, ["person"], "AGPL-3.0", "0" * 64)
+    test = ModelEntry("test-marker", "1", "-", 0, ["person"], "MIT", "0" * 64)
+    assert check_release([good], release=True) == []
+    problems = check_release([good, bad, test], release=True)
+    assert any("AGPL-3.0" in p for p in problems) and any("test-only" in p for p in problems)
+    assert check_release([bad], release=False) == []
+    with pytest.raises(ModelError):
+        get_detector("test-marker", release=True)
+
+
+# ------------------------------------------------------------------ patrol start (T-DRN-7, T-TD-8, T-WX-1, D34)
+
+
+def test_patrol_start_checks(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    r = start(client, site, atom, conditions={"rain": "none", "wind_ms": 12, "temp_c": 20})
+    assert r.status_code == 423 and r.json()["code"] == "patrol_start_blocked" and "Wind 12" in r.json()["detail"]
+    assert start(client, site, atom, conditions=None).status_code == 423  # no weather, no fresh forecast
+    assert start(client, site, atom, battery_pct=None).json()["title"].startswith("Enter the battery")
+    # Avata (micro): needs UIN and pilot certificate; with goggles also an observer.
+    avata = Drone(site_id=site.id, label="Avata", model="DJI Avata 360",
+                  capability_profile=profile_for("DJI Avata 360"))
+    db.add(avata)
+    db.commit()
+    assert "registration" in start(client, site, avata).json()["title"]
+    avata.registration_ref, avata.permission_valid_until = "UIN-1", datetime.now(UTC) + timedelta(days=90)
+    db.commit()
+    assert "certificate" in start(client, site, avata).json()["title"]
+    client.put(f"/app/v1/sites/{site.id}/pilots/me", json={"rpc_ref": "RPC-9",
+                                                          "valid_until": (datetime.now(UTC) + timedelta(days=90)).isoformat()})
+    assert "observer" in start(client, site, avata, goggles=True).json()["title"]
+    ok = start(client, site, avata, goggles=True, observer_name="Observer A")
+    assert ok.status_code == 201, ok.text
+    body = ok.json()
+    assert body["rtmp_url"].startswith("rtmp://") and f"live/{body['video_source_id']}" in body["rtmp_url"]
+    assert body["qr_svg"].startswith("data:image/svg+xml") and body["stream_key"] in body["srt_url"]
+    assert any("cautious defaults" in w for w in body["warnings"])
+    assert start(client, site, avata, goggles=True, observer_name="A").json()["code"] == "drone_busy"
+    # No-fly blocks; area permission expiry blocks.
+    login_as(client, make, "operator", site)
+    client.post(f"/app/v1/sites/{site.id}/no-fly", json={"reason": "weather", "note": "Storm"})
+    login_as(client, make, "pilot", site)
+    assert start(client, site, atom).json()["detail"] == "Storm"
+    s = db.get(Site, site.id)
+    s.settings = {"area_permission": {"ref": "AP-1", "valid_until": "2020-01-01T00:00:00+00:00"}}
+    db.commit()
+    assert "permission to fly" in start(client, site, atom).json()["title"]
+
+
+def test_night_blocks_drone_without_thermal(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    now = datetime.now(UTC)
+    lon = ((-(now.hour + now.minute / 60) * 15 + 180) % 360) - 180  # local solar midnight
+    s = db.get(Site, site.id)
+    s.settings = {**s.settings, "base": {"lat": 0.0, "lon": lon}}
+    db.commit()
+    r = start(client, site, atom)
+    assert r.status_code == 423 and "after dusk" in r.json()["title"]
+
+
+def test_media_auth_hook_publish_and_read(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    path = f"live/{body['video_source_id']}"
+
+    def auth(**kw):
+        return client.post("/media/auth", json={"ip": "192.168.1.20", "protocol": "rtmp", **kw}).status_code
+    assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 200
+    assert auth(action="publish", path=path, user="pilot", password="wrong") == 401
+    from tt_server.config import get_settings
+    tok = get_settings().media_read_token
+    assert auth(action="read", path=path, user="station", password=tok) == 401  # not from this machine
+    assert client.post("/media/auth", json={"action": "read", "path": path, "user": "station", "password": tok,
+                                            "ip": "127.0.0.1"}).status_code == 200
+    client.post(f"/app/v1/sites/{site.id}/patrols/{body['patrol_id']}/end")
+    assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 401  # key revoked
+
+
+# ------------------------------------------------------------------ planner, scans and zone checks
+
+
+def _scan(client, site, patrol_id, at_point=True):
+    nxt = client.get(f"/app/v1/sites/{site.id}/planner/next", params={"patrol_id": patrol_id}).json()
+    ins = nxt["instruction"]
+    r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/start",
+                    json={"at_instructed_point": at_point})
+    assert r.status_code == 200, r.text
+    return ins
+
+
+def test_planner_scan_counts_unique_tracks_and_writes_zone_check(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    ins = _scan(client, site, body["patrol_id"])
+    assert ins["alt_m"] == 60 and ins["pitch_deg"] == -45 and ins["battery"]["minutes_left"] > 20
+    assert len(ins["target"]) == 2
+    # Two people walking, seen over three frames: two tracks, not six detections.
+    a, b = (100, 100, 140, 200), (600, 300, 640, 400)
+    script = [[Detection("person", 0.9, a), Detection("person", 0.8, b)],
+              [Detection("person", 0.9, (104, 100, 144, 200)), Detection("person", 0.8, (603, 300, 643, 400))],
+              [Detection("person", 0.9, (108, 100, 148, 200)), Detection("person", 0.3, (606, 300, 646, 400))]]
+    pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector(script))
+    now = time.time()
+    msgs = pipe.process([blank(now), blank(now + 1.1), blank(now + 2.2)])
+    assert [len(m["boxes"]) for m in msgs] == [2, 2, 2] and all(b["approximate"] for b in msgs[0]["boxes"])
+    obs = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).all()
+    assert {o.placement for o in obs} == {"instruction"} and all(o.geo_quality == "coarse" for o in obs)
+    assert all(str(o.zone_id) == str(ins["zone_id"]) for o in obs) and obs[0].evidence_id is not None
+    done = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done",
+                       json={"coverage": "whole"}).json()
+    assert done["zone_check"]["people_count"] == 2 and done["zone_check"]["coverage_fraction"] == 1.0
+    zones = {z["zone_id"]: z for z in client.get(f"/app/v1/sites/{site.id}/zones").json()}
+    assert zones[ins["zone_id"]]["last_count"] == 2
+    # The next instruction goes to a zone that hasn't been checked.
+    nxt = client.get(f"/app/v1/sites/{site.id}/planner/next", params={"patrol_id": body["patrol_id"]}).json()
+    assert nxt["instruction"]["zone_id"] != ins["zone_id"]
+
+
+def test_pilot_elsewhere_is_not_counted(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    ins = _scan(client, site, body["patrol_id"], at_point=False)
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
+             ).process([blank(time.time())])
+    o = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).one()
+    assert o.geo_quality == "none" and o.zone_id is None
+    r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={}).json()
+    assert r["zone_check"] is None and "Tag the zone" in r["note"]
+    tag = client.post(f"/app/v1/sites/{site.id}/zones/{ins['zone_id']}/manual-check", json={
+        "video_source_id": body["video_source_id"], "from": (datetime.now(UTC) - timedelta(minutes=1)).isoformat(),
+        "to": datetime.now(UTC).isoformat(), "coverage": "part"})
+    assert tag.status_code == 201 and tag.json()["people_count"] == 1 and tag.json()["coverage_fraction"] == 0.5
+
+
+def test_person_seen_in_restricted_area_raises_critical(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    ins = _scan(client, site, body["patrol_id"])
+    pose = Pose(13.203, 75.716, 50, 0, -90)  # straight above the cliff-edge restricted area
+    box = (470, 200, 490, 270)
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, box)]]),
+             pose_at=lambda f: pose).process([blank(time.time())])
+    o = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).one()
+    assert o.geo_quality == "fine"
+    o.zone_id = uuid.UUID(ins["zone_id"])  # the cliff edge sits beside this zone's trail
+    db.commit()
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
+    a = db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.rule == "A7")).one()
+    assert a.severity == "critical" and "Cliff edge" in a.title and "from drone" in a.title
+
+
+def test_instruction_placement_never_raises_restricted_alert(client, make, db):
+    """A wide 'approximate position' radius must not trip the restricted-area rule (T-GEO-3)."""
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    ins = _scan(client, site, body["patrol_id"])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
+             ).process([blank(time.time())])
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
+    assert db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.rule.in_(["A7", "A2"]))).all() == []
+
+
+# ------------------------------------------------------------------ uploads, .SRT re-placement (T-TD-4)
+
+
+def tus_upload(client, site, patrol_id, name, data: bytes, chunk=7):
+    meta = ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" for k, v in
+                    {"patrol_id": str(patrol_id), "filename": name}.items())
+    r = client.post(f"/app/v1/sites/{site.id}/uploads", headers={"Upload-Length": str(len(data)),
+                                                                  "Upload-Metadata": meta, "Tus-Resumable": "1.0.0"})
+    assert r.status_code == 201, r.text
+    loc = r.headers["Location"]
+    off = 0
+    while off < len(data):
+        part = data[off:off + chunk]
+        p = client.patch(loc, content=part, headers={"Upload-Offset": str(off), "Tus-Resumable": "1.0.0",
+                                                     "Content-Type": "application/offset+octet-stream"})
+        assert p.status_code == 204, p.text
+        off = int(p.headers["Upload-Offset"])
+        if off == chunk:  # resume check: the server reports where to continue
+            assert client.head(loc).headers["Upload-Offset"] == str(chunk)
+            bad = client.patch(loc, content=b"x", headers={"Upload-Offset": "0", "Tus-Resumable": "1.0.0",
+                                                           "Content-Type": "application/offset+octet-stream"})
+            assert bad.status_code == 409
+    return loc.rsplit("/", 1)[-1]
+
+
+def _srt_around(t: datetime, lat: float, lon: float, seconds=6) -> str:
+    local = t.astimezone(ZoneInfo("Asia/Kolkata"))
+    out = []
+    for i in range(seconds + 1):
+        ts = (local + timedelta(seconds=i)).strftime("%Y-%m-%d %H:%M:%S.000")
+        out.append(f"{i + 1}\n00:00:{i:02d},000 --> 00:00:{i:02d},033\n<font size=\"28\">FrameCnt: {i * 30 + 1}\n"
+                   f"{ts}\n[latitude: {lat}] [longitude: {lon}] [rel_alt: 40.000 abs_alt: 940.000] "
+                   f"[gb_yaw: 0.0 gb_pitch: -90.0 gb_roll: 0.0] </font>\n")
+    return "\n".join(out)
+
+
+def test_srt_upload_replaces_live_detections_and_keeps_history(client, make, db):
+    site, cfg, avata = flyable_site(client, make, db, model="DJI Avata 360", registration_ref="UIN-2",
+                                    permission_valid_until=datetime.now(UTC) + timedelta(days=30))
+    client.put(f"/app/v1/sites/{site.id}/pilots/me", json={
+        "rpc_ref": "RPC-1", "valid_until": (datetime.now(UTC) + timedelta(days=30)).isoformat()})
+    body = start(client, site, avata).json()
+    ins = _scan(client, site, body["patrol_id"])
+    t0 = datetime.now(UTC).replace(microsecond=0)
+    box = (470, 200, 490, 270)
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, box)]])
+             ).process([blank(t0.timestamp() + 2)])
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
+    lon, lat = ins["target"]
+    uid = tus_upload(client, site, body["patrol_id"], "DJI_0001.SRT",
+                     _srt_around(t0, round(lat, 6), round(lon, 6)).encode())
+    assert process_queued(db) == 1
+    st = client.get(f"/app/v1/sites/{site.id}/uploads/{uid}").json()
+    assert st["status"] == "done" and st["result"]["replaced"] == 1 and st["result"]["zone_checks_updated"] == 1
+    o = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).one()
+    db.refresh(o)
+    assert o.geo_quality == "fine" and o.placement == "telemetry" and o.error_radius_m < 5
+    assert o.placement_history[0]["placement"] == "instruction" and o.placement_history[0]["geo_quality"] == "coarse"
+    x, y = db.execute(select(func.ST_X(Observation.geom), func.ST_Y(Observation.geom)).where(
+        Observation.id == o.id)).one()
+    assert distance_m(lat, lon, y, x) < 1  # nadir above the target: placed right under the drone
+
+
+def test_osv_upload_explains_it_cannot_be_analysed_yet(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    uid = tus_upload(client, site, body["patrol_id"], "CAM_0001.OSV", b"0" * 20)
+    process_queued(db)
+    st = client.get(f"/app/v1/sites/{site.id}/uploads/{uid}").json()
+    assert st["status"] == "failed" and "TQ8" in st["error"]
+
+
+@pytest.mark.skipif(not FFMPEG, reason="ffmpeg not installed")
+def test_uploaded_video_with_srt_is_analysed_with_telemetry(client, make, db, tmp_path):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    ins = _scan(client, site, body["patrol_id"])
+    video = tmp_path / "DJI_0002.MP4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x2a6b2a:s=640x360:d=3:r=10",
+                    "-vf", "drawbox=x=300:y=140:w=30:h=40:color=red:t=fill", "-pix_fmt", "yuv420p", str(video)],
+                   check=True)
+    t0 = datetime.now(UTC).replace(microsecond=0) - timedelta(seconds=1)
+    lon, lat = ins["target"]
+    tus_upload(client, site, body["patrol_id"], "DJI_0002.SRT", _srt_around(t0, round(lat, 6), round(lon, 6)).encode(),
+               chunk=4096)
+    vid = tus_upload(client, site, body["patrol_id"], video.name, video.read_bytes(), chunk=64 * 1024)
+    import tt_server.perception.uploads as up_mod
+    up_mod.get_detector = lambda *a, **k: MarkerDetector()
+    assert process_queued(db, limit=5) == 2
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
+    st = client.get(f"/app/v1/sites/{site.id}/uploads/{vid}").json()
+    assert st["status"] == "done", st
+    assert st["result"]["frames"] == 6 and st["result"]["telemetry"] is True
+    up = db.get(Upload, uuid.UUID(vid))
+    obs = db.scalars(select(Observation).where(Observation.video_source_id == up.video_source_id)).all()
+    assert obs and all(o.geo_quality == "fine" for o in obs) and len({o.track_id for o in obs}) == 1
+
+
+@pytest.mark.skipif(not FFMPEG, reason="ffmpeg not installed")
+def test_live_boxes_within_one_second_of_frame_arrival(client, make, db):
+    """Acceptance for step 7 on this machine: analysis keeps up with a 5 fps live feed (frames dropped, not queued)."""
+    site, cfg, atom = flyable_site(client, make, db)
+    r = start(client, site, atom, video="capture",
+              capture_input="lavfi:color=c=0x2a6b2a:s=1280x720:r=30,drawbox=x=600:y=300:w=40:h=60:color=red:t=fill")
+    assert r.status_code == 201, r.text
+    from tt_server.perception.frames import capture_args
+    from tt_server.vision import run
+    import tt_server.vision as vis
+    vis.get_detector = lambda *a, **k: MarkerDetector()
+    out = run(uuid.UUID(r.json()["video_source_id"]), capture_args(db.get(VideoSource, uuid.UUID(
+        r.json()["video_source_id"])).capture_input), max_seconds=4)
+    assert out["frames"] >= 10 and out["observations"] >= 1
+    print("live run", out)
+    assert out["latency_ms_p95"] < 1000, out
+
+
+def test_overlay_websocket_delivers_boxes(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    login_as(client, make, "operator", site)
+    url = f"/app/v1/sites/{site.id}/video-sources/{body['video_source_id']}/overlay"
+    with client.websocket_connect(url) as ws:
+        time.sleep(0.2)
+        Pipeline(db, uuid.UUID(body["video_source_id"]),
+                 ScriptedDetector([[Detection("person", 0.77, (400, 200, 440, 290))]])).process([blank(time.time())])
+        msg = ws.receive_json()
+    assert msg["type"] == "overlay.frame" and msg["boxes"][0]["conf"] == 0.77 and msg["boxes"][0]["track_id"] == 1
+    assert 0 < msg["boxes"][0]["bbox"][2] < 1  # normalised to the frame
+
+
+def test_overlay_websocket_refuses_without_permission(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    login_as(client, make, "guide", site)
+    from starlette.websockets import WebSocketDisconnect
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+            f"/app/v1/sites/{site.id}/video-sources/{body['video_source_id']}/overlay") as ws:
+        ws.receive_json()
+
+
+def test_map_has_routes_zones_and_patrol_target(client, make, db):
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    _scan(client, site, body["patrol_id"])
+    m = client.get(f"/app/v1/sites/{site.id}/map").json()
+    assert m["routes"][0]["geometry"]["type"] == "LineString" and len(m["zones"]) >= 3
+    assert {a["kind"] for a in m["areas"]} == {"restricted", "allowed"} and len(m["checkpoints"]) == 2
+    assert m["patrols"][0]["status"] == "scanning"
+
+
+def test_crop_mask_drops_detections_on_app_controls():
+    from tt_server.aerial.profiles import RELAY_MASKS
+    from tt_server.perception.pipeline import in_mask
+    m = RELAY_MASKS["dji_fly"]
+    assert in_mask(Detection("person", 0.9, (10, 5, 40, 30)), W, H, m)  # top status bar
+    assert not in_mask(Detection("person", 0.9, (400, 200, 440, 300)), W, H, m)
