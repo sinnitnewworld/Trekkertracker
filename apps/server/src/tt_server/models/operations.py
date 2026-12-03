@@ -150,6 +150,30 @@ class Evidence(Base):
     uploaded_at: Mapped[datetime | None] = ts()  # field station: when the file reached the cloud (T-SYNC-6)
 
 
+class ExportRequest(Base):
+    """Evidence export with chain of custody (T-ROLE-8, E-REG-1): requested → approved/refused → executed."""
+    __tablename__ = "export_request"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    requested_by: Mapped[uuid.UUID] = fk("platform.user.id")
+    incident_id: Mapped[uuid.UUID | None] = fk("safety.incident.id", nullable=True)
+    from_at: Mapped[datetime | None] = ts()
+    to_at: Mapped[datetime | None] = ts()
+    reason: Mapped[str] = mapped_column(Text)
+    recipient: Mapped[str] = mapped_column(String(200))  # who it is for, e.g. "Forest range office, case 12/2026"
+    status: Mapped[str] = mapped_column(String(12), default="requested")  # requested|approved|refused|executed
+    decided_by: Mapped[uuid.UUID | None] = fk("platform.user.id", nullable=True)
+    decided_at: Mapped[datetime | None] = ts()
+    decision_note: Mapped[str | None] = mapped_column(Text)
+    executed_by: Mapped[uuid.UUID | None] = fk("platform.user.id", nullable=True)
+    executed_at: Mapped[datetime | None] = ts()
+    package_path: Mapped[str | None] = mapped_column(String(400))
+    package_sha256: Mapped[str | None] = mapped_column(String(64))
+    manifest: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = created()
+
+
 class Observation(Base):
     __tablename__ = "observation"
     __table_args__ = P

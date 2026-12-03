@@ -106,12 +106,15 @@ def zone_statuses(db: Session, site_id: uuid.UUID, now: datetime | None = None) 
     open_alert_zones = set(db.scalars(select(Alert.zone_id).where(
         Alert.site_id == site_id, Alert.status.in_(["open", "acknowledged", "escalated"]),
         Alert.zone_id.is_not(None))).all())
+    from ..models.platform import Site  # noqa: PLC0415
+    site = db.get(Site, site_id)
     out = []
     for z in current_zones(db, site_id):
         lat, lon = _centroid(db, z.id)
         exp = presence.get(z.id, {"expected": 0, "groups": []})
         last = db.scalars(select(ZoneCheck).where(ZoneCheck.zone_id == z.id).order_by(ZoneCheck.checked_at.desc())).first()
         row = {"zone_id": z.id, "label": z.label, "expected": exp["expected"], "groups": exp["groups"],
+               "search_until": (searches(site, now).get(str(z.id)) or {}).get("until"),
                "last_check_at": last.checked_at if last else None, "last_count": last.people_count if last else None,
                "patrol_interval_s": z.patrol_interval_s, "reason": None}
         nd = no_drone_reason(db, site_id, lat, lon, now)
@@ -123,9 +126,23 @@ def zone_statuses(db: Session, site_id: uuid.UUID, now: datetime | None = None) 
             row["status"] = "unknown"
         elif (now - last.checked_at).total_seconds() > z.patrol_interval_s:
             row["status"] = "stale"
-        elif last.coverage_fraction >= VALID_COVERAGE and last.people_count < exp["expected"]:
+        elif (last.coverage_fraction >= VALID_COVERAGE and last.people_count < exp["expected"]
+              and (site.trail_mode == "closed" or searching(site, z.id, now))):  # off on open trails (T-SITE-2)
             row["status"], row["reason"] = "warning", "count_mismatch"  # T-EDGE-9: not an alert
         else:
             row["status"] = "clear"
         out.append(row)
     return out
+
+
+def searches(site, now: datetime | None = None) -> dict[str, dict]:
+    """Zone searches still running: zone_id → {until, reason}."""
+    now = now or datetime.now(UTC)
+    return {z: s for z, s in ((site.settings or {}).get("searches") or {}).items()
+            if datetime.fromisoformat(s["until"]) > now}
+
+
+def searching(site, zone_id: uuid.UUID, now: datetime | None = None) -> bool:
+    return str(zone_id) in searches(site, now)
+
+

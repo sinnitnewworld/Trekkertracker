@@ -16,7 +16,7 @@ from ..models.platform import Site
 from ..models.site_config import ConfigVersion, Zone
 from ..rules.alerts import Candidate, upsert
 from ..rules.engine import params
-from .zones import VALID_COVERAGE, expected_presence
+from .zones import VALID_COVERAGE, expected_presence, searching
 
 COVERAGE = {"whole": 1.0, "most": 0.8, "part": 0.5}
 UPLOAD_KINDS = ("upload", "upload_360")
@@ -142,7 +142,9 @@ def run_rules(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, obs: list[Obs
                 cands.append(Candidate("A7", "critical", f"restricted_visual:{area.id}",
                                        f"Person seen inside {area.label} (from drone)", lon=lon, lat=lat,
                                        zone_id=zone_id, confidence=o.confidence))
-        if p2:
+        # Open trails (T-SITE-2): people off the path are normal, so drone off-trail alerts only run in a zone that
+        # is being searched. GPS-based off-trail alerts are unaffected.
+        if p2 and (site.trail_mode == "closed" or searching(site, zone_id, now)):
             row = db.execute(text("""
                 SELECT min(ST_Distance(geography(s.geom), geography(o.geom)) - s.corridor_width_m) off
                 FROM site_config.route_segment s JOIN site_config.route r ON r.id = s.route_id,
