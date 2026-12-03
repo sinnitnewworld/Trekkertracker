@@ -137,8 +137,10 @@ function StartPatrol({ siteId, onStarted }: { siteId: string; onStarted: (s: Pat
           <TextField id="battery" label="Battery level now (%)" type="number" inputMode="numeric" min={1} max={100} value={battery} onChange={(e) => setBattery(e.target.value)} required />
         </div>
       </Card>
+      {d && <FlightPlan siteId={siteId} droneId={d.id} battery={battery} temp={temp} />}
       <Card title="Weather now">
         <div className="stack">
+          <Forecast siteId={siteId} droneId={d?.id} />
           <label className="field-label">Rain
             <select aria-label="Rain" className="select" value={rain} onChange={(e) => setRain(e.target.value)}>
               <option value="none">None</option><option value="light">Light</option><option value="heavy">Heavy</option>
@@ -148,7 +150,7 @@ function StartPatrol({ siteId, onStarted }: { siteId: string; onStarted: (s: Pat
             <TextField id="wind" label="Wind (m/s)" type="number" inputMode="decimal" step="0.5" min={0} value={wind} onChange={(e) => setWind(e.target.value)} hint="Estimate. 8 m/s: small branches move constantly." />
             <TextField id="temp" label="Temperature (°C)" type="number" inputMode="decimal" value={temp} onChange={(e) => setTemp(e.target.value)} />
           </div>
-          <p className="muted text-small">Leave blank to use the site forecast if it is less than an hour old.</p>
+          <p className="muted text-small">Leave wind and temperature blank to use the site forecast if it is less than an hour old. What you see on site comes first: if it looks worse than the forecast, enter it.</p>
         </div>
       </Card>
       {needsCert && !certOk && (
@@ -167,6 +169,79 @@ function StartPatrol({ siteId, onStarted }: { siteId: string; onStarted: (s: Pat
       )}
       <Button type="submit" variant="primary" block loading={busy} className="btn-xl" disabled={!d}>Start patrol</Button>
     </form>
+  );
+}
+
+interface Wx {
+  state: 'none' | 'fresh' | 'stale'; source_set_up: boolean; error: string | null; rain?: string; wind_ms?: number | null; gust_ms?: number | null;
+  temp_c?: number | null; age_min?: number; credit?: string | null; hours?: { t: string; rain: string; wind_ms: number | null; temp_c: number | null; rain_chance: number | null }[];
+  drones: { drone_id: string; label: string; problems: string[] | null }[];
+}
+const RAIN: Record<string, string> = { none: 'No rain', light: 'Light rain', heavy: 'Heavy rain' };
+
+/** The site forecast the station keeps (F-OPS-2): what it says now, the next hours, and whether this drone may fly. */
+function Forecast({ siteId, droneId }: { siteId: string; droneId?: string }) {
+  const wx = usePoll<Wx>(siteUrl(siteId, '/weather'), 60000);
+  const [busy, setBusy] = useState(false);
+  const w = wx.data;
+  if (!w) return <Skeleton lines={2} />;
+  async function refresh() { setBusy(true); try { await api(siteUrl(siteId, '/weather/refresh'), { method: 'POST' }); await wx.reload(); } finally { setBusy(false); } }
+  if (w.state === 'none') {
+    return <p className="muted text-small">{w.source_set_up ? `No forecast yet${w.error ? ' (the station is offline or the weather service didn\'t answer)' : ''}. Enter what you see.` : 'No forecast service is set up for this site. Enter what you see.'}</p>;
+  }
+  const mine = w.drones.find((x) => x.drone_id === droneId);
+  const next = (w.hours ?? []).filter((h) => new Date(h.t) > new Date()).slice(0, 6);
+  return (
+    <div className="stack panel" aria-label="Forecast">
+      <div className="row-between">
+        <span className="row">
+          <strong>Forecast</strong>
+          <Badge tone={w.state === 'fresh' ? 'ok' : 'warning'}>{w.state === 'fresh' ? `${w.age_min} min old` : `Old: ${w.age_min} min`}</Badge>
+        </span>
+        {w.source_set_up && <Button size="sm" variant="ghost" loading={busy} onClick={refresh}>Refresh</Button>}
+      </div>
+      <dl className="kv">
+        <dt>Now</dt><dd>{RAIN[w.rain ?? 'none'] ?? w.rain} · wind {w.wind_ms ?? '–'} m/s{w.gust_ms != null ? `, gusts ${w.gust_ms} m/s` : ''} · {w.temp_c ?? '–'} °C</dd>
+        {mine && <><dt>{mine.label}</dt><dd>{mine.problems === null ? '–' : mine.problems.length === 0 ? 'Within its limits' : <span className="is-error">{mine.problems.join('; ')}</span>}</dd></>}
+      </dl>
+      {next.length > 0 && (
+        <div className="table-wrap"><table className="table">
+          <caption className="text-small muted">Next hours</caption>
+          <thead><tr><th>Time</th><th>Rain</th><th className="num">Wind m/s</th><th className="num">°C</th></tr></thead>
+          <tbody>{next.map((h) => (
+            <tr key={h.t}><td>{hhmm(h.t)}</td><td>{RAIN[h.rain] ?? h.rain}{h.rain_chance != null ? ` (${h.rain_chance} %)` : ''}</td><td className="num">{h.wind_ms ?? '–'}</td><td className="num">{h.temp_c ?? '–'}</td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {w.state === 'stale' && <p className="text-small is-error">Older than an hour: enter the wind and temperature yourself.</p>}
+      {w.credit && <p className="muted text-small">{w.credit}</p>}
+    </div>
+  );
+}
+
+interface Plan { flight_min: number; safety_margin_min: number; cold: boolean; planned_min: number; spare_min: number; note: string | null; zones: { zone_id: string; label: string; minutes: number; reinspect: boolean }[] }
+
+/** How many zones this battery covers, before take-off (F-DRN-7). */
+function FlightPlan({ siteId, droneId, battery, temp }: { siteId: string; droneId: string; battery: string; temp: string }) {
+  const pct = Number(battery);
+  const ok = battery !== '' && pct >= 1 && pct <= 100;
+  const plan = usePoll<Plan>(ok ? siteUrl(siteId, `/planner/flight-plan?drone_id=${droneId}&battery_pct=${pct}${temp ? `&temp_c=${Number(temp)}` : ''}`) : null, 60000);
+  if (!ok) return null;
+  const p = plan.data;
+  return (
+    <Card title="This flight" loading={!p}>
+      {p && (
+        <div className="stack">
+          <p>About <strong>{Math.round(p.flight_min)} min</strong> in the air, {Math.round(p.safety_margin_min)} min kept for the way back{p.cold ? ' (less in the cold)' : ''}.</p>
+          {p.note ? <p className="notice is-error">{p.note}</p> : (
+            <ol className="plan-list">
+              {p.zones.map((z) => <li key={z.zone_id}><span>{z.label}{z.reinspect && <> <Badge tone="warning">Look again</Badge></>}</span><span className="muted text-small">{z.minutes} min</span></li>)}
+            </ol>
+          )}
+          <p className="muted text-small">Estimate from the drone's rated flight time{p.spare_min > 0 ? `; about ${Math.round(p.spare_min)} min spare` : ''}. The planner gives one zone at a time in the air.</p>
+        </div>
+      )}
+    </Card>
   );
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Icon, Skeleton } from '@trekker-tracker/ui';
 import { api } from '../shared/api';
 import { hhmm, usePoll } from '../shared/hooks';
+import { ImportCard } from '../shared/ImportCard';
 import { Login } from '../shared/Login';
 import { when } from '../shared/when';
 import type { Me } from '../shared/types';
@@ -43,7 +44,9 @@ export function CompanyApp() {
 
 function Company({ onLogout }: { onLogout: () => void }) {
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
-  const who = usePoll<{ accounts: { id: string; name: string }[] }>('/app/v1/company/me', 600000);
+  const who = usePoll<{ accounts: { id: string; name: string }[]; sites: { id: string; name: string }[] }>('/app/v1/company/me', 600000);
+  const [importSite, setImportSite] = useState('');
+  const site = importSite || (who.data?.sites.length === 1 ? who.data.sites[0].id : '');
   const regs = usePoll<Booking[]>(`/app/v1/company/registrations?date=${day}`, 30000);
   const notices = usePoll<Notice[]>('/app/v1/company/incidents', 30000);
   if (who.error?.problem.status === 403) {
@@ -87,6 +90,19 @@ function Company({ onLogout }: { onLogout: () => void }) {
           </div>
         )}
       </Card>
+
+      <ImportCard title="Upload bookings (CSV)" ready={!!site}
+        intro="If you don't use the booking API, upload your bookings here in our template. Each row gets the same checks as the API. Check the file first: nothing changes until you press Import. Don't put names, phone numbers or ID numbers in the file."
+        url={(dry) => `/app/v1/company/imports/bookings?site_id=${site}&dry_run=${dry}`}>
+        {(who.data?.sites.length ?? 0) > 1 && (
+          <label className="field-label">Site
+            <select className="select" aria-label="Site" value={importSite} onChange={(e) => setImportSite(e.target.value)}>
+              <option value="">Choose the site</option>
+              {who.data?.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+        )}
+      </ImportCard>
 
       <Card title="Incident notices (last 30 days)" flush>
         {notices.data && notices.data.length === 0 ? (

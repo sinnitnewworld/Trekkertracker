@@ -15,7 +15,7 @@ from ..auth.principal import Principal
 from ..db import get_session
 from ..models.operations import Alert, Incident, NodeState
 from ..models.people import Registration, ScanEvent, Trek, TrekGroup, Trekker
-from ..models.platform import OperatorAccount, Site
+from ..models.platform import OperatorAccount, OperatorSite, Site
 from ..models.site_config import Checkpoint, Route
 from ..perception.zones import alert_zone, group_fraction
 from .deps import current_principal, problem
@@ -56,8 +56,11 @@ def _own_group(db: Session, accounts: set[uuid.UUID], group_id: uuid.UUID) -> Tr
 
 @router.get("/me")
 def me(accounts: set[uuid.UUID] = Depends(company), db: Session = Depends(get_session)):
+    sites = db.execute(select(Site.id, Site.name).join(OperatorSite, OperatorSite.site_id == Site.id)
+                       .where(OperatorSite.operator_account_id.in_(accounts)).distinct().order_by(Site.name)).all()
     return {"accounts": [{"id": str(a.id), "name": a.name} for a in
-                         db.scalars(select(OperatorAccount).where(OperatorAccount.id.in_(accounts))).all()]}
+                         db.scalars(select(OperatorAccount).where(OperatorAccount.id.in_(accounts))).all()],
+            "sites": [{"id": str(i), "name": n} for i, n in sites]}
 
 
 @router.get("/treks")

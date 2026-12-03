@@ -61,6 +61,31 @@ export async function alertAction(siteId: string, a: AlertDto, path: string, go:
   if (path === 'escalate') go(`incidents/${(out as IncidentDto).id}`);
 }
 
+/** Rules whose alerts come from what the drone's model saw; operators can say whether it was right. */
+const DRONE_RULES = new Set(['A1', 'A4', 'A8', 'A9', 'A10', 'A11']);
+const fromDrone = (a: AlertDto) => DRONE_RULES.has(a.rule) || /from drone/i.test(a.title ?? '');
+
+/** "Was the detection right?" Feeds the per-site accuracy table and the evaluation set (no personal data). */
+function DetectionFeedback({ siteId, alertId }: { siteId: string; alertId: string }) {
+  const [sent, setSent] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
+  async function send(label: 'correct' | 'incorrect' | 'unsure') {
+    setErr(false);
+    try { await api(siteUrl(siteId, '/labels'), { method: 'POST', json: { alert_id: alertId, label } }); setSent(label); }
+    catch { setErr(true); }
+  }
+  if (sent) return <p className="muted text-small" role="status">Thanks. Marked as {sent === 'correct' ? 'right' : sent === 'incorrect' ? 'wrong' : 'not sure'}.</p>;
+  return (
+    <div className="row feedback-row" role="group" aria-label="Was the drone detection right?">
+      <span className="text-small muted">Was the drone right?</span>
+      <Button size="sm" onClick={() => send('correct')}>Right</Button>
+      <Button size="sm" onClick={() => send('incorrect')}>Wrong</Button>
+      <Button size="sm" variant="ghost" onClick={() => send('unsure')}>Not sure</Button>
+      {err && <span className="text-small is-error">Not saved. Try again.</span>}
+    </div>
+  );
+}
+
 export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (n: number) => void; go: (to: string) => void }) {
   const list = usePoll<AlertDto[]>(siteUrl(siteId, '/alerts'));
   const [dismissing, setDismissing] = useState<string | null>(null);
@@ -112,6 +137,7 @@ export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (
             onReinspect={() => act(a, 'reinspect', undefined, 'Asked for another drone look. The pilot sees it at the top of the patrol list.')}
             onEscalate={() => act(a, 'escalate')}
           />
+          {fromDrone(a) && <DetectionFeedback siteId={siteId} alertId={a.id} />}
           {a.turn_back_id && (
             <Card title="Turn back without an escort">
               <div className="stack">

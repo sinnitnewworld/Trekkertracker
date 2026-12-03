@@ -145,6 +145,7 @@ def seed(suffix: str = "") -> dict:
     c.post(f"/app/v1/sites/{site.id}/treks", json={
         "route_id": route["stable_id"], "start_date": start.date().isoformat(),
         "start_time": start.strftime("%H:%M"), "expected_duration_min": 240}).raise_for_status()
+    out["ridge_trek"] = {"date": start.date().isoformat(), "time": start.strftime("%H:%M")}
     regs = {}
     for name, ref, count in (("Trek Co", "BK-101", 3), ("Hill Walkers", "BK-102", 4)):
         r = c.post("/api/v1/registrations", headers={"Authorization": f"Bearer {accounts[name]}",
@@ -175,6 +176,7 @@ def seed(suffix: str = "") -> dict:
                            geom=func.ST_SetSRID(func.ST_MakePoint(75.706, 13.2035), 4326)))
     db.commit()
     _multiday(c, db, site, cfg, accounts, suffix)
+    out["users"]["support_engineer"] = _r4(db, site, suffix, users["operator"].id)
     evaluate(db, site.id, datetime.now(UTC))
     db.commit()
     db.close()
@@ -252,6 +254,47 @@ def _multiday(c: TestClient, db, site: Site, cfg: dict, accounts: dict, suffix: 
     cp1.last_heard_at, cp1.last_heard_via = now - timedelta(minutes=12), "lora"
     cp2.last_heard_at = sent
     db.commit()
+
+
+def _r4(db, site: Site, suffix: str, operator_id: uuid.UUID) -> dict:
+    """R4 screens: a drone alert to give feedback on, a cached sample forecast, and a support engineer's request."""
+    from sqlalchemy import select, text
+
+    from .models.operations import AlertAction
+    from .models.platform import BreakGlassGrant
+    from .models.site_config import ConfigVersion, Zone
+    from .rules.alerts import Candidate, upsert
+
+    now = datetime.now(UTC)
+    zones = db.scalars(select(Zone).join(ConfigVersion, ConfigVersion.id == Zone.config_version_id).where(
+        Zone.site_id == site.id, ConfigVersion.status == "published",
+        text("ST_Y(ST_Centroid(site_config.zone.geom)) > 13.19")).order_by(Zone.label)).all()
+    z = zones[min(1, len(zones) - 1)]
+    cand = Candidate("A10", "warning", f"obstruction:{z.id}", f"Trail may be blocked (fallen tree), {z.label} "
+                     "(confidence 0.71)", zone_id=z.id, lon=75.712, lat=13.2003, confidence=0.71)
+    alert, _ = upsert(db, site.id, cand, now - timedelta(minutes=4))
+    # The operator has already acknowledged it and sent the ground team; feedback on the detection is still open.
+    alert.status = "acknowledged"
+    db.flush()
+    db.add(AlertAction(alert_id=alert.id, action="ack", user_id=operator_id, at=now - timedelta(minutes=3)))
+    # A sample forecast, as the station would cache it from a provider (marked as demo data on the pilot page).
+    hours = [{"t": (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=i)).isoformat().replace("+00:00", "Z"),
+              "temp_c": 22 - i * 0.5, "wind_ms": 3.5 + i * 0.5, "rain": "none" if i < 4 else "light",
+              "rain_chance": 10 + i * 10} for i in range(1, 9)]
+    site.settings = {**site.settings, "weather": {"rain": "none", "wind_ms": 3.2, "gust_ms": 5.1, "temp_c": 22.4,
+                                                  "hours": hours, "source": "demo", "at": (now - timedelta(minutes=12))
+                                                  .isoformat(), "credit": "Sample forecast (demo data, not real)"}}
+    secret = pyotp.random_base32()
+    u = User(username=f"demo-support-engineer{suffix}", kind="staff", display_name="Support Engineer",
+             password_hash=hash_secret(PASSWORD), totp_secret=secret)
+    db.add(u)
+    db.flush()
+    db.add(RoleAssignment(user_id=u.id, role="support_engineer", scope_type="site", scope_id=site.id))
+    db.add(BreakGlassGrant(user_id=u.id, site_id=site.id, reason="Checking why Camp 2 shows no update since this "
+                           "morning (ticket 4512)", hours=2, starts_at=now - timedelta(minutes=8),
+                           ends_at=now - timedelta(minutes=8), status="pending"))
+    db.commit()
+    return {"username": u.username, "totp_secret": secret}
 
 
 def main() -> None:

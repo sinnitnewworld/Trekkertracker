@@ -142,7 +142,7 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | GET | `/observations?bbox=&since=&class=&min_conf=` | `ops` | Observations (map layer) |
 | GET | `/positions?since=&subject=` | `ops` | Position fixes (map layer) |
 | GET | `/groups/{id}/presence` | `ops` | Expected vs actual for a group (TRD T-RULE-1) |
-| POST | `/observations/{id}/feedback` | `ops` | `{verdict: correct|incorrect, label?}` (TRD T-AI-6) |
+| POST | `/observations/{id}/feedback` | `ops` | `{verdict: correct|incorrect, label?}` (TRD T-AI-6). Built in R4 as `POST /labels` (see §2.20). |
 | GET | `/evidence/{id}` | `ops` | Signed short-lived URL to a frame or clip |
 
 ## 2.9b Treks and rules (as built in R1)
@@ -261,3 +261,31 @@ Built (R2) under `/sites/{site_id}/authority/...`. Counts only: no names, no boo
 | GET | `/health/detail` | `ops` | Services, disk, GPU, media server, MQTT, sync lag, clock offset, degradation level (L0–L4) |
 | GET | `/sites/{site_id}/sync` | `dashboard.view` or `fleet.view` | Built (step 9). Field: `state` (`online`/`offline`/`not_set_up`), `queued`, `oldest_unsent_s`, `files_waiting`, `parked`, `last_ok_at`, `last_error`, `clock_offset_s`. Cloud: each station's last heartbeat (F-UI-8) |
 | GET | `/sites/{site_id}/billing?from=&to=` | `billing.view` | Built (step 9). Billing counts by payer (D49) and per booking |
+
+## 2.20 Built in R4: hazards, feedback, forecast, imports and support access
+
+All under `/app/v1/sites/{site_id}` unless the path starts with `/app/v1/` directly. "Fresh code" means the request needs a recent authenticator code (`403 step_up_required`, then `POST /app/v1/session/stepup {totp}`).
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| POST | `/labels` | `alert.handle` | `{observation_id? , alert_id?, label: correct|incorrect|unsure, correct_class?, note?}`: was the drone detection right (T-AI-6). Append-only. |
+| GET | `/labels?format=json|csv` | `report.view` | Right/wrong counts and share per model and class, or every label as CSV (the evaluation set: class, confidence, time, model, evidence hash; no personal data) |
+| GET · PUT | `/wildlife` | `dashboard.view` · `site.settings` (fresh code) | The animals that raise A8 (only within `near_m`, 300 m, of the trail). `{animals: [..]}`; `is_default` while the starting list is in use |
+| GET · POST · DELETE | `/zones/{zone_id}/references[/{id}]` | `dashboard.view` · `site.settings` (fresh code) | Reference pictures of a zone on a normal day (JPEG or PNG body, `?note=`). Kept until retired; never removed by retention |
+| GET | `/zones/references/count` | `dashboard.view` | Pictures per zone |
+| GET | `/weather` | `patrol.fly` or `dashboard.view` | The cached forecast (now and the next hours), `state` `none|fresh|stale`, `age_min`, credit, and each drone's limit problems |
+| POST | `/weather/refresh` | `patrol.fly` or `alert.handle` | Fetches now (needs `TT_WEATHER`; a failure keeps the old forecast) |
+| GET | `/planner/flight-plan?drone_id=&battery_pct=&temp_c=` | `patrol.fly` or `alert.handle` | Before take-off: flight minutes (less in the cold), the margin kept for the way back, and the zones that fit in priority order |
+| GET | `/app/v1/imports/bookings-template.csv` | signed in | The CSV template |
+| POST | `/imports/bookings?operator_account_id=&dry_run=true|false` | `site.settings` (fresh code) | The site lead uploads a company's bookings (CSV body). Every row gets the booking API's checks; columns not in the template are reported and not stored. `dry_run` changes nothing. |
+| POST | `/app/v1/company/imports/bookings?site_id=&dry_run=` | `company.users` (fresh code) | A company uploads its own bookings (F-REG-3) |
+| GET · PUT | `/imports/permit-mapping` | `site.settings` (PUT: fresh code) | Which permit-portal column holds what: `{operator_account_id, columns: {booking_ref, trek_date, participant_count, route, ...}, date_format, defaults}` (D48) |
+| POST | `/imports/permits?dry_run=` | `site.settings` (fresh code) | Uploads the portal's export as it is, read through the saved mapping; `409 no_mapping` until it is set |
+| GET | `/companies` | `site.settings` | Companies that book at this site (names only) |
+| POST | `/break-glass` | support engineer | `{reason (10+ characters), hours: 1–4}`: asks for read-only access (T-ROLE-10) |
+| GET | `/break-glass` | `dashboard.view` | Requests: active and pending first |
+| GET | `/app/v1/break-glass/mine` | signed in | The caller's own requests |
+| POST | `/break-glass/{id}/approve` · `/refuse` | `breakglass.grant` (fresh code) | Not on your own request |
+| POST | `/break-glass/{id}/end` | the requester, or `breakglass.grant` | Ends access early |
+
+While break-glass access is active the engineer has `dashboard.view`, `video.view`, `evidence.view`, `report.view` and `audit.view` at that site only, and every request that relies on it writes a `breakglass.access` audit event.

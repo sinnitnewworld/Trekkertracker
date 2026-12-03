@@ -1,18 +1,31 @@
 import { useCallback, useState } from 'react';
 import { Button, TextField } from '@trekker-tracker/ui';
 import { Scanner, canScan } from '../shared/Scanner';
+import { canTap, readTag } from './nfc';
 
-/** One wristband code: scan with the camera or type it. */
+/** One wristband code: scan with the camera, tap an NFC tag (Android Chrome), or type it. */
 export function CodeField({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
   const [scanning, setScanning] = useState(false);
   const onCode = useCallback((c: string) => { onChange(c); setScanning(false); }, [onChange]);
+  const [tapping, setTapping] = useState<AbortController | null>(null);
+  const [tapMsg, setTapMsg] = useState<string | null>(null);
+  async function tap() {
+    if (tapping) { tapping.abort(); setTapping(null); setTapMsg(null); return; }
+    const ac = new AbortController();
+    setTapping(ac); setTapMsg('Hold the wristband against the back of the phone.');
+    try { onChange(await readTag(ac.signal)); setTapMsg(null); }
+    catch (e) { if (!ac.signal.aborted) setTapMsg((e as Error).name === 'NotAllowedError' ? 'NFC is not allowed. Allow it in the browser settings, or type the code.' : "Couldn't read the tag. Try again or type the code."); }
+    finally { ac.abort(); setTapping(null); }
+  }
   return (
     <div className="stack">
       <div className="code-row">
         <TextField id={id} label={label} hint={hint} mono value={value} autoComplete="off" autoCapitalize="off"
           onChange={(e) => onChange(e.target.value.trim())} />
         {canScan() && <Button icon="crosshair" onClick={() => setScanning(!scanning)}>Scan</Button>}
+        {canTap() && <Button icon="radio" onClick={tap} aria-pressed={!!tapping}>{tapping ? 'Stop' : 'Tap'}</Button>}
       </div>
+      {tapMsg && <p className="muted text-small" role="status">{tapMsg}</p>}
       {scanning && <Scanner onCode={onCode} onClose={() => setScanning(false)} />}
     </div>
   );

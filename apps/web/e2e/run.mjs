@@ -384,6 +384,16 @@ try {
     await pl.screenshot({ path: `${shots}/pilot-start-blocked-phone.png`, fullPage: true });
   });
 
+  await check('pilot: the site forecast and how many zones this battery covers show before take-off', async () => {
+    await pl.getByText('Sample forecast (demo data, not real)').waitFor();
+    await pl.getByText('Within its limits').waitFor();
+    await pl.getByRole('table').filter({ hasText: 'Next hours' }).waitFor();
+    const plan = pl.locator('.tt-card', { hasText: 'This flight' });
+    await plan.getByText(/About \d+ min/).waitFor();
+    if (await plan.locator('.plan-list li').count() < 1) throw new Error('no zones in the flight plan');
+    await pl.screenshot({ path: `${shots}/pilot-forecast-plan-phone.png`, fullPage: true });
+  });
+
   await check('pilot: start the patrol and get the next zone to check', async () => {
     await fillStart('3');
     await pl.getByText('Next check').waitFor();
@@ -491,6 +501,109 @@ try {
       await p.screenshot({ path: `${shots}/authority-${name}.png`, fullPage: true });
       await ctx.close();
     }
+  });
+
+  // ---------------------------------------------------------------- R4: detection feedback, site setup, support access
+  /** Settings changes may ask for a fresh authenticator code; enter it if asked. */
+  async function stepUpIfAsked(page, role) {
+    const form = page.getByRole('form', { name: "Confirm it's you" });
+    if (await form.isVisible().catch(() => false)) {
+      await form.getByLabel('Code from your authenticator app').fill(totp(demo.users[role].totp_secret));
+      await form.getByRole('button', { name: 'Confirm' }).click();
+    }
+  }
+
+  await check('dashboard: the operator says whether a drone detection was right', async () => {
+    await d.goto('/#/alerts');
+    const card = d.locator('.stack', { has: d.locator('.tt-alert', { hasText: 'Trail may be blocked' }) }).last();
+    const group = card.getByRole('group', { name: 'Was the drone detection right?' });
+    await group.getByRole('button', { name: 'Right', exact: true }).click();
+    await card.getByText('Thanks. Marked as right.').waitFor();
+    if (await d.locator('.tt-alert', { hasText: 'off the trail' }).getByRole('group', { name: 'Was the drone detection right?' }).count()) {
+      throw new Error('a GPS alert should not ask about the drone');
+    }
+  });
+
+  const lc = await context({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const lead = await lc.newPage();
+  await check('setup: the site lead sees the support request and approves it', async () => {
+    await loginDashboard(lead, 'site_lead');
+    if (await d.getByText(/asks for support access/).count()) throw new Error('only the site lead should be asked');
+    await lead.getByText(/Support Engineer asks for support access/).waitFor();
+    await lead.getByRole('button', { name: 'Review' }).click();
+    await lead.getByRole('heading', { name: 'Site setup' }).waitFor();
+    const card = lead.locator('.tt-card', { hasText: 'Support access (break-glass)' });
+    await card.getByText('ticket 4512').waitFor();
+    await card.getByRole('button', { name: 'Approve' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await card.getByText(/Approved: Support Engineer has read-only access for 2 h/).waitFor();
+    await lead.getByText('Support access is on.').waitFor();
+  });
+
+  await check('setup: wildlife list, booking import check, detection feedback table', async () => {
+    const wild = lead.locator('.tt-card', { hasText: 'Dangerous wildlife' });
+    await wild.getByRole('button', { name: 'Remove Gaur' }).click();
+    await wild.getByLabel('Add an animal').fill('Sloth bear');
+    await wild.getByRole('button', { name: 'Add', exact: true }).click();
+    await wild.getByRole('button', { name: 'Save list' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await wild.getByText('Saved.').waitFor();
+    await wild.getByText('Sloth bear').waitFor();
+    if (await wild.getByRole('button', { name: 'Remove Gaur' }).count()) throw new Error('gaur was not removed');
+
+    const imp = lead.locator('.tt-card', { hasText: 'Import bookings (CSV)' });
+    await pick(lead, 'Company', /Hill Walkers/);
+    const { date: day, time } = demo.ridge_trek;
+    await imp.getByLabel('Bookings file').setInputFiles({ name: 'bookings.csv', mimeType: 'text/csv', buffer: Buffer.from(
+      `booking_ref,route,trek_date,start_time,participant_count,minors_present,guardian_consent_confirmed,leader_phone\r\n` +
+      `BK-301,Ridge trail,${day},${time},5,no,,9876543210\r\nBK-302,No such trail,${day},${time},3,no,,\r\n`) });
+    await imp.getByRole('button', { name: 'Check file' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await imp.getByText('Checked, nothing changed yet:').waitFor();
+    await imp.getByText("No route called 'No such trail'").waitFor();
+    await imp.getByText('Not read and not stored: leader_phone.').waitFor();
+    await imp.getByRole('button', { name: 'Import 1 booking' }).click();
+    await imp.getByText('Imported: 1 new, 0 updated, 1 with problems not imported.').waitFor();
+
+    const fb = lead.locator('.tt-card', { hasText: 'Detection feedback' });
+    await fb.getByRole('cell', { name: 'Trail may be blocked' }).waitFor();
+    await fb.getByRole('cell', { name: '100 %' }).waitFor();
+    await lead.screenshot({ path: `${shots}/dashboard-setup-desktop.png`, fullPage: true });
+  });
+
+  await check('support: the engineer sees only the request page until let in, then a read-only dashboard', async () => {
+    const ctx = await context({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await loginPage(p, '/', 'support_engineer');
+    await p.getByRole('heading', { name: 'Support access' }).waitFor();
+    const mine = p.locator('.tt-card', { hasText: 'Your requests' });
+    await mine.getByText(/Open until/).waitFor();
+    await p.screenshot({ path: `${shots}/support-request-desktop.png`, fullPage: true });
+    await mine.getByRole('button', { name: 'Open site' }).click();
+    await p.getByRole('heading', { name: /^Today/ }).waitFor();
+    await p.getByText('Support access is on.').waitFor();
+    if (await p.getByRole('button', { name: 'Setup' }).count()) throw new Error('support should not see Setup');
+    await ctx.close();
+  });
+
+  await check('setup: the site lead ends support access early; phone layout fits', async () => {
+    const card = lead.locator('.tt-card', { hasText: 'Support access (break-glass)' });
+    await card.getByRole('button', { name: 'End now' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await card.getByText('Access ended.').waitFor();
+    const ctx = await context({ ...devices['Pixel 7'] });
+    const p = await ctx.newPage();
+    await loginDashboard(p, 'site_lead');
+    await p.goto('/#/setup');
+    await p.getByText('Zone reference pictures').waitFor();
+    await p.getByRole('button', { name: 'Save list' }).waitFor();
+    await p.getByRole('cell', { name: '100 %' }).waitFor();
+    await p.getByRole('form', { name: 'Portal columns' }).waitFor();
+    await p.getByText('Ended', { exact: true }).first().waitFor();
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) throw new Error(`phone: page is ${overflow}px wider than the screen`);
+    await p.screenshot({ path: `${shots}/dashboard-setup-phone.png`, fullPage: true });
+    await ctx.close();
   });
 
   // ---------------------------------------------------------------- responsive screenshots

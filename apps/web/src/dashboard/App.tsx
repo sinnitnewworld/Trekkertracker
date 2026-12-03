@@ -10,7 +10,9 @@ import { DronesPage } from './Drones';
 import { CampsPage } from './Camps';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
 import { ReportsPage } from './Reports';
+import { SetupPage } from './Setup';
 import { ShiftPage } from './Shift';
+import { BreakGlassBanner, SupportPage } from './Support';
 import { SyncStatusChip } from './Sync';
 import { OverviewPage } from './Overview';
 import { TreksPage } from './Treks';
@@ -47,6 +49,22 @@ export function App() {
   if (me === null) return <Login onDone={() => void loadMe()} />;
   if (!sites) return null;
 
+  const logout = async () => {
+    await api('/app/v1/session/logout', { method: 'POST' }).catch(() => undefined);
+    setMe(null);
+  };
+  // Support engineers see no site data unless a site lead has let them in (break-glass, read only).
+  const supportOnly = me.roles.length > 0 && me.roles.every((r) => ['support_engineer', 'break_glass'].includes(r.role));
+  const glassSites = new Set(me.roles.filter((r) => r.role === 'break_glass').map((r) => r.site_id));
+  if (supportOnly && !(siteId && glassSites.has(siteId))) {
+    return (
+      <AppShell site="Support" nav={[{ id: 'support', label: 'Support access', icon: 'help' }]} activeId="support" onNavigate={() => undefined}
+        actions={<Button variant="ghost" onClick={logout}>Log out</Button>}>
+        <SupportPage sites={sites} onOpen={(id) => { setSiteId(id); void loadMe(); }} />
+      </AppShell>
+    );
+  }
+
   const site = sites.find((s) => s.id === siteId) ?? (sites.length === 1 ? sites[0] : undefined);
   if (!site) {
     return (
@@ -67,10 +85,7 @@ export function App() {
 
   const [page, arg, sub] = route;
   if (page === 'incidents' && arg && sub === 'briefing') return <BriefingPage siteId={site.id} incidentId={arg} go={go} />;
-  const logout = async () => {
-    await api('/app/v1/session/logout', { method: 'POST' }).catch(() => undefined);
-    setMe(null);
-  };
+  const isLead = me.roles.some((r) => r.site_id === site.id && r.role === 'site_lead');
 
   return (
     <AppShell
@@ -86,12 +101,13 @@ export function App() {
         { id: 'drones', label: 'Drones', icon: 'drone' },
         { id: 'shift', label: 'Shift', icon: 'timer' },
         { id: 'reports', label: 'Reports', icon: 'report' },
+        ...(isLead ? [{ id: 'setup', label: 'Setup', icon: 'settings' as const }] : []),
       ]}
-      banner={<div className="stack"><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
+      banner={<div className="stack"><BreakGlassBanner siteId={site.id} isLead={isLead} go={go} /><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
       actions={
         <div className="row">
           <SyncStatusChip siteId={site.id} />
-          {sites.length > 1 && <Button variant="ghost" onClick={() => setSiteId(null)}>Switch site</Button>}
+          {(sites.length > 1 || supportOnly) && <Button variant="ghost" onClick={() => setSiteId(null)}>{supportOnly ? 'Support access' : 'Switch site'}</Button>}
           <Button variant="ghost" onClick={logout}>Log out</Button>
         </div>
       }
@@ -104,6 +120,7 @@ export function App() {
       {page === 'shift' && <ShiftPage siteId={site.id} />}
       {page === 'reports' && <ReportsPage siteId={site.id} roles={new Set(me.roles.filter((r) => r.site_id === site.id || r.scope_type === 'platform').map((r) => r.role))} />}
       {page === 'drones' && <DronesPage siteId={site.id} canEdit={me.roles.some((r) => (r.site_id === site.id && r.role === 'site_lead') || r.scope_type === 'platform')} />}
+      {page === 'setup' && isLead && <SetupPage siteId={site.id} />}
       {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}
     </AppShell>
   );

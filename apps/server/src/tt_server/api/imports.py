@@ -25,7 +25,7 @@ from ..db import get_session
 from ..models.platform import OperatorAccount, OperatorSite, Site
 from ..models.site_config import ConfigVersion, Route
 from .booking import RegistrationIn, _validation_errors, apply_registration
-from .deps import problem, require
+from .deps import problem, require, require_any
 
 router = APIRouter(prefix="/app/v1", tags=["booking imports"])
 
@@ -158,6 +158,16 @@ async def _text(request: Request) -> str:
         return raw.decode("latin-1")
 
 
+@router.get("/sites/{site_id}/companies")
+def companies(site_id: uuid.UUID, db: Session = Depends(get_session),
+              _: Principal = Depends(require_any("site.settings"))):
+    """Companies that book at this site (to choose whose bookings a file holds). Names only."""
+    rows = db.execute(select(OperatorAccount.id, OperatorAccount.name).join(
+        OperatorSite, OperatorSite.operator_account_id == OperatorAccount.id).where(OperatorSite.site_id == site_id)
+        .order_by(OperatorAccount.name)).all()
+    return [{"id": i, "name": n} for i, n in rows]
+
+
 @router.get("/imports/bookings-template.csv", include_in_schema=False)
 def template():
     return Response(TEMPLATE, media_type="text/csv",
@@ -192,7 +202,7 @@ async def company_import(site_id: uuid.UUID, request: Request, dry_run: bool = T
 
 @router.get("/sites/{site_id}/imports/permit-mapping")
 def get_mapping(site_id: uuid.UUID, db: Session = Depends(get_session),
-                _: Principal = Depends(require("site.settings"))):
+                _: Principal = Depends(require_any("site.settings"))):  # reading needs no fresh code
     m = (db.get(Site, site_id).settings or {}).get("permit_import")
     return {"mapping": m, "fields": FIELDS}
 

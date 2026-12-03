@@ -45,6 +45,13 @@ export const RULE_LABEL: Record<string, string> = {
   A3: 'Not moving',
   'A2+A3': 'Off the trail and not moving',
   A7: 'Inside a restricted area',
+  A1: 'Head count doesn\'t match',
+  A4: 'Someone may have fallen',
+  A5: 'Group spread out',
+  A8: 'Dangerous animal near the trail',
+  A9: 'Fire or smoke',
+  A10: 'Trail may be blocked',
+  A11: 'Crowding on the trail',
   turn_back_health: 'Turning back: unwell or injured',
   turn_back_no_escort: 'Turning back without an escort',
 };
