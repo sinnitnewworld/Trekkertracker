@@ -30,7 +30,8 @@ ACCEPTED_SCHEMAS = {SCHEMA_VERSION, SCHEMA_VERSION - 1}  # N and N-1 (§2.6.5)
 # Facts that are only ever added (T-SYNC-4a): an id seen before is a duplicate, never a change.
 APPEND_ONLY = {"tracking.scan_event", "tracking.position_fix", "audit.audit_event", "safety.incident_transition",
                "safety.alert_action", "perception.observation", "perception.telemetry_sample", "perception.evidence",
-               "perception.zone_check", "site_config.config_version", "safety.incident_handover"}
+               "perception.zone_check", "site_config.config_version", "safety.incident_handover",
+               "perception.detection_label"}
 # Mutable rows that camps and the base both change while apart: the newer change wins (by hybrid clock).
 LAST_WRITER_WINS = {"identity.trekker", "identity.trek_group", "aerial.control_point", "identity.group_stage"}
 # T-SYNC-4d: registration status only moves forward. at_camp is a stage of being on the trail.

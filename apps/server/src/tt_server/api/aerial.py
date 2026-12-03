@@ -410,7 +410,8 @@ def evidence_file(site_id: uuid.UUID, evidence_id: uuid.UUID, db: Session = Depe
     audit.record(db, action="evidence.view", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
                  entity="evidence", entity_id=str(e.id))
     db.commit()
-    return FileResponse(e.object_uri.removeprefix("file://"), media_type="image/png",
+    path = e.object_uri.removeprefix("file://")
+    return FileResponse(path, media_type="image/jpeg" if path.endswith(".jpg") else "image/png",
                         headers={"Cache-Control": "private, no-store", "X-Content-SHA256": e.sha256})
 
 

@@ -206,6 +206,38 @@ class Observation(Base):
     evidence_id: Mapped[uuid.UUID | None] = fk("perception.evidence.id", nullable=True)
 
 
+class DetectionLabel(Base):
+    """An operator's verdict on a detection or a drone alert, building the evaluation set (F-AI-9, T-AI-6).
+    Never used to retrain automatically: a reviewer exports the set."""
+    __tablename__ = "detection_label"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    observation_id: Mapped[uuid.UUID | None] = fk("perception.observation.id", nullable=True)
+    alert_id: Mapped[uuid.UUID | None] = fk("safety.alert.id", nullable=True)
+    label: Mapped[str] = mapped_column(String(12))  # correct | incorrect | unsure
+    correct_class: Mapped[str | None] = mapped_column(String(32))  # what it really was, if not what the model said
+    note: Mapped[str | None] = mapped_column(Text)
+    model_id: Mapped[str | None] = mapped_column(String(60))
+    model_version: Mapped[str | None] = mapped_column(String(40))
+    user_id: Mapped[uuid.UUID] = fk("platform.user.id")
+    at: Mapped[datetime] = created()
+
+
+class ZoneReference(Base):
+    """Reference picture of a zone in normal conditions, for spotting obstructions and landslides (A10, F-MAP-6)."""
+    __tablename__ = "zone_reference"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    zone_id: Mapped[uuid.UUID] = fk("site_config.zone.id")
+    evidence_id: Mapped[uuid.UUID] = fk("perception.evidence.id")
+    note: Mapped[str | None] = mapped_column(Text)
+    added_by: Mapped[uuid.UUID] = fk("platform.user.id")
+    added_at: Mapped[datetime] = created()
+    retired_at: Mapped[datetime | None] = ts()
+
+
 class ZoneCheck(Base):
     __tablename__ = "zone_check"
     __table_args__ = P

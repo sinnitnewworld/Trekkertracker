@@ -1,8 +1,10 @@
 """Patrol planner, assisted mode (TRD §8: T-PAT-1..4, T-DRN-8, T-WX-2).
 
 Priority = staleness (time since the last check ÷ the zone's interval; never checked counts as 2) + 2 for open alerts
-in the zone (re-inspection, T-PAT-3) + 1 when groups are expected there now. Zones with no drone check possible
-(no-fly, weather, night) are left out. A zone being scanned by another patrol is not offered (no overlap).
+in the zone (T-PAT-3) + 1 when groups are expected there now. A zone with an open alert raised since its last check
+goes first (automatic re-inspection, F-ALT-7), and so does a zone an operator asked to re-inspect. Zones with no drone
+check possible (no-fly, weather, night) are left out; night doesn't stop a drone with a thermal camera. A zone being
+scanned by another patrol is not offered (no overlap).
 """
 import uuid
 from datetime import UTC, datetime
@@ -22,11 +24,25 @@ DEFAULT_PITCH = -45.0
 RETURN_MARGIN = 0.2  # keep 20 % of a full battery's flight time in hand
 
 
+REINSPECT = 100.0
+
+
+def _needs_reinspection(db: Session, site_id: uuid.UUID) -> dict:
+    """zone_id → the newest open alert or re-inspect request there (when it was raised or asked for)."""
+    rows = db.execute(text("""
+        SELECT a.zone_id, max(greatest(a.first_seen, coalesce(r.at, a.first_seen))) raised
+        FROM safety.alert a LEFT JOIN safety.alert_action r ON r.alert_id = a.id AND r.action = 'reinspect'
+        WHERE a.site_id = :s AND a.zone_id IS NOT NULL AND a.status IN ('open', 'acknowledged', 'escalated')
+        GROUP BY a.zone_id"""), {"s": site_id}).all()
+    return {r.zone_id: r.raised for r in rows}
+
+
 def priorities(db: Session, site_id: uuid.UUID, now: datetime, only: list | None = None,
-               exclude: set | None = None) -> list[dict]:
+               exclude: set | None = None, thermal: bool = False) -> list[dict]:
     rows = []
+    alerts = _needs_reinspection(db, site_id)
     for z in zone_statuses(db, site_id, now):
-        if z["status"] == "aerial_unavailable":
+        if z["status"] == "aerial_unavailable" and not (thermal and z["reason"] == "night"):
             continue
         if only and str(z["zone_id"]) not in {str(x) for x in only}:
             continue
@@ -35,7 +51,11 @@ def priorities(db: Session, site_id: uuid.UUID, now: datetime, only: list | None
         stale = 2.0 if z["last_check_at"] is None else \
             (now - z["last_check_at"]).total_seconds() / max(z["patrol_interval_s"], 60)
         score = stale + (2.0 if z["status"] == "alert" else 0) + (1.0 if z["expected"] else 0)
-        rows.append({**z, "priority": round(score, 2)})
+        raised = alerts.get(z["zone_id"])
+        reinspect = raised is not None and (z["last_check_at"] is None or raised > z["last_check_at"])
+        if reinspect:
+            score += REINSPECT
+        rows.append({**z, "priority": round(score, 2), "reinspect": reinspect})
     return sorted(rows, key=lambda r: -r["priority"])
 
 
@@ -106,7 +126,10 @@ def next_instruction(db: Session, patrol: Patrol, now: datetime | None = None) -
         .order_by(PlannerInstruction.created_at)).first()
     if current is not None:
         return as_dict(db, current, patrol, now)
-    queue = priorities(db, patrol.site_id, now, patrol.zone_ids or None, _busy_zones(db, patrol.site_id, patrol.id))
+    drone = db.get(Drone, patrol.drone_id)
+    thermal = bool((drone.capability_profile or profile_for(drone.model)).get("thermal"))
+    queue = priorities(db, patrol.site_id, now, patrol.zone_ids or None, _busy_zones(db, patrol.site_id, patrol.id),
+                       thermal=thermal)
     if not queue:
         return None
     z = queue[0]

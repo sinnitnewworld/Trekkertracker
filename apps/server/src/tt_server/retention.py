@@ -74,7 +74,9 @@ def run(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> dict:
         FROM perception.evidence e
         LEFT JOIN held h ON h.evidence_id = e.id
         LEFT JOIN minors m ON m.evidence_id = e.id
-        WHERE e.site_id = :s {"AND e.uploaded_at IS NOT NULL " + acked.format(t="e") if ack else ""}
+        WHERE e.site_id = :s AND e.retention_class <> 'reference'
+          -- zone reference pictures (A10) are kept until retired; they show the trail, not people
+          {"AND e.uploaded_at IS NOT NULL " + acked.format(t="e") if ack else ""}
     """), {"s": site_id}).all()
     expired = []
     for r in rows:

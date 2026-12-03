@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..aerial.profiles import RELAY_MASKS, profile_for
 from ..models.operations import Drone, Observation, Patrol, PlannerInstruction, VideoSource
-from . import overlay
+from . import hazards, overlay
 from .detector import Detection, Detector, Frame
 from .evidence import save_frame
 from .georef import Placement, Pose, place
@@ -129,6 +129,10 @@ class Pipeline:
             model_id=self.detector.model_id, model_version=self.detector.model_version, evidence_id=evidence_id)
         self.db.add(o)
         self.stats["observations"] += 1
+        if o.cls != "person":  # fall, wildlife, fire, smoke, obstruction: alert at once, not at the end of the scan
+            self.db.flush()
+            if hazards.check(self.db, o, at):
+                self.stats["hazards"] = self.stats.get("hazards", 0) + 1
 
     def mark_status(self, status: str, fps: float | None = None) -> None:
         lat = self.stats["latency_ms"][-20:]

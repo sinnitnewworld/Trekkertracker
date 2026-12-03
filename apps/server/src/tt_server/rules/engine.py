@@ -25,7 +25,12 @@ DEFAULTS = {
     # Drone rules (R1 step 7): person confidence for counting, crowding per 100 m of trail, visual group separation.
     "A1": {"conf": 0.4},
     "A11": {"per_100m": 25},
-    "A5": {"checks_in_a_row": 2},
+    "A5": {"checks_in_a_row": 2, "spread_m": 500, "gps_recent_min": 15},
+    # Hazards from drone video (R4): minimum model confidence; wildlife only within near_m of the trail.
+    "A4": {"conf": 0.5},
+    "A8": {"conf": 0.5, "near_m": 300},
+    "A9": {"conf": 0.5},
+    "A10": {"conf": 0.5},
 }
 
 
@@ -114,6 +119,7 @@ def evaluate(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> li
         cands += late
         if fix is not None:
             cands += _gps_rules(db, g, trek, fix, now)
+        cands += _spread(db, g, trek, active, now)
         for c in cands:
             alert, created = upsert(db, site_id, c, now)
             results.append({"alert_id": alert.id, "rule": c.rule, "severity": alert.severity, "title": c.title,
@@ -173,6 +179,38 @@ def _overdue(db: Session, g: TrekGroup, trek: Trek, active: list[Trekker], now: 
                                  [g.id]))
         break  # report the first missed checkpoint only
     return out
+
+
+def _spread(db: Session, g: TrekGroup, trek: Trek, active: list[Trekker], now: datetime) -> list[Candidate]:
+    """A5 from GPS (F-AI-4): members sharing their own location are far apart along the trail. Only people whose own
+    phones report count; a group sharing one leader's phone can't be checked this way (the drone count still can)."""
+    p = params(db, trek.config_version_id, "A5")
+    if p is None or len(active) < 2:
+        return []
+    rows = db.execute(text("""
+        SELECT DISTINCT ON (f.trekker_id) f.trekker_id,
+               ST_LineLocatePoint(r.geom, f.geom) * ST_Length(geography(r.geom)) AS along,
+               ST_X(f.geom) lon, ST_Y(f.geom) lat
+        FROM tracking.position_fix f, site_config.route r
+        WHERE r.id = :r AND f.trekker_id = ANY(:ids) AND f.fixed_at >= :since AND coalesce(f.accuracy_m, 0) <= 50
+        ORDER BY f.trekker_id, f.fixed_at DESC"""),
+        {"r": trek.route_id, "ids": [m.id for m in active],
+         "since": now - timedelta(minutes=p["gps_recent_min"])}).all()
+    if len(rows) < 2:
+        return []
+    rows = sorted(rows, key=lambda r: r.along)
+    spread = rows[-1].along - rows[0].along
+    if spread <= p["spread_m"]:
+        return []
+    # Where most of the group is, so the stragglers stand out: the side of the biggest gap with fewer people.
+    gaps = [(rows[i + 1].along - rows[i].along, i) for i in range(len(rows) - 1)]
+    _, at = max(gaps)
+    behind, ahead = rows[:at + 1], rows[at + 1:]
+    few, word = (behind, "behind") if len(behind) <= len(ahead) else (ahead, "ahead")
+    lead = few[0]
+    return [Candidate("A5", "warning", f"separation_gps:{g.id}",
+                      f"{g.code} is spread over {int(spread)} m of trail: {len(few)} "
+                      f"{'person' if len(few) == 1 else 'people'} {word} of the rest", [g.id], lead.lon, lead.lat)]
 
 
 def _gps_rules(db: Session, g: TrekGroup, trek: Trek, fix, now: datetime) -> list[Candidate]:
