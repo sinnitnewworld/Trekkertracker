@@ -177,6 +177,7 @@ jobs:
           powershell -ExecutionPolicy Bypass -File install-windows.ps1 -DryRun -AllowUnencrypted -Demo
           if ($LASTEXITCODE -ne 0) { throw "dry run failed" }
           powershell -ExecutionPolicy Bypass -File trekker-station.ps1 help; if ($LASTEXITCODE -ne 2) { throw "help should list the commands" }
+          exit 0  # help exits 2 on purpose; the step itself passed
       - name: Windows installer, PowerShell 7
         if: runner.os == 'Windows'
         shell: pwsh
