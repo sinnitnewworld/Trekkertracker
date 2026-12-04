@@ -30,8 +30,10 @@ WORKDIR /app
 COPY apps/server/pyproject.toml apps/server/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/server/ ./
-# uv is only for building: it leaves the image once the packages are in.
-RUN uv sync --frozen --no-dev && rm -rf tests && pip uninstall -y uv
+# uv, pip and setuptools are only for building: they leave the image once the packages are in (the app runs from
+# /app/.venv). pip carries its own old copies of urllib3 and msgpack, which the CI scan flags.
+RUN uv sync --frozen --no-dev && rm -rf tests \
+    && python -m pip uninstall -y uv setuptools pip
 COPY --from=web /src/apps/web/dist /app/web
 COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
 RUN mkdir -p /var/lib/trekker/data && chown -R trekker:trekker /var/lib/trekker
