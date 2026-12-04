@@ -114,7 +114,7 @@ Each entry gives the scenario, how it is detected, what the system does, and how
 | E-AI-2 | False negatives (people under trees) | Expected presence vs visual count mismatch | When GPS or scans say a group should be in a zone and the drone sees fewer, a **"count mismatch" warning** is raised instead of marking the zone clear (A5 visual path). Thermal helps where available. |
 | E-AI-3 | Crowds (pilgrimage routes) cause tracker ID switches | Track churn rate | Counts use the *peak simultaneous count* in a stable window, not the number of unique IDs, when churn is high. A11 crowding still fires. |
 | E-AI-4 | Night with an RGB-only drone | Low frame brightness, no thermal source | Visual detections marked low-confidence. Zones show "visual unreliable (night)". A12 needs thermal; without it, GPS and scans are the main signals. |
-| E-AI-5 | Model file missing or corrupt | sha256 mismatch on load | Field station refuses to start that model and stays on the previous version. Pre-trek readiness fails if no person model is valid. |
+| E-AI-5 | Model file missing or corrupt | sha256 mismatch on load | Field station refuses to start that model. Pre-trek readiness fails and shows the reinstall command (`trekker-station model install <id>`). A new model is switched on only after its download matches its checksum, so a failed download leaves the working one in use. |
 | E-AI-6 | Inference can't keep up | Frame queue depth | Drop frames (TRD T-VID-3) and lower fps. Shown as "AI running at N fps". |
 | E-AI-7 | Animal detected that's actually a person (or the reverse) | Class confusion | Both classes alert. Wildlife alerts are not treated as lower priority by default. |
 

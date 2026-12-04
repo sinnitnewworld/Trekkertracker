@@ -204,7 +204,7 @@ sequenceDiagram
   P->>M: RTMP stream (+ SRT/telemetry if any)
   M->>V: decoded frames (RTSP pull)
   M-->>O: WebRTC video
-  loop each sampled frame (default 5 fps)
+  loop each sampled frame (default 1 fps on a processor, 5 with an NVIDIA GPU)
     V->>V: detect → track → georeference
     V->>DB: insert observation batch (≤1 Hz per track) + NOTIFY
     V-->>A: overlay message (low-latency path)

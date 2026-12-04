@@ -22,6 +22,7 @@ from ..models.platform import DeviceEnrolment, DutyRoster, Site, SiteAgency, Use
 from ..models.site_config import ConfigVersion, OfflinePack
 from ..outbox import emit
 from ..aerial.profiles import needs_registration, profile_for
+from ..perception.detector import ModelError, resolve_model
 from ..perception.zones import zone_statuses
 from ..safety import attention, delivery, paper_pack
 from .deps import current_principal, problem, require
@@ -275,9 +276,15 @@ def readiness(site_id: uuid.UUID, trek_id: uuid.UUID, db: Session = Depends(get_
             "overdue alert fires.")
     if s.detector == "test-marker":
         add("model", "AI person counting", "warn", "Only the test detector is loaded (finds red marker boards, not "
-            "people). The person model is chosen after the footage benchmark. Drone video can still be watched.")
+            "people). Install the person model once, with internet: trekker-station model install dfine-s. "
+            "Drone video can still be watched.")
     else:
-        add("model", "AI person counting", "ok", s.detector)
+        try:
+            m = resolve_model(s.detector, s.model_registry, s.model_dir, s.release_build)
+            add("model", "AI person counting", "ok", f"{m.id}, version {m.version}")
+        except ModelError as e:  # E-AI-5: a missing or changed model file stops the trek being marked ready
+            add("model", "AI person counting", "fail", f"{e}. Drone video won't be analysed. Install it again: "
+                f"trekker-station model install {s.detector}")
     if not s.night_rule:
         add("night_rule", "Night rule", "fail", "Turned off on this station (demo or test setting). Turn it back on.")
     pack = db.scalars(select(OfflinePack).where(OfflinePack.site_id == site_id).order_by(OfflinePack.built_at.desc())).first()

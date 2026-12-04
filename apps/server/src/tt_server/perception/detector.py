@@ -175,8 +175,7 @@ class OnnxDetector:
 
     def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.25, iou: float = 0.5):
         path = model_dir / entry.file
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != entry.sha256:
+        if file_digest(path) != entry.sha256:
             raise ModelError(f"{entry.id}: file checksum does not match the registry")
         try:
             import onnxruntime as ort  # noqa: PLC0415
@@ -208,8 +207,7 @@ class DetrOnnxDetector:
                  session=None):
         if session is None:
             path = model_dir / entry.file
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            if digest != entry.sha256:
+            if file_digest(path) != entry.sha256:
                 raise ModelError(f"{entry.id}: file checksum does not match the registry")
             try:
                 import onnxruntime as ort  # noqa: PLC0415
@@ -333,21 +331,52 @@ def iou_of(a, b) -> float:
     return inter / union if union > 0 else 0.0
 
 
-def get_detector(name: str, registry: str = "", model_dir: str = "", release: bool = False) -> Detector:
-    """`test-marker`, or a model id from the registry manifest."""
-    if name == "test-marker":
-        if release:
-            raise ModelError("test-marker is test-only and cannot run in a release build")
-        return MarkerDetector()
+_DIGESTS: dict[tuple[str, int, int], str] = {}
+
+
+def file_digest(path: pathlib.Path) -> str:
+    """sha256 of a model file, remembered while the file's size and modification time stay the same."""
+    st = path.stat()
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    if key not in _DIGESTS:
+        h = hashlib.sha256()
+        with path.open("rb") as f:
+            while chunk := f.read(1 << 20):
+                h.update(chunk)
+        _DIGESTS[key] = h.hexdigest()
+    return _DIGESTS[key]
+
+
+def resolve_model(name: str, registry: str = "", model_dir: str = "", release: bool = False) -> ModelEntry:
+    """The registry entry for `name`, after checking the licence, that the file is there and its checksum (E-AI-5).
+    Raises ModelError with a plain reason. Doesn't load the model, so the readiness check can call it."""
     if not registry:
         raise ModelError("No model registry configured (TT_MODEL_REGISTRY)")
-    entries = load_registry(registry)
+    try:
+        entries = load_registry(registry)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise ModelError(f"The model registry can't be read ({type(e).__name__})") from e
     problems = check_release(entries, release)
     if problems:
         raise ModelError("; ".join(problems))
     entry = next((e for e in entries if e.id == name), None)
     if entry is None:
         raise ModelError(f"Model {name} is not in the registry")
+    path = pathlib.Path(model_dir or pathlib.Path(registry).parent) / entry.file
+    if not path.is_file():
+        raise ModelError(f"{entry.id}: the model file is missing")
+    if file_digest(path) != entry.sha256:
+        raise ModelError(f"{entry.id}: file checksum does not match the registry")
+    return entry
+
+
+def get_detector(name: str, registry: str = "", model_dir: str = "", release: bool = False) -> Detector:
+    """`test-marker`, or a model id from the registry manifest."""
+    if name == "test-marker":
+        if release:
+            raise ModelError("test-marker is test-only and cannot run in a release build")
+        return MarkerDetector()
+    entry = resolve_model(name, registry, model_dir, release)
     where = pathlib.Path(model_dir or pathlib.Path(registry).parent)
     if entry.format == "detr":
         return DetrOnnxDetector(entry, where)

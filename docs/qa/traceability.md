@@ -90,8 +90,8 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 
 - **F-DRN-2** Ingest live video over RTMP/RTSP: RTMP/RTSP/SRT through MediaMTX; keys and auth hook built and tested; real stream from the drones not tested
 - **F-DRN-11** **Live video through off-the-shelf relay apps** (screen broadcast or mirroring): field station accepts RTMP/RT: Relay-app path and window capture built; needs V2 check with real relay apps
-- **F-AI-1** Live analysis of incoming video at a configurable frame rate: Live analysis pipeline built; only the test-marker detector is loaded until the footage benchmark picks a model
-- **F-AI-3** Detections A1, A2, A3, A6, A7, A11: Rules built and tested with scripted detections; person model not chosen (needs footage, R0 benchmark)
+- **F-AI-1** Live analysis of incoming video at a configurable frame rate: Live analysis pipeline built; the installers download D-FINE small (D74, pilot only); not yet proven on your own trail footage
+- **F-AI-3** Detections A1, A2, A3, A6, A7, A11: Rules built and tested with scripted detections; people found by D-FINE small (D74), not yet measured on your own trail footage
 - **F-MD-5** Camp kits running the field software, each covering assigned zones, with group handover (D55): Camp kit role and sync built and tested (test_r3); not run on real camp hardware
 - **F-MD-6** LoRa data link and satellite status/SOS from camps (D56): LoRa serial adapter and satellite message set built; not proven with real radios
 - **F-UI-3** **Live video panel** with AI overlays (boxes, labels, confidence): WebRTC video with AI boxes (e2e with the test feed); not with a real drone feed
@@ -158,9 +158,9 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-DRN-13 | Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only  | Not built | 360° analysis waits for TQ8 (.OSV conversion). Upload gives a clear message |
 | F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rul | Partly built | Profiles for both drones shipped; values need confirming in V1–V7 field checks |
 | F-DRN-15 | **Pilot web page**: next patrol instruction, Start scan and I'm elsewhere, on any phone, tablet or laptop; the | Built and tested | Pilot web page (e2e pilot) |
-| F-AI-1 | Live analysis of incoming video at a configurable frame rate | Built; needs hardware or footage to prove | Live analysis pipeline built; only the test-marker detector is loaded until the footage benchmark picks a model |
+| F-AI-1 | Live analysis of incoming video at a configurable frame rate | Built; needs hardware or footage to prove | Live analysis pipeline built; the installers download D-FINE small (D74, pilot only); not yet proven on your own trail footage |
 | F-AI-2 | Periodic analysis of uploaded clips and images, queued | Built and tested | Queued upload analysis (test_aerial) |
-| F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | Built; needs hardware or footage to prove | Rules built and tested with scripted detections; person model not chosen (needs footage, R0 benchmark) |
+| F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | Built; needs hardware or footage to prove | Rules built and tested with scripted detections; people found by D-FINE small (D74), not yet measured on your own trail footage |
 | F-AI-4 | Detections A4, A5, A8 | Partly built | A4/A5/A8 rules built and tested (test_r4); no hazard/animal model chosen |
 | F-AI-5 | Detections A9, A10, A12 | Partly built | A9/A10/A12 rules built; A10 uses reference pictures; no model chosen |
 | F-AI-6 | Project detections to map coordinates using telemetry and terrain | Partly built | Telemetry and nadir placement built (georef); terrain is flat until a DEM is loaded (no DEM source yet) |
@@ -384,12 +384,12 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-SEC-2 | Every endpoint passes through a permission check against the caller's role assignments and scopes (D61, §10.8) | Built and tested | Every endpoint has a permission dependency (QA code review) |
 | T-SEC-3 | **Node enrolment:** each field station, Checkpoint App and Tracker App session is enrolled with a one-time cod | Built and tested | Node enrolment tokens (test_sync) |
 | T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled device | Built and tested | Caddy with the station's own certificate authority; phones install it from /station-ca.crt (CI: station job). RTMP per-stream keys (test_aerial) |
-| T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | Partly built | Installer refuses an unencrypted system disk (install.sh); API keys hashed. Cloud storage encryption comes with the cloud infrastructure (T-OPS-5) |
+| T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | Partly built | Installers refuse an unencrypted system disk (install.sh: LUKS; install-mac.sh: FileVault; install-windows.ps1: BitLocker); API keys hashed. Cloud storage encryption comes with the cloud infrastructure (T-OPS-5) |
 | T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken c | Built and tested | Hash-chained audit (test_audit) |
 | T-SEC-7 | Dependency scanning and container image scanning run in CI. | Built and tested | pip-audit and npm audit; the station image is scanned with Trivy in CI (high and critical) |
 | T-SEC-8 | Request body limits and safe XML parsing | Built and tested | Body size limits while reading; DOCTYPE/entity XML refused (test_security) |
 | T-SEC-9 | Browser security headers | Built and tested | Full content security policy on every screen (test_security); e2e fails if the policy blocks anything on any page |
-| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if presen | Built and tested | install.sh (Linux), install-mac.sh, install-windows.ps1 and trekker-station(.ps1) (ADR-030, ADR-031); CI builds the image, starts the containers, checks HTTPS, the certificate download and the security policy, loads the demo, installs and runs the person model, builds the NVIDIA image, and rehearses the Mac and Windows installers on real macOS and Windows machines. The full Mac and Windows install, and GPU use, are proven on real machines (UAT I1c–I1e) |
+| T-OPS-1 | The field station installs with one command (Docker Compose) on Linux, macOS or Windows (D74), picking up CUDA | Built and tested | install.sh (Linux), install-mac.sh, install-windows.ps1 and trekker-station(.ps1) (ADR-030, ADR-031); CI builds the image, starts the containers, checks HTTPS, the certificate download and the security policy, loads the demo, installs and runs the person model, builds the NVIDIA image, and rehearses the Mac and Windows installers on real macOS and Windows machines. The full Mac and Windows install, and GPU use, are proven on real machines (UAT I1c–I1e) |
 | T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each up | Not built | No signed updates |
 | T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | Built and tested | tt-admin benchmark (test_cli); runs the D-FINE model in the station image in CI (D74); README part E |
 | T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 8 | Partly built | Status banner + Station health (worker, disk, GPU, media server, drones, cloud, clock). No MQTT check (no MQTT) |
@@ -428,7 +428,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | E-AI-2 | False negatives (people under trees) | Partly built | Rules rely on presence counts, not detections alone; the detector itself is not chosen yet |
 | E-AI-3 | Crowds (pilgrimage routes) cause tracker ID switches | Partly built | Tracker built; untested on crowd footage |
 | E-AI-4 | Night with an RGB-only drone | Built and tested | Night limits for RGB drones (sun.py; test_aerial) |
-| E-AI-5 | Model file missing or corrupt | Built and tested | Model refused if its sha256 differs (detector.py; test_aerial) |
+| E-AI-5 | Model file missing or corrupt | Built and tested | Model refused if missing or its sha256 differs; pre-trek readiness fails with the reinstall command; install switches only after a verified download (detector.py, models.py; test_aerial, test_detr, test_operations) |
 | E-AI-6 | Inference can't keep up | Built and tested | Newest frame only (frames.py) |
 | E-AI-7 | Animal detected that's actually a person (or the reverse) | Partly built | Operator feedback labels; no model to test yet |
 | E-ID-1 | More people turn up than booked | Built and tested | Supervisor approval (e2e) |

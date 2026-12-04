@@ -1,5 +1,7 @@
 """Control-room operations (R1 step 8): attention paging, SMS delivery, no-fly, zone status, shift handover,
 clock check, readiness and paper pack."""
+import hashlib
+import json
 import pathlib
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -171,7 +173,7 @@ def test_readiness_and_paper_pack(client, make, db):
     items = {i["key"]: i for i in r["items"]}
     assert items["map"]["state"] == "ok" and items["bookings"]["state"] == "ok"
     assert items["roster"]["state"] == "fail" and r["overall"] == "fail"
-    assert items["model"]["state"] == "warn" and "benchmark" in items["model"]["detail"]
+    assert items["model"]["state"] == "warn" and "model install dfine-s" in items["model"]["detail"]
     _roster(db, make, site, "backup")
     _roster(db, make, site, "ground_team")
     assert {i["key"]: i for i in client.get(f"/app/v1/sites/{site.id}/treks/{trek['trek_id']}/readiness").json()["items"]
@@ -182,3 +184,36 @@ def test_readiness_and_paper_pack(client, make, db):
     assert "Checkpoint 1" in body and "BK-1" in body and "Group G-1" in body and "Radio log" in body
     assert body.count("<svg") >= 25  # one QR per booking plus 24 spare wristband codes
     assert "Cliff edge" in body
+
+
+def test_readiness_checks_the_person_model_file(client, make, db, tmp_path, monkeypatch):
+    """E-AI-5: a missing or changed model file marks the trek not ready, with the command that fixes it."""
+    site, cfg, trek, gid, *_ = started_group(client, make, db)
+    login_as(client, make, "operator", site)
+    blob = b"stand-in model file"
+    model_file = tmp_path / "dfine-s-f69c4ca9.onnx"
+    model_file.write_bytes(blob)
+    reg = tmp_path / "registry.json"
+    reg.write_text(json.dumps({"models": [{
+        "id": "dfine-s", "version": "f69c4ca9", "file": model_file.name, "input_size": 640,
+        "classes": ["person"], "licence": "Apache-2.0", "sha256": hashlib.sha256(blob).hexdigest(), "format": "detr"}]}))
+    s = get_settings()
+    monkeypatch.setattr(s, "detector", "dfine-s")
+    monkeypatch.setattr(s, "model_registry", str(reg))
+    monkeypatch.setattr(s, "model_dir", "")
+
+    def model():
+        r = client.get(f"/app/v1/sites/{site.id}/treks/{trek['trek_id']}/readiness").json()
+        return {i["key"]: i for i in r["items"]}["model"]
+
+    m = model()
+    assert m["state"] == "ok" and m["detail"] == "dfine-s, version f69c4ca9"
+    model_file.write_bytes(b"changed")
+    m = model()
+    assert m["state"] == "fail" and "checksum" in m["detail"] and "model install dfine-s" in m["detail"]
+    model_file.unlink()
+    m = model()
+    assert m["state"] == "fail" and "missing" in m["detail"]
+    monkeypatch.setattr(s, "model_registry", str(tmp_path / "nothing.json"))
+    m = model()
+    assert m["state"] == "fail" and "registry" in m["detail"]

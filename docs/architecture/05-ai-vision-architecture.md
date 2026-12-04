@@ -8,7 +8,7 @@
 flowchart LR
   SRC["Video source<br/>RTMP · RTSP · SDK · upload"] --> DEC["Decode<br/>(HW where available)"]
   TEL["Telemetry<br/>SDK · SRT · log · none"] --> SYNC["Time alignment"]
-  DEC --> SAMP["Sampler<br/>default 5 fps live,<br/>drop if behind"]
+  DEC --> SAMP["Sampler<br/>default 1 fps live (CPU),<br/>5 with a GPU,<br/>drop if behind"]
   SAMP --> SYNC
   SYNC --> PRE["Pre-process<br/>resize, tile if small objects"]
   PRE --> DET["Detector(s)<br/>person · person-thermal ·<br/>wildlife · fire-smoke"]
