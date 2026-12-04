@@ -117,7 +117,8 @@ def seed(suffix: str = "") -> dict:
         out["users"][role] = {"username": u.username, "totp_secret": secret}
     db.commit()
 
-    c = TestClient(create_app())
+    # https: an installed station sets its session cookie "Secure", which a client only sends back over https.
+    c = TestClient(create_app(), base_url="https://testserver")
     lead = out["users"]["site_lead"]
     r = c.post("/app/v1/session/login", json={"username": lead["username"], "password": PASSWORD,
                                               "totp": pyotp.TOTP(lead["totp_secret"]).now()})
