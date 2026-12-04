@@ -1,39 +1,39 @@
 # Requirements traceability
 
-Every requirement ID in the PRD, the TRD and the edge-case architecture, with what was built and the evidence. Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`.
+Every requirement ID in the PRD, the TRD and the edge-case architecture, with what was built and the evidence. Checked on 4 Dec 2026 against the code on branch `ccr-0764290e-nwsxvq`.
 
 Evidence names the automated test file (`apps/server/tests/…`) or the browser test (`e2e`, in `apps/web/e2e/run.mjs`) that proves it. *Built and tested* means an automated test exercises it; it does not mean it has been tried with real drones, radios or footage.
+
+Where the build differed from a requirement and you accepted the difference, the requirement was amended by a decision (PRD D67–D71, architecture ADR-024–028) and is judged against the amended text.
 
 ## Summary
 
 | Status | Count |
 |---|---|
-| Built and tested | 247 |
-| Partly built | 41 |
+| Built and tested | 254 |
+| Partly built | 40 |
 | Built; needs hardware or footage to prove | 17 |
-| Not built | 18 |
-| Built differently | 4 |
+| Not built | 16 |
+| Deferred by decision | 2 |
 | Phase 2 by plan | 6 |
-| **Total** | **333** |
+| **Total** | **335** |
 
-| Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Built differently | Phase 2 by plan |
+| Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
-| PRD | 79 | 12 | 7 | 2 | 1 | 4 |
-| TRD | 118 | 16 | 10 | 10 | 3 | 2 |
+| PRD | 80 | 12 | 7 | 1 | 1 | 4 |
+| TRD | 124 | 15 | 10 | 9 | 1 | 2 |
 | Edge cases | 50 | 13 | 0 | 6 | 0 | 0 |
 
 ## Open items
 
 Everything not fully built, in one list, so nothing is hidden in the tables below.
 
-### Not built (18)
+### Not built (16)
 
-- **F-MAP-5** Download map tiles and terrain for offline use: No offline map pack builder (tiles/DEM). Map is drawn from the site's own geometry, so it works offline without tiles
 - **F-DRN-13** Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only : 360° analysis waits for TQ8 (.OSV conversion). Upload gives a clear message
 - **T-DRN-6** **Tier 5 dock:** a connector interface (`DroneFleetConnector`) is defined now and implemented in P2.: DroneFleetConnector interface not written (Phase 2 docks)
 - **T-TB-5** Group separation (A5) that matches people moving backwards suggests "Record a turn back?" to the operator and : Suggesting 'Record a turn back?' from group separation is not built (P1)
 - **T-TD-5** **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtu: 360° analysis waits for TQ8
-- **T-UI-6** **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station : Offline pack builder (PMTiles + DEM) not built; map source licence open (TQ5)
 - **T-UI-10** Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11).: Strings are in the components, not locale files
 - **T-SEC-4** All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled device: TLS on the field LAN is an installation step (T-OPS-1 not built)
 - **T-SEC-5** Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed.: Disk encryption is an installation step; API keys hashed (built)
@@ -47,7 +47,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **E-MS-2** Field station moved to a different site: Moving a field station to another site is not built
 - **E-REG-2** Person asks to have imagery of them deleted: No erasure-request workflow; retention deletes on schedule
 
-### Partly built (41)
+### Partly built (40)
 
 - **F-MAP-2** Split the route into zones automatically (by length) or by hand: Auto-split by length built (e2e 'map'). Drawing zones by hand only via the API, not on screen
 - **F-MAP-4** Draw restricted areas and hazard areas: Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map
@@ -63,7 +63,6 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **F-UI-9** Daily and per-trek reports (export PDF/CSV): Reports as CSV and printable page (print to PDF); no server-made PDF
 - **T-SYNC-10** Sync is authenticated with a per-node certificate or token issued when the node is enrolled (§13).: Per-node token (revocable). No certificates
 - **T-DRN-5** **Tier 4 thermal:** a second video source is linked to the same patrol (`has_thermal = true`) and runs the the: has_thermal on sources; thermal analysis needs a thermal model
-- **T-VID-5** The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as eviden: Evidence frames around alerts; continuous segment recording is the media server's, not configured here
 - **T-AI-7** **Evaluation harness:** an offline script computes precision and recall per class on a labelled clip set, and : Labels export as CSV; the precision/recall script needs labelled footage
 - **T-ALT-2** Detection-to-alert latency ≤ 5 s at the 95th percentile on the field station (PRD §11).: tt-admin benchmark measures analysis latency per frame; end-to-end ≤ 5 s p95 not measured on field hardware
 - **T-DEV-1** Ingest over **HTTP POST** (field station and cloud) and **MQTT** (field station). Each adapter turns raw messa: HTTP POST built (test_devices). MQTT not built (waits for O2 gateway)
@@ -111,12 +110,10 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **T-TD-9** The device checks V1–V7 (doc 12 §12.7) are run and their results recorded before build step 6; profiles and li: V1–V7 device checks are field steps
 - **T-UI-4** Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by : WebRTC with canvas overlay (e2e with test feed); latency on real feed not measured
 
-### Built differently (4)
+### Deferred by decision (2)
 
-- **F-UI-1** Single all-in-one screen with configurable, resizable panels; layout saved per site: Pages with fixed responsive grids, not one screen of resizable panels. Overview shows the key panels together
-- **T-UI-1** Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups, : No resizable panels or saved layout; fixed responsive grids per page
-- **T-UI-2** Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upser: Polling every 10–30 s instead of one WebSocket; video overlay does use a WebSocket
-- **T-UI-3** The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints,: SVG map from the site's geometry instead of MapLibre with PMTiles: works offline, no base map
+- **F-MAP-5** Download map tiles and terrain for offline use: Deferred by D69 until the map source and licence are chosen (TQ5). The map works offline without tiles
+- **T-UI-6** **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station : Deferred by D69 until TQ5. Georeferencing assumes flat ground until a DEM exists
 
 ### Phase 2 by plan (6)
 
@@ -135,7 +132,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-MAP-2 | Split the route into zones automatically (by length) or by hand | Partly built | Auto-split by length built (e2e 'map'). Drawing zones by hand only via the API, not on screen |
 | F-MAP-3 | Place checkpoints with expected travel times between them | Built and tested | Checkpoints with expected minutes and tolerance placed by distance along the route (Map page, e2e) |
 | F-MAP-4 | Draw restricted areas and hazard areas | Partly built | Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map |
-| F-MAP-5 | Download map tiles and terrain for offline use | Not built | No offline map pack builder (tiles/DEM). Map is drawn from the site's own geometry, so it works offline without tiles |
+| F-MAP-5 | Download map tiles and terrain for offline use | Deferred by decision | Deferred by D69 until the map source and licence are chosen (TQ5). The map works offline without tiles |
 | F-MAP-6 | Store reference imagery per zone for change detection (A10) | Built and tested | Zone reference pictures (Setup page; test_r4) |
 | F-MAP-7 | Support multiple routes per site | Built and tested | Several routes per site sharing zones (demo: Ridge trail + Valley trail; test_config_api) |
 | F-MAP-8 | Support multiple sites, each with its own routes, staff, drones and field station (D14) | Built and tested | Sites, staff, drones per site; site scoping tests (test_roles, test_security) |
@@ -226,7 +223,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-ROLE-5 | Guide PIN sessions on shared Checkpoint phones | Built and tested | Guide PIN on shared phones (e2e) |
 | F-ROLE-6 | Evidence export: request, approval and execution by different roles, with chain of custody | Built and tested | Evidence export workflow (test_r2) |
 | F-ROLE-7 | Break-glass access for support, time-limited and visible | Built and tested | Break-glass (e2e) |
-| F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | Built differently | Pages with fixed responsive grids, not one screen of resizable panels. Overview shows the key panels together |
+| F-UI-1 | Single all-in-one screen with configurable, resizable panels; layout saved per site | Built and tested | Fixed layout per page that adapts to laptop, tablet and phone, as amended by D68 (e2e layouts) |
 | F-UI-2 | **Map panel**: route, corridor, zones coloured by status, checkpoints, restricted areas, drones, detections, G | Partly built | Map panel drawn from site geometry (SVG, no tiles): route, zones by status, checkpoints, areas, groups, sightings. No drone camera footprints |
 | F-UI-3 | **Live video panel** with AI overlays (boxes, labels, confidence) | Built; needs hardware or footage to prove | WebRTC video with AI boxes (e2e with the test feed); not with a real drone feed |
 | F-UI-4 | **Zone status panel**: per zone, people seen, last confirmed time, status (Clear / Warning / No confirmation) | Built and tested | Zone status (e2e) |
@@ -263,7 +260,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-VID-2 | The pipeline decodes and samples frames at a configurable rate (default 5 fps for live; per-source for uploads | Built and tested | Frame sampling at a set rate (test_aerial) |
 | T-VID-3 | Frames go to the detector in batches. If the hardware can't keep up, the pipeline **drops frames rather than l | Built and tested | Newest frame only for live sources (frames.py) |
 | T-VID-4 | AI results go back to the dashboard over WebSocket as overlay data (boxes, labels, confidence, track ids) tied | Built and tested | Overlay over WebSocket (aerial.py; e2e drones page) |
-| T-VID-5 | The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as eviden | Partly built | Evidence frames around alerts; continuous segment recording is the media server's, not configured here |
+| T-VID-5 | The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as eviden | Built and tested | Evidence pictures around alerts; uploaded files kept for raw-video retention. As amended by D71 |
 | T-VID-6 | Periodic analysis: uploaded clips, images and their sidecar files are queued as jobs, and results enter the sa | Built and tested | Upload queue (test_aerial) |
 | T-AI-1 | Models are loaded from a **model registry** manifest (id, version, ONNX file, input size, classes, licence, sh | Built and tested | Model registry manifest (detector.py; test_aerial) |
 | T-AI-2 | The release build fails if any loaded model's `licence` is not on an approved list. **Approved list (D39): Apa | Built and tested | Release refuses non-permissive licences (test_aerial) |
@@ -372,12 +369,12 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-TD-7 | No live battery feed from either drone: the pilot enters the battery level at patrol start; the planner estima | Built and tested | Pilot enters battery (e2e pilot) |
 | T-TD-8 | Patrol readiness for the Avata 360 flown with goggles requires a named visual observer; for micro-class drones | Built and tested | Observer required for goggles (test_aerial) |
 | T-TD-9 | The device checks V1–V7 (doc 12 §12.7) are run and their results recorded before build step 6; profiles and li | Built; needs hardware or footage to prove | V1–V7 device checks are field steps |
-| T-UI-1 | Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups,  | Built differently | No resizable panels or saved layout; fixed responsive grids per page |
-| T-UI-2 | Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upser | Built differently | Polling every 10–30 s instead of one WebSocket; video overlay does use a WebSocket |
-| T-UI-3 | The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints, | Built differently | SVG map from the site's geometry instead of MapLibre with PMTiles: works offline, no base map |
+| T-UI-1 | Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups,  | Built and tested | Fixed responsive layouts per page, as amended by D68 (e2e: no sideways scroll on tablet and phone) |
+| T-UI-2 | Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upser | Built and tested | Screens poll: alerts every 2 s, other data 10–30 s, last answer cached; overlay over WebSocket. As amended by D67 |
+| T-UI-3 | The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints, | Built and tested | SVG map from the site's geometry, offline, as amended by D69 (e2e map). Base map after TQ5 |
 | T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by  | Built; needs hardware or footage to prove | WebRTC with canvas overlay (e2e with test feed); latency on real feed not measured |
 | T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygon | Partly built | Map page: import GPX/KML/GeoJSON, auto-split, points, checkpoints, areas from files, publish. No drawing; no per-segment width on screen |
-| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station  | Not built | Offline pack builder (PMTiles + DEM) not built; map source licence open (TQ5) |
+| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station  | Deferred by decision | Deferred by D69 until TQ5. Georeferencing assumes flat ground until a DEM exists |
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | Built and tested | Laptop and tablet layouts (e2e) |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS | Partly built | CSV and printable page; no server PDF |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | Partly built | Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode |
@@ -394,6 +391,8 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | Not built | Disk encryption is an installation step; API keys hashed (built) |
 | T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken c | Built and tested | Hash-chained audit (test_audit) |
 | T-SEC-7 | Dependency scanning and container image scanning run in CI. | Partly built | pip-audit and npm audit in CI; container scanning waits for images (T-OPS-1) |
+| T-SEC-8 | Request body limits and safe XML parsing | Built and tested | Body size limits while reading; DOCTYPE/entity XML refused (test_security) |
+| T-SEC-9 | Browser security headers | Built and tested | Security headers on every response (test_security) |
 | T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if presen | Not built | No Docker Compose installer yet |
 | T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each up | Not built | No signed updates |
 | T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | Built and tested | tt-admin benchmark (test_cli) |

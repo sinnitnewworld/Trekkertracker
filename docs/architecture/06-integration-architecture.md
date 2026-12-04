@@ -121,7 +121,7 @@ LoRa radios and the satellite messenger are adapters behind this interface. Mess
 
 ## 6.5 Maps and terrain (TQ5)
 
-- The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).
+- *(Deferred until the map source is chosen, TQ5; see ADR-026.)* The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).
 - Packs are versioned and signed, and pulled during pre-trek readiness.
 
 ---

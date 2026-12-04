@@ -49,19 +49,18 @@ flowchart TB
 flowchart TB
   subgraph FIELD["FIELD STATION (one per site) — Docker Compose on Ubuntu LTS"]
     direction TB
-    RP["Reverse proxy + local CA<br/>(TLS on LAN)"]
-    API["server: api<br/>FastAPI REST + WebSocket"]
+    RP["Reverse proxy + local CA<br/>(TLS on LAN, with the installer)"]
+    API["server: api<br/>FastAPI REST + overlay WebSocket"]
     VIS["vision workers<br/>(1 process per live stream)"]
-    RUL["server: rules worker<br/>expected presence, A1–A12"]
-    JOB["server: jobs worker<br/>uploads, evidence, retention, reports"]
+    RUL["tt-worker: rules<br/>expected presence, A1–A12"]
+    JOB["tt-worker: jobs<br/>uploads, evidence, retention, reports"]
     SYN["server: sync agent"]
-    NOT["server: notifier<br/>SMS queue"]
+    NOT["tt-worker: notifier<br/>SMS queue"]
     MTX["MediaMTX<br/>RTMP/RTSP in, WebRTC out"]
-    MQ["Mosquitto (MQTT)"]
+    MQ["Mosquitto (MQTT, after O2)"]
     PG[("Postgres + PostGIS<br/>data, job queue, NOTIFY bus")]
     FSO[("Evidence store<br/>content-addressed files")]
-    SEG[("Video segment ring buffer")]
-    PACK[("Offline pack<br/>PMTiles + DEM + models")]
+    PACK[("Models<br/>(PMTiles + DEM pack after TQ5)")]
     UI["Dashboard SPA (static)"]
   end
   subgraph CLOUDC["CLOUD HUB (India region)"]
@@ -81,13 +80,13 @@ flowchart TB
   PHONE -- "RTMP/RTSP" --> MTX
   PILOTWEB["Pilot web page"] -- "pilot WS: instructions, Start scan" --> RP
   MTX -- "frames" --> VIS
-  MTX -- "segments" --> SEG
   MTX -- "WebRTC" --> BROWSER
   VIS -- "observations" --> PG
-  PG -- "NOTIFY" --> RUL
+  PG -- "every 15 s" --> RUL
   RUL -- "alerts, zone status" --> PG
-  PG -- "NOTIFY" --> API
-  API -- "WebSocket updates" --> BROWSER
+  PG -- "NOTIFY (overlay boxes)" --> API
+  BROWSER -- "polls (alerts every 2 s)" --> API
+  API -- "overlay WebSocket" --> BROWSER
   BROWSER --> RP --> API
   UI -. served by .-> RP
   PWA1 --> RP
@@ -111,17 +110,19 @@ flowchart TB
 
 ### Container responsibilities
 
+> **As built (4 Dec 2026, ADR-024–028):** the rules, jobs, sync and notifier containers run as **one background process** (`tt-worker`, ADR-027); screens **poll** instead of one WebSocket (ADR-024); live streams are **not recorded in segments**, evidence pictures are kept instead (ADR-028); the map has **no PMTiles base map** until TQ5 (ADR-026). The reverse proxy, local CA, Docker Compose packaging and Mosquitto come with the installer (T-OPS-1) and the wearable choice (O2). The table below is the target layout, with these amendments marked.
+
 | Container | Responsibility | Scales by | Fails how (see doc 3) |
 |---|---|---|---|
 | **Reverse proxy** | TLS termination with the site's local CA, routing, static dashboard files | — | Restarted by Docker; no state |
-| **api** | REST + WebSocket for dashboard and PWAs; booking API (cloud); device HTTP ingest; auth | Processes (uvicorn workers) | Stateless; restarts |
+| **api** | REST for dashboard and PWAs (screens poll, ADR-024); WebSocket for the drone overlay only; booking API (cloud); device HTTP ingest; auth | Processes (uvicorn workers) | Stateless; restarts |
 | **vision worker** | Decodes a stream, samples frames, runs detector + tracker + georeferencer, writes observations and evidence | 1 process per active stream; GPU shared | Drops frames under load (TRD T-VID-3); restart resumes from live edge |
-| **rules worker** | Expected-presence engine, A1–A12, zone staleness, alert dedup | Single active instance per site (leader lock in Postgres) | Restart replays from last processed event cursor |
-| **jobs worker** | Uploaded clip analysis, evidence clipping, retention, reports, pack download | Concurrency setting | Jobs are in Postgres; retried |
-| **sync agent** | Outbox push, pull, evidence upload, clock offset | Single instance | Resumes from cursors; idempotent |
-| **notifier** | Sends queued SMS/push through the provider adapter when there is signal | Single instance | Queue survives; backoff |
-| **MediaMTX** | Ingest RTMP/RTSP, recording segments, WebRTC to browsers | — | Restart; pilot re-pushes |
-| **Mosquitto** | MQTT for wearable gateways (D25) | — | Restart; devices reconnect and buffer |
+| **rules worker** *(part of `tt-worker`, ADR-027)* | Expected-presence engine, A1–A12, zone staleness, alert dedup. Drone hazards and finished zone checks alert at once in the vision pipeline | Single active instance per site (leader lock in Postgres) | Restart replays from last processed event cursor |
+| **jobs worker** *(part of `tt-worker`)* | Uploaded clip analysis, evidence clipping, retention, reports, pack download | Concurrency setting | Jobs are in Postgres; retried |
+| **sync agent** *(`tt-sync`, or part of `tt-worker`)* | Outbox push, pull, evidence upload, clock offset | Single instance | Resumes from cursors; idempotent |
+| **notifier** *(part of `tt-worker`)* | Sends queued SMS/push through the provider adapter when there is signal | Single instance | Queue survives; backoff |
+| **MediaMTX** | Ingest RTMP/RTSP, WebRTC to browsers (no segment recording, ADR-028) | — | Restart; pilot re-pushes |
+| **Mosquitto** | MQTT for wearable gateways (D25). *Added once the wearable is chosen (O2); HTTP ingest is built* | — | Restart; devices reconnect and buffer |
 | **Postgres** | System of record on the site; job queue; LISTEN/NOTIFY bus | Vertical | WAL + fsync; see doc 3 power loss |
 | **Camp kit** (multi-day treks) | The same containers in a `camp` role on lighter hardware, owning its camp's zones; links to the base by LoRa and satellite. See [doc 10](10-multi-day-and-turn-back.md). | One per camp | Runs offline for the whole trek; merges on return |
 | **Company and authority views** | Read-only views served by the cloud API (and the field API on its LAN), filtered by role scope. See [doc 11](11-roles-and-permissions.md). | With the API | Show "as of" time when the site is offline |
@@ -294,10 +295,10 @@ Covered in [02-data-architecture.md §2.6](02-data-architecture.md#26-sync-archi
 | Need | Mechanism | Why |
 |---|---|---|
 | Durable domain events on a site | Row insert + `outbox` row in the same transaction, then `NOTIFY` | Exactly-once from the database's point of view; works offline; no extra broker (P10) |
-| Wake up consumers | Postgres `LISTEN/NOTIFY` (payload = table + id range), plus polling every 2 s as a safety net | NOTIFY is lost if no one is listening; polling catches up |
+| Wake up consumers | ~~Postgres `LISTEN/NOTIFY`~~ The background process runs every 15 s; urgent drone alerts are raised where they are detected (ADR-027). `NOTIFY` is used only to carry overlay boxes from the vision process to the API | One process to supervise on a laptop |
 | Background jobs | Postgres-backed queue | Same reason |
 | Low-latency overlay | In-memory publish from vision worker to API over a local Unix socket | Lossy is fine; it isn't the record |
-| Browser updates | One WebSocket per client with typed messages + resume cursor (TRD T-UI-2) | Simple; reconnects cleanly |
+| Browser updates | ~~One WebSocket per client with typed messages + resume cursor~~ Screens poll: alerts every 2 s, other data 10–30 s; last answer cached on the device (ADR-024, D67) | Works on a weak site Wi-Fi; nothing to resume |
 | Device ingest | MQTT (field) and HTTPS (field + cloud) | Fits common tracker gateways |
 | Field ↔ cloud | HTTPS with mutual TLS, batch push/pull | Works through any NAT or mobile link; resumable |
 
@@ -354,11 +355,11 @@ All containers run with `restart: unless-stopped` and health checks. A watchdog 
 | Web framework | FastAPI, Pydantic v2 |
 | ORM / migrations | SQLAlchemy 2, Alembic |
 | Database | PostgreSQL 16 + PostGIS 3 (field and cloud) |
-| Jobs | Postgres-backed queue (e.g. procrastinate) |
+| Jobs | One background process with Postgres-held state (ADR-027) |
 | Media | MediaMTX; FFmpeg/GStreamer |
 | Inference | ONNX Runtime (CUDA, TensorRT, CPU) |
-| Messaging (devices) | Mosquitto MQTT |
-| Front end | React + TypeScript, Vite, MapLibre GL, PMTiles |
+| Messaging (devices) | HTTP gateway endpoint; Mosquitto MQTT after O2 |
+| Front end | React + TypeScript, Vite; SVG site map (ADR-026); MapLibre GL + PMTiles after TQ5 |
 | PWAs | React + Workbox + IndexedDB; Web NFC |
 | Live relay (P0) | Off-the-shelf relay apps and mirroring + OBS; no custom app (D63). DJI Mobile SDK app is Phase 2 (D64). |
 | Packaging | Docker Compose (field), containers (cloud), infrastructure as code |

@@ -42,7 +42,7 @@
 |---|---|---|---|---|
 | C1 | **Field Station** | One per site: GPU laptop, edge AI box or CPU laptop (O3) | Everything a site needs to operate with no internet: video ingest, AI, rules, alerts, dashboard, local data, sync | §10, D9, D21 |
 | C2 | **Cloud Hub** | Cloud, India region | Multi-site source of record, booking API, billing counts, backups, remote view, distributing configuration | D14, D20, D22 |
-| C3 | **Command-Centre Dashboard** | Browser; served by C1 (and by C2 for remote view) | All-in-one configurable UI | F-UI-*, D13 |
+| C3 | **Command-Centre Dashboard** | Browser; served by C1 (and by C2 for remote view) | All-in-one UI with a fixed layout per page (D68) | F-UI-*, D13 |
 | C4 | **Checkpoint App** | Installable web app (PWA) on a guide's phone or tablet | QR/NFC check-in, checkpoint scans and check-out; works offline | F-TRK-1, F-REG-6 |
 | C5 | **Tracker App** | PWA on a group leader's or trekker's phone | Anonymous GPS sharing, buffers points while offline | F-TRK-2 |
 | C6 | **Device Gateway** | Process on C1 (and an endpoint on C2) | Generic adapter for wearables and leader trackers | F-TRK-3, D25 |
@@ -98,7 +98,7 @@
 | AI runtime | ONNX Runtime (CUDA / TensorRT / CPU execution providers) | The same model file runs on all three hardware options (O3) |
 | CV utilities | OpenCV, NumPy, Shapely, pyproj | |
 | Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
-| Dashboard | React + TypeScript, Vite, MapLibre GL JS, PMTiles for offline tiles | Built from the design system in `packages/ui` (tokens + components) |
+| Dashboard | React + TypeScript, Vite. Map drawn as SVG from the site's own geometry (D69); MapLibre GL JS with PMTiles once TQ5 is chosen | Built from the design system in `packages/ui` (tokens + components) |
 | PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
 | Live relay (P0) | Off-the-shelf relay apps (RTMP/SRT screen broadcast; AirPlay/Miracast/scrcpy mirroring + OBS); MediaMTX accepts RTMP, RTSP and SRT; FFmpeg window capture on the field station | No custom app in Phase 1 (D63). Pilot Companion with DJI Mobile SDK v5 is Phase 2 (D64). |
 | Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
@@ -222,7 +222,7 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 | T-VID-2 | The pipeline decodes and samples frames at a configurable rate (default 5 fps for live; per-source for uploads) and timestamps each frame against stream time and telemetry time. | P0 |
 | T-VID-3 | Frames go to the detector in batches. If the hardware can't keep up, the pipeline **drops frames rather than letting latency build up** (live). Uploads process every sampled frame. | P0 |
 | T-VID-4 | AI results go back to the dashboard over WebSocket as overlay data (boxes, labels, confidence, track ids) tied to frame timestamps. Video goes to the dashboard over WebRTC from the media server. | P0 |
-| T-VID-5 | The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as evidence. | P0 |
+| T-VID-5 | ~~The full stream is recorded to disk in segments. Clips around alerts (default −10 s/+20 s) are saved as evidence.~~ **Amended by D71:** evidence pictures are saved around each alert, and files uploaded after landing are kept for the site's raw-video retention. Live streams are not recorded continuously. | P0 |
 | T-VID-6 | Periodic analysis: uploaded clips, images and their sidecar files are queued as jobs, and results enter the same rules path as live observations (D8). | P0 |
 
 ---
@@ -306,7 +306,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 | ID | Requirement | Priority |
 |---|---|---|
 | T-ALT-1 | Rules emit *candidates*. A candidate whose `dedup_key` (rule + subject, or rule + 30 m grid cell + zone) matches an alert that is still open, acknowledged or escalated updates that alert (`last_seen`, evidence, confidence; severity only rises), however long since it was last seen. A dismissed alert's condition is raised again only after 15 min (default), so a single bad reading doesn't immediately re-alert (F-ALT-8). | P0 |
-| T-ALT-2 | Detection-to-alert latency ≤ 5 s at the 95th percentile on the field station (PRD §11). | P0 |
+| T-ALT-2 | Detection-to-alert latency ≤ 5 s at the 95th percentile on the field station (PRD §11). Drone hazard detections and finished zone checks raise the alert in the same step that stores them; the operator's screen asks for new alerts every 2 s (D67, D70). | P0 |
 | T-ALT-3 | An alert carries its location, the zone, the related trek or group where known, confidence and at least one evidence frame or clip (F-ALT-2). | P0 |
 | T-ALT-4 | Operator actions are `ack`, `dismiss` (reason required), `reinspect` and `escalate`. Each is recorded in `alert_action` and the audit log. | P0 |
 
@@ -387,7 +387,7 @@ class DeviceReading:
 
 | ID | Requirement | Priority |
 |---|---|---|
-| T-DEV-1 | Ingest over **HTTP POST** (field station and cloud) and **MQTT** (field station). Each adapter turns raw messages into `DeviceReading`s, which become `position_fix` rows for the trekker or group the device is bound to. | P0 |
+| T-DEV-1 | Ingest over **HTTP POST** (field station and cloud) and **MQTT** (field station). Each adapter turns raw messages into `DeviceReading`s, which become `position_fix` rows for the trekker or group the device is bound to. HTTP is built; **MQTT is built once the wearable is chosen (O2)**, since it depends on the gateway's message format. | P0 |
 | T-DEV-2 | Binding happens at check-in by scanning the device's code or entering its id. Readings from an unbound device are kept for 24 h and then discarded. | P0 |
 | T-DEV-3 | Ships with the `tracker-app` adapter (C5) and a documented `generic-json` adapter. A vendor-specific adapter is added once O2 is decided. | P0 |
 | T-DEV-4 | The dashboard shows each device's last-seen time and battery. | P0 |
@@ -501,12 +501,12 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 
 | ID | Requirement | Priority |
 |---|---|---|
-| T-UI-1 | Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups, Alerts & Incidents, Drones, Sync. The layout is saved per site (and per user, *should*). | P0 |
-| T-UI-2 | Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upsert`, `incident.transition`, `position.batch`, `drone.status`, `sync.status`). The client reconnects and catches up from the last cursor. | P0 |
-| T-UI-3 | The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints, restricted areas, drone positions with camera footprints (when telemetry exists), observations, GPS fixes and alerts. It has no internet dependency. | P0 |
+| T-UI-1 | ~~Panel layout uses a grid where panels can be resized and moved; the layout is saved per site.~~ **Amended by D68:** each page has a fixed layout that adapts to laptop, tablet and phone (no sideways scrolling). Pages: Overview (map, zone status, alerts), Alerts, Incidents, Treks, Camps, Drones, Shift, Reports, Map, Setup. | P0 |
+| T-UI-2 | ~~Live updates come over one WebSocket carrying typed messages, with reconnect and catch-up from the last cursor.~~ **Amended by D67:** each screen asks the station for updates: unacknowledged alerts (sound and banner) every 2 s, other data every 10–30 s. The last good answer is kept on the device and shown "as of HH:MM" when the station can't be reached. The drone video overlay still comes over a WebSocket (T-VID-4). | P0 |
+| T-UI-3 | **Amended by D69.** Now: the map is drawn from the site's own geometry: routes, corridor, zones coloured by status, checkpoints and points, restricted, allowed and populated areas, groups from GPS, drone sightings (with a dashed ring when approximate), the drone's current check point and a scale bar. No internet dependency. Later (after TQ5): MapLibre with local PMTiles as a base map underneath. | P0 |
 | T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by frame timestamp. Target: overlay ≤ 1 s behind frame arrival at the field station (PRD §11). Latency added before arrival (drone → phone → RTMP, typically seconds) is measured and shown, but isn't part of this budget. | P0 |
 | T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygons; corridor width per segment (F-MAP-1–4). | P0 |
-| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station downloads it before going offline (F-MAP-5). | P0 |
+| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station downloads it before going offline (F-MAP-5). **Deferred by D69** until the map source and licence are chosen (TQ5). Until then georeferencing assumes flat ground at the site's height. | P1 after TQ5 |
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | P0 |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CSV and PDF (F-UI-9). | P1 |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | P1 |
@@ -537,6 +537,8 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 | T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | P0 |
 | T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken chain raises an alert. | P0 |
 | T-SEC-7 | Dependency scanning and container image scanning run in CI. | P0 |
+| T-SEC-8 | Request bodies are limited while they are read: 1 MB on the internet-facing API (`/api/v1`: partners, tracker gateways), 16 MB elsewhere; drone video uploads stream to disk with their own length check. Route files (GPX, KML) that declare a DOCTYPE or XML entities are refused. (QA security review, 4 Dec 2026) | P0 |
+| T-SEC-9 | Every response carries browser security headers: no framing by other sites, no MIME sniffing, no referrer. A full content security policy is set by the installer, which knows the media server's address. | P0 |
 
 ---
 
@@ -559,10 +561,10 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 
 | ID | Requirement | Priority |
 |---|---|---|
-| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if present and falling back to CPU. | P0 |
+| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if present and falling back to CPU. It also sets up TLS on the field network (local certificate authority), auto-start after a power cut, disk encryption and the full content security policy. **Not built yet; required before the first live site.** | P0 |
 | T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each update has a rollback path. | P0 |
 | T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | P0 |
-| T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 80 %. | P0 |
+| T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 80 %. The background process (D70) writes a heartbeat; if it stops, the status line on every screen shows level 4 (red). | P0 |
 | T-OPS-5 | Cloud infrastructure is defined as code. It has separate staging and production environments, with daily backups and point-in-time recovery for Postgres. | P0 |
 | T-OPS-6 | Structured JSON logs and metrics (Prometheus format) on both field station and cloud. Field metrics sync as summaries. | P1 |
 
@@ -657,6 +659,7 @@ Each step ships with tests and sample data, so it can be checked without flying.
 | F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
 | F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
 | F-DRN-11–15, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
+| D67–D71 (as-built choices, 4 Dec 2026) | T-UI-1, T-UI-2, T-UI-3, T-UI-6, T-ALT-2, T-VID-5, T-OPS-4; architecture doc 8 ADR-024–028 |
 
 ---
 
@@ -679,4 +682,5 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
 | TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |
+| LS1 | **Before the first live site:** the installer with TLS on the field network, auto-start and disk encryption (T-OPS-1); a client certificate for field ↔ cloud sync in addition to the token (T-SEC-3), if the cloud is used; an independent penetration test | QA pass, 4 Dec 2026 | Going live |
 | TQ8 | **Avata 360 `.OSV` 360° files:** how to convert them to standard frames for analysis (DJI desktop software or direct decoding) (V5) | TRD | T-TD-5 (360° analysis) |

@@ -11,7 +11,7 @@
 
 | Check | How | Result | Details |
 |---|---|---|---|
-| Requirements (PRD, TRD, edge cases) | Every one of the 333 requirement IDs looked up in the code and tests | 247 built and tested, 41 partly, 17 built but need hardware or footage to prove, 18 not built, 4 built differently, 6 Phase 2 by plan | [traceability.md](traceability.md) |
+| Requirements (PRD, TRD, edge cases) | Every one of the 335 requirement IDs looked up in the code and tests | 254 built and tested, 40 partly, 17 built but need hardware or footage to prove, 16 not built, 2 deferred by decision, 6 Phase 2 by plan | [traceability.md](traceability.md) |
 | Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
 | Architecture | Containers, communication, deployment compared with docs/architecture | 9 differences, the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
@@ -53,10 +53,12 @@ The full list is in [traceability.md](traceability.md) under "Open items". The o
 * **AI models**: only a test detector is loaded. People and hazard models must be chosen (Apache-2.0, MIT or BSD only) and measured on your footage.
 * **Real drones**: the video path, relay apps and 360° handling are tested with simulated streams only (V1–V7, TQ4, TQ8).
 
-**Works differently from the documents**
-* Screens refresh by polling (2 s for alerts, 10–30 s elsewhere), not one WebSocket.
-* The map is drawn from the site's own geometry, with no base map or terrain (no MapLibre, PMTiles or offline map packs).
-* Resizable panels and saved layouts are not built.
+**Built differently, now accepted and recorded** (PRD D67–D71, ADR-024–028, 4 Dec 2026)
+* Screens refresh by polling (2 s for alerts, 10–30 s elsewhere), not one WebSocket (D67).
+* Fixed layouts per page instead of resizable panels (D68).
+* The map is drawn from the site's own geometry, with no base map; offline map packs come after TQ5 (D69).
+* One background process instead of separate services (D70).
+* Evidence pictures around alerts instead of continuous video recording (D71).
 
 **Not built**
 * Translations (strings are not in locale files yet).

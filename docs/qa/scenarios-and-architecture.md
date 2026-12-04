@@ -54,7 +54,7 @@ Each of the 41 scenarios, checked against the decisions in SCENARIOS.md §0 and 
 
 ## 2. Architecture (docs/architecture)
 
-Where the build differs from the architecture documents. None of these change behaviour a user relies on, except where noted.
+Where the build differs from the architecture documents. **Update, 4 Dec 2026:** the polling screens, plain map, single background process and evidence pictures were accepted and recorded as PRD D67–D71 and ADR-024–028; the architecture documents now describe them. The installer, mutual TLS, MQTT, infrastructure as code and signed updates remain to be built (TRD open item LS1).
 
 | Architecture says | Built | Effect | Doc |
 |---|---|---|---|

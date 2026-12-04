@@ -18,7 +18,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Consequences:** Module boundaries need an architecture test to stay clean.
 
 ### ADR-003 — Postgres as database, job queue and event bus on the field station
-- **Status:** Proposed
+- **Status:** Accepted, amended by ADR-027 (no `LISTEN/NOTIFY` wake-up for rules; one background process)
 - **Context:** Fewer moving parts is better on a laptop in a forest (P10).
 - **Decision:** Transactional outbox + `LISTEN/NOTIFY` + polling safety net + Postgres-backed jobs. No Kafka, RabbitMQ or Redis.
 - **Consequences:** Throughput limits are far above site needs. If the cloud needs a stream platform later, it can be added there only.
@@ -76,7 +76,7 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Consequences:** Model choice can be made late without changing code.
 
 ### ADR-012 — Offline maps as PMTiles + DEM packs
-- **Status:** Pending TQ5 (source and licence)
+- **Status:** Pending TQ5 (source and licence). Until then, ADR-026 applies.
 - **Decision:** A cloud-built pack per site, pulled during pre-trek readiness.
 
 ### ADR-013 — Radio script as a primary notification channel
@@ -127,6 +127,45 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Status:** Accepted (D65), conversion pending TQ8
 - **Decision:** 360° frames are cut into several ordinary views and run through the same detector, instead of training a 360° model.
 - **Consequences:** No extra model or licence. More compute per frame, which is fine because 360° analysis runs after landing, not live. 360° footage is **not** treated as complete coverage: detail per direction is low and terrain blocks the view, so coverage is computed per zone from line of sight and measured detection range.
+
+---
+
+## As-built decisions (4 Dec 2026)
+
+Recorded after the QA pass, so the documents match the code. Each one replaces part of an earlier requirement; the TRD rows are marked "Amended by".
+
+### ADR-024 — Screens poll the station; only the video overlay is pushed
+- **Status:** Accepted (D67). Amends TRD T-UI-2, §1.5 "Browser updates".
+- **Context:** One typed WebSocket per browser needs a resume cursor and reconnect logic on every screen, and is fragile on a weak site Wi-Fi.
+- **Decision:** Each screen asks for its data on a timer: unacknowledged alerts every 2 s, other data every 10–30 s. The last good answer stays on the device and is shown "as of HH:MM" when the station is unreachable (the read-only copy, ADR-016). The drone overlay keeps its WebSocket (ADR-007).
+- **Consequences:** Up to 30 s old on non-alert panels; more small requests (negligible on a LAN). The 5 s alert budget (T-ALT-2) is held by the 2 s alert poll. Revisit if a site needs faster panels.
+
+### ADR-025 — Fixed responsive layouts instead of resizable panels
+- **Status:** Accepted (D68). Amends PRD F-UI-1, TRD T-UI-1.
+- **Decision:** One fixed layout per page, adapting to laptop, tablet and phone.
+- **Consequences:** No per-operator layouts; every operator and every training guide sees the same screen.
+
+### ADR-026 — Plain map from the site's own geometry until the map source is chosen
+- **Status:** Accepted (D69). Amends TRD T-UI-3; defers T-UI-6 and PRD F-MAP-5 until TQ5.
+- **Decision:** The map is SVG drawn from routes, zones, points, areas, GPS fixes and sightings, in the site's projected coordinates. No base map tiles and no DEM.
+- **Consequences:** Fully offline with nothing to download. No terrain, rivers or roads under the trail. Georeferencing assumes flat ground at the site's height, so sightings in steep valleys carry a larger error radius. ADR-012 is built once TQ5 is decided.
+
+### ADR-027 — One background process on the station
+- **Status:** Accepted (D70). Amends ADR-003 and §1.2 (separate rules, jobs, notifier and sync containers).
+- **Decision:** `tt-worker` runs rules, attention paging, SMS delivery, stalled-video marking, upload analysis, retention, camp links, webhooks and daily reports in turn, every 15 s by default. Events that can't wait are handled where they happen: drone hazard detections and finished zone checks raise their alert in the request or pipeline step that stores them. The worker writes a heartbeat; if it is missing for more than a minute the status line on every screen goes to level 4.
+- **Consequences:** Simpler to run on one laptop. One slow step delays the others in that pass; time-based rules (thresholds in minutes) can be up to 15 s late.
+
+### ADR-028 — Evidence pictures instead of continuous video segments
+- **Status:** Accepted (D71). Amends TRD T-VID-5 and the "video segment ring buffer" in §1.2.
+- **Decision:** Pictures around each alert are kept as evidence, content-addressed. Files uploaded after landing are kept for the site's raw-video retention. Live streams are not recorded continuously.
+- **Consequences:** Much less disk on the station. There is no live video from before an alert, only the evidence pictures.
+
+### Still to build before a live site (not changed by these records)
+- The installer (TRD T-OPS-1): TLS on the field network with a local certificate authority, auto-start, disk encryption, full content security policy.
+- A client certificate for field ↔ cloud sync (TRD T-SEC-3), if the cloud is used. Today each station uses a revocable token.
+- MQTT for wearables (TRD T-DEV-1), once the wearable is chosen (O2).
+
+---
 
 ## Seams for open items
 
