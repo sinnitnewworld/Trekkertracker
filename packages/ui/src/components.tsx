@@ -136,11 +136,15 @@ export interface BadgeProps {
   className?: string;
 }
 
+// Status never relies on colour alone: ok, warning and alert badges get an icon even when none is passed.
+const TONE_ICON: Partial<Record<Tone, IconName>> = { ok: 'check', warning: 'warning', alert: 'alert' };
+
 /** A small label with a colour, an icon and a word. */
 export function Badge({ tone, icon, solid, children, className }: BadgeProps) {
+  const shown = icon ?? TONE_ICON[tone];
   return (
     <span className={cx('tt-badge', `tt-badge--${tone}`, solid && 'is-solid', 'text-small', className)}>
-      {icon && <Icon name={icon} size={14} />}
+      {shown && <Icon name={shown} size={14} />}
       {children}
     </span>
   );

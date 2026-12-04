@@ -1,0 +1,80 @@
+# Acceptance testing checklist (UAT)
+
+For you to try the whole build on the demo, without a drone. About 2 hours. Tick each row, or note what went wrong and on which device.
+
+**Start it** as in [R1 build notes, "How to try it now"](../releases/R1-progress.md#how-to-try-it-now-acceptance-testing): build the screens, run the migrations, make the demo, start the server **and** `tt-worker`. Use a laptop, a tablet and two phones on the same Wi-Fi, with HTTPS for the phones. Logins, PIN, device code and wristband codes are in the demo output. Add each authenticator secret to an authenticator app.
+
+**What to look for everywhere:** plain words, no jargon; a status always has an icon and a word; red only when something needs action now; nothing scrolls sideways on a phone; times in 24-hour format; the status line at the top of every staff screen.
+
+## A. Set up (platform admin and site lead)
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| A1 | Platform admin, laptop | Open `/admin.html`, log in as `demo-platform-admin` | Sites page: the demo site, live, with retention and permission to fly | |
+| A2 | Platform admin | People → Add a person "Ravi (operator)", username `ravi.op` | Asks for your code, then shows the login **once**: temporary password and a QR code for the authenticator app | |
+| A3 | Platform admin | Give Ravi the Operator role at the demo site | The role appears on his row | |
+| A4 | Platform admin | Companies → make an API key for Trek Co, then revoke it | The key is shown once; after revoking it shows "Revoked" | |
+| A5 | Platform admin, phone | Repeat A1 on a phone | Same pages, no sideways scrolling | |
+| A6 | Site lead, laptop | Dashboard `/`, log in as `demo-site-lead`, Map → Edit the map | "Draft started… Nothing changes on the trail until you publish" | |
+| A7 | Site lead | Add a route from a GPX or KML file (one from your phone's GPS app, or Google Earth) | "Route imported", the route on the preview | |
+| A8 | Site lead | Check and publish straight away | A plain list of what's missing, e.g. "Add at least one entry point" | |
+| A9 | Site lead | Split into zones; add an entry and an exit; add a checkpoint at 45 minutes; Check and publish | "Version N is published. Treks scheduled from now use it." | |
+| A10 | Site lead | Setup → On duty now: put Ravi on duty as operator | He appears in the list | |
+| A11 | Site lead | Setup → Checkpoint phones and tracker gateways: set up a tracker gateway | Its token is shown once | |
+| A12 | Site lead | Setup → Outside agencies: add the forest range office with a phone number | It appears in the table | |
+| A13 | Site lead | Treks → Schedule a trek for tomorrow on your new route | It's in "Scheduled from today" | |
+
+## B. Control room (operator)
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| B1 | Operator, laptop | Log in as `demo-operator` | Status line at the top; two alerts for G-1 (late at Stream crossing, off the trail) and a sound | |
+| B2 | Operator | Shift → Station health | A row per check: background checks, disk, AI hardware, media server, drones, cloud, clock | |
+| B3 | Operator | Stop `tt-worker` for 2 minutes, then look at the status line | Red: "System down. Use the paper pack and radio." with "Background checks stopped at HH:MM" (no overdue alerts fire without it). Start it again: back to normal within a minute | |
+| B4 | Operator | Acknowledge the off-trail alert | Marked Acknowledged; the sound stops | |
+| B5 | Operator | Escalate the late alert | Incident INC-n with a radio script and the last known position | |
+| B6 | Operator | Queue an SMS, then **Cancel waiting SMS** | The message shows Cancelled | |
+| B7 | Operator | Record a handover to the forest range office | "Handed to Forest range office" with the time | |
+| B8 | Operator | Shift → hand over to another operator | They see the open items and take over | |
+| B9 | Operator | Treks → Close trek | Refused, with who is still on the trail | |
+| B10 | Operator | Set no-fly (weather), then allow flying again | Zones show "No drone check"; the status line says no drone | |
+| B11 | Operator, tablet and phone | Repeat B1 | Same information, no sideways scrolling | |
+
+## C. Trail (guide and group leader)
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| C1 | Guide, phone 1 | `/checkpoint.html`, device code, `demo-guide` with the PIN | "Day list loaded", "Everything sent" | |
+| C2 | Guide | Check in BK-102 with one more person than booked | Asks for a supervisor; the site lead's PIN approves | |
+| C3 | Guide | Give the group a GPS tracker (optional card) | Treks → GPS trackers shows it bound to the group | |
+| C4 | Guide | Airplane mode on, scan a wristband at Stream crossing, then off | "1 waiting to send", then "Everything sent" | |
+| C5 | Guide | New wristband tab: replace a lost wristband | The new code works; the old one is refused | |
+| C6 | Guide | Split the group, then join it again | Both groups on the dashboard, then one | |
+| C7 | Guide | Turn back two trekkers with no escort | "The control room must approve"; the operator approves from the alert | |
+| C8 | Leader, phone 2 | `/tracker.html`, a wristband code, Start sharing | Position sent; "Waiting to send: None" | |
+| C9 | Guide | Check the group out at the exit | Tracker App stops sharing; the GPS tracker is unbound | |
+
+## D. Drones without a drone
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| D1 | Pilot, phone | `/pilot.html`, `demo-pilot`, Atom 2, wind 12 | Refused with the reason | |
+| D2 | Pilot | Wind 3 | The forecast, how many zones this battery covers, then Start patrol | |
+| D3 | Pilot | Start scan, Scan done, "The whole zone" | The zone counted; the map colours it | |
+| D4 | Pilot | End patrol | The patrol ends; the Drones page shows no live patrol | |
+
+## E. Companies, authority, multi-day, reports
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| E1 | Company manager | `/company.html`, `demo-company-manager` | Only Trek Co's bookings, with group progress; no video, no other company | |
+| E2 | Authority viewer | `/authority.html`, `demo-authority-viewer` | Counts by zone, incidents, the 7-day report; no names, no video | |
+| E3 | Operator | Camps page | Camp kits, the 3-day plan with roll calls, camp messages | |
+| E4 | Operator | Paste a text that isn't a camp message | Refused in plain words | |
+| E5 | Site lead | Reports | Evidence exports and billing (only the site lead sees these) | |
+| E6 | Site lead | Setup → Import bookings (CSV) with one good and one bad row | Check file lists the bad row; import brings in the good one | |
+| E7 | Support engineer, then site lead | `demo-support-engineer` asks for access; the site lead approves, then ends it | Amber "Support access is on" banner for everyone at the site while it lasts | |
+
+## F. After this: field tests at a drone-permitted site
+
+These need the drones and are in the R1 and R4 notes: V1–V7 device checks, streaming from the relay app or capture card, an SRT upload from the Avata, ground-marker accuracy, and measuring the time from a person appearing on video to the alert sound (target 5 s).

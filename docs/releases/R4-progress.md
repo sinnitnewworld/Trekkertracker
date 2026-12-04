@@ -6,6 +6,8 @@
 | **Date** | 3 December 2026 |
 | **Status** | **Software built and tested.** The detection rules are ready, but no hazard detection model has been chosen or tested on real footage. 360° analysis waits for TQ8. See "Waiting for you". |
 
+> **QA pass, 4 December:** a full check against the PRD, TRD, scenarios, architecture, design system, accessibility and security, with fixes. See [docs/qa/qa-report.md](../qa/qa-report.md), the [traceability matrix](../qa/traceability.md) of all 333 requirements, and the [acceptance testing checklist](../qa/uat-checklist.md).
+
 ## What is new
 
 | What | Who uses it | What it does |

@@ -313,7 +313,7 @@ function Flying({ siteId, start, patrol, reload, onEnd }: { siteId: string; star
       {confirmEnd ? (
         <div className="stack">
           <p>End the patrol? The stream address stops working.</p>
-          <div className="row"><Button variant="danger" onClick={onEnd}>End patrol</Button><Button onClick={() => setConfirmEnd(false)}>Keep flying</Button></div>
+          <div className="row"><Button variant="primary" onClick={onEnd}>End patrol</Button><Button onClick={() => setConfirmEnd(false)}>Keep flying</Button></div>
         </div>
       ) : <Button block onClick={() => setConfirmEnd(true)}>Landed: end patrol</Button>}
     </div>

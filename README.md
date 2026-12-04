@@ -8,4 +8,4 @@ Safety monitoring for trekking routes: bookings without personal data, wristband
 | [`apps/server/`](apps/server/) | Server: field station, camp kit and cloud roles |
 | [`packages/ui/`](packages/ui/) | Design system and React component library |
 
-Roadmap: releases R0–R4, then Phase 2 ([PRD §13](docs/PRD.md#13-roadmap-d66)). Current release notes: [`docs/releases/`](docs/releases/).
+Roadmap: releases R0–R4, then Phase 2 ([PRD §13](docs/PRD.md#13-roadmap-d66)). Current release notes: [`docs/releases/`](docs/releases/). QA report, requirement traceability and acceptance checklist: [`docs/qa/`](docs/qa/).

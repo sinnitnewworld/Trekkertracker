@@ -9,6 +9,7 @@ import pathlib
 import shutil
 import uuid
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from ..auth.principal import Principal
 from ..config import get_settings
 from ..db import get_session
 from ..models.operations import Drone, Patrol, VideoSource
+from ..models.platform import Site
 from ..perception.zones import zone_statuses
 from ..sync import core as sync_core
 from .deps import require_any
@@ -63,8 +65,10 @@ def status(db, site_id: uuid.UUID, now: datetime | None = None) -> dict:
             check("worker", "Background checks", "warn", "Not started on this station (tt-worker)", 0,
                   "Background checks not started")
         elif (now - last).total_seconds() > limit:
-            check("worker", "Background checks", "fail", f"Stopped at {last:%H:%M} UTC", 4,
-                  f"Background checks stopped at {last:%H:%M} UTC")
+            site = db.get(Site, site_id)
+            at = last.astimezone(ZoneInfo(site.timezone)) if site else last  # site time, like every screen
+            check("worker", "Background checks", "fail", f"Stopped at {at:%H:%M}", 4,
+                  f"Background checks stopped at {at:%H:%M}: no overdue or missed-checkpoint alerts until restarted")
         else:
             check("worker", "Background checks", "ok", f"Last pass {int((now - last).total_seconds())} s ago")
 

@@ -144,6 +144,6 @@ a { color: var(--brand); }
 .creds .kv dd { overflow-wrap: anywhere; }
 .people .person { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: flex-start; }
 .people .person > .stack { flex: 1 1 280px; }
-.person-actions { justify-content: flex-end; }
+.person-actions { flex-basis: 100%; justify-content: flex-start; }  /* always on its own line, the same for every person */
 .range { flex: 1 1 auto; min-width: 0; accent-color: var(--brand); min-height: var(--control-touch); }
 .along-num { width: 7.5rem; flex: none; }

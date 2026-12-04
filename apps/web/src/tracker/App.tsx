@@ -145,7 +145,7 @@ export function TrackerApp() {
         </ul>
       </Card>
       <p className="notice"><Icon name="info" /> Keep this page open and the phone charged. Phones may pause location for web pages when the screen locks. Positions saved without signal are sent when signal returns.</p>
-      <Button variant="danger" block loading={busy} onClick={stop}>Stop sharing</Button>
+      <Button variant="secondary" block loading={busy} onClick={stop}>Stop sharing</Button>
       <p className="muted text-small">Sharing stops by itself when your whole group checks out.</p>
     </div>
   );

@@ -1,0 +1,73 @@
+# QA report: full build (R1–R4)
+
+| | |
+|---|---|
+| **Date** | 4 December 2026 |
+| **Branch** | `ccr-0764290e-nwsxvq` |
+| **Scope** | Everything built for PRD §13 / TRD §18, releases R1 to R4 (software parts) |
+| **Verdict** | **Ready for your acceptance testing on the demo. Not ready for a live site.** The software does what the documents ask for most requirements, and every gap is listed below. A live site still needs the installer, TLS on the field network, real drone and footage tests, and the AI models chosen. |
+
+## 1. What was checked
+
+| Check | How | Result | Details |
+|---|---|---|---|
+| Requirements (PRD, TRD, edge cases) | Every one of the 333 requirement IDs looked up in the code and tests | 247 built and tested, 41 partly, 17 built but need hardware or footage to prove, 18 not built, 4 built differently, 6 Phase 2 by plan | [traceability.md](traceability.md) |
+| Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
+| Architecture | Containers, communication, deployment compared with docs/architecture | 9 differences, the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
+| Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
+| Accessibility | axe-core (WCAG 2.1 A and AA) on every screenshot, light and dark mode; touch-target size check on phones and tablets | No serious or critical findings | `apps/web/e2e/run.mjs` |
+| Security | Code review: auth on every route, cross-site ids, sessions, uploads, XML, headers, logs, dependencies | 5 problems found and fixed; 6 items open | [security-review.md](security-review.md) |
+| Privacy | No personal data of trekkers in any table, log, export or sync payload | Pass; draft record of processing for legal review | `test_schema.py`, `test_r4.py`, [../compliance/record-of-processing.md](../compliance/record-of-processing.md) |
+
+## 2. Automated tests
+
+| Suite | Result |
+|---|---|
+| Server (pytest, real Postgres + PostGIS) | **161 pass** |
+| Browser (Playwright, fresh demo database, axe on every screen) | **52 checks pass** |
+| Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
+| Dependency audit | `npm audit`: 0 known issues. `pip-audit`: runs in CI (not allowed to run locally here) |
+
+## 3. Problems found and fixed in this QA pass
+
+| # | Where | Problem | Fix |
+|---|---|---|---|
+| 1 | Map page | After a successful **Check and publish**, the page showed "This version is already published" as an error instead of the success message. **Discard draft** had the same fault. | The page no longer reloads a draft that has just been published or discarded. Browser test now covers publishing. |
+| 2 | Map preview | The size cap was on the whole figure, so the legend was drawn over the map. | The cap is on the drawing only. |
+| 3 | Status banner | It said "All systems working" in green next to a warning such as "Background checks not started". | With a warning it now says "Working. Something needs a look" in amber. |
+| 4 | Alerts | The alert sound and banner were checked every 5 s, which alone could use the whole 5-second alert budget (T-ALT-2). | Every 2 s. |
+| 5 | Design system | Two buttons used the red "danger" style, which is only for Escalate (**Stop sharing**, **End patrol**). | Secondary and primary. |
+| 6 | Design system | Some status badges showed colour and word but no icon. | Ok, warning and alert badges always have an icon. |
+| 7 | Sync tooltip | "Last synced" time could show in 12-hour format. | 24-hour, like everywhere else. |
+| 7a | Status banner | "Background checks stopped at" was in UTC; every other time is the site's local time. It also didn't say what stops working. | Site time, and "no overdue or missed-checkpoint alerts until restarted". |
+| 7b | Admin, People | The platform admin's row put its buttons beside the role, unlike every other row. | Buttons always on their own line. |
+| 8–12 | Security | Body size, XML entities, video overlay across sites, satellite messages across sites, browser headers | See [security-review.md](security-review.md) |
+
+## 4. Not built, or not proven
+
+The full list is in [traceability.md](traceability.md) under "Open items". The ones that matter most:
+
+**Blocks a live site**
+* **Installer** (T-OPS-1): no Docker Compose, no auto-start after a power cut, no TLS on the field network, no disk encryption. Today the system runs as developer processes.
+* **Signed updates** (T-OPS-2) and infrastructure as code (T-OPS-5).
+* **AI models**: only a test detector is loaded. People and hazard models must be chosen (Apache-2.0, MIT or BSD only) and measured on your footage.
+* **Real drones**: the video path, relay apps and 360° handling are tested with simulated streams only (V1–V7, TQ4, TQ8).
+
+**Works differently from the documents**
+* Screens refresh by polling (2 s for alerts, 10–30 s elsewhere), not one WebSocket.
+* The map is drawn from the site's own geometry, with no base map or terrain (no MapLibre, PMTiles or offline map packs).
+* Resizable panels and saved layouts are not built.
+
+**Not built**
+* Translations (strings are not in locale files yet).
+* Offline map pack builder, MQTT wearable ingest, UPS and temperature readings, "camera not facing the ground" warning, automatic zone check from telemetry, erasure requests, moving a station to another site, season calendar and quotas, "not visible from the air" zones, the "Record a turn back?" suggestion.
+
+## 5. Your acceptance testing
+
+See [uat-checklist.md](uat-checklist.md): about 2 hours on the demo, no drone needed. The drone tests (V1–V7) come after, at a permitted site.
+
+## 6. Screens added in this pass
+
+| Admin: sites | Admin: a new login, shown once | Admin on a phone | Map editor |
+|---|---|---|---|
+| ![Admin sites](../releases/screens/admin-sites-desktop.png) | ![New login](../releases/screens/admin-new-login-desktop.png) | ![Admin phone](../releases/screens/admin-sites-phone.png) | ![Map editor](../releases/screens/dashboard-map-editor-desktop.png) |

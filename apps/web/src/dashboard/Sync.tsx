@@ -1,5 +1,6 @@
 import { Badge } from '@trekker-tracker/ui';
 import { usePoll } from '../shared/hooks';
+import { when } from '../shared/when';
 
 interface SyncStatus {
   role: 'field' | 'cloud' | 'camp';
@@ -26,7 +27,7 @@ export function SyncStatusChip({ siteId }: { siteId: string }) {
   if (!data || data.role === 'cloud') return null;
   const waiting = (data.queued ?? 0) + (data.files_waiting ?? 0);
   const title = [
-    data.last_ok_at ? `Last synced ${new Date(data.last_ok_at).toLocaleString()}` : 'Not synced yet',
+    data.last_ok_at ? `Last synced ${when(data.last_ok_at)}` : 'Not synced yet',
     data.files_waiting ? `${data.files_waiting} evidence files waiting` : '',
     data.parked ? `${data.parked} records need review` : '',
     data.last_error ? `Last problem: ${data.last_error}` : '',
