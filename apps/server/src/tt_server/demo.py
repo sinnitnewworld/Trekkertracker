@@ -193,6 +193,9 @@ def seed(suffix: str = "") -> dict:
     # Made-up terrain so the detailed map works with no internet; labelled "sample" on every screen (D72).
     from . import maps  # noqa: PLC0415
     maps.build_sample(db, site.id)
+    # And for one catalogue trail, so planning from the trail list shows a map (D73). Also made up.
+    from . import catalogue  # noqa: PLC0415
+    maps.build_sample(db, maps.trail_key("kudremukh"), bbox=catalogue.bbox(catalogue.trail("kudremukh")))
     db.close()
     return out
 

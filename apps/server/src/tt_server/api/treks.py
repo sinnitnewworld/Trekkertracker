@@ -17,8 +17,17 @@ from .deps import problem, require
 router = APIRouter(prefix="/app/v1/sites/{site_id}/treks", tags=["treks"])
 
 
+class TrekPlan(BaseModel):
+    """Planned from the trail catalogue (D73)."""
+    model_config = ConfigDict(extra="forbid")
+    organiser_id: str = Field(max_length=60)
+    trail_id: str = Field(max_length=60)
+    group_size: int = Field(ge=1, le=500)
+
+
 class TrekIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    plan: TrekPlan | None = None
     route_id: uuid.UUID = Field(description="The route's stable_id")
     start_date: date
     start_time: time
@@ -46,7 +55,16 @@ def create_trek(db: Session, site_id: uuid.UUID, route: Route, start_date: date,
 def trek_out(t: Trek, route: Route | None = None) -> dict:
     return {"trek_id": t.id, "route_id": route.stable_id if route else None, "start_date": t.start_date,
             "end_date": t.end_date, "start_time": t.start_time.strftime("%H:%M"),
-            "expected_duration_min": t.expected_duration_min, "status": t.status}
+            "expected_duration_min": t.expected_duration_min, "status": t.status, "plan": _plan_out(t.plan)}
+
+
+def _plan_out(plan: dict | None) -> dict | None:
+    if not plan:
+        return None
+    from .. import catalogue  # noqa: PLC0415
+    org, trail = catalogue.organiser(plan["organiser_id"]), catalogue.trail(plan["trail_id"])
+    return {**plan, "organiser_name": org["name"] if org else plan["organiser_id"],
+            "trail_name": trail["name"] if trail else plan["trail_id"]}
 
 
 @router.post("", status_code=201)
@@ -55,7 +73,14 @@ def schedule(site_id: uuid.UUID, body: TrekIn, db: Session = Depends(get_session
     route = published_route(db, site_id, body.route_id)
     if route is None:
         raise problem(422, "unknown_route", "No published route with that ID at this site")
+    if body.plan is not None:
+        from .. import catalogue  # noqa: PLC0415
+        trail, org = catalogue.trail(body.plan.trail_id), catalogue.organiser(body.plan.organiser_id)
+        if trail is None or org is None or org["id"] not in trail["organisers"]:
+            raise problem(422, "unknown_trail", "That organiser and trail are not in the trail list together")
     t = create_trek(db, site_id, route, body.start_date, body.start_time, body.expected_duration_min, body.end_date)
+    if body.plan is not None:
+        t.plan = body.plan.model_dump()
     db.commit()
     return trek_out(t, route)
 

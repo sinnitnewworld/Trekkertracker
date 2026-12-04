@@ -42,6 +42,8 @@ async function pick(page, label, re) {
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const findings = [];
 async function audit(page, where) {
+  // Measure the colours people see once the theme has settled, not halfway through a colour transition.
+  const still = await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(100);
@@ -53,6 +55,7 @@ async function audit(page, where) {
     for (const v of res) findings.push({ where, scheme, ...v });
   }
   await page.emulateMedia({ colorScheme: null });
+  await still.evaluate((el) => el.remove());
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (touch) {
     const small = await page.evaluate(() => [...document.querySelectorAll('button, a.tt-btn, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, [role=tab]')]
@@ -692,6 +695,30 @@ try {
     await card.getByRole('button', { name: 'Schedule trek' }).click();
     await card.getByText(/Scheduled: Ridge trail/).waitFor();
     await card.getByRole('cell', { name: '06:45' }).waitFor();
+  });
+
+  await check('treks: plan from the trail list by organiser, trail, group size and date; the trail map loads', async () => {
+    const card = lead.locator('.tt-card', { hasText: 'Plan a trek from the trail list' });
+    await card.getByLabel('Organiser', { exact: true }).selectOption({ label: 'Bikat Adventures' });
+    await card.getByLabel('Trail', { exact: true }).selectOption({ label: 'Kudremukh (Karnataka)' });
+    await card.getByText('Drone permission not checked').waitFor();
+    await card.getByText('Kudremukh National Park', { exact: true }).waitFor();
+    await card.locator('.terrain-map[data-ready="true"]').waitFor({ timeout: 20000 });
+    await card.getByText(/not the real ground around this trail/).waitFor();
+    await card.getByLabel('Group size (people, including guides)').fill('14');
+    await card.getByLabel('Start time (24-hour)').fill('05:30');
+    if (!(await card.getByRole('button', { name: 'Schedule trek' }).isDisabled())) throw new Error('scheduling allowed without a route');
+    await card.getByLabel('Route for this trail').selectOption({ label: 'Ridge trail' });
+    await card.getByRole('button', { name: 'Link route' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await card.getByText(/Linked: Kudremukh runs on Ridge trail/).waitFor();
+    await card.getByText('Route linked').waitFor();
+    await card.getByText(/Ridge trail is \d+ km from Kudremukh's known points/).waitFor(); // the demo route is elsewhere
+    await lead.waitForTimeout(1200);
+    await snap(lead, `${shots}/dashboard-plan-trek-desktop.png`);
+    await card.getByRole('button', { name: 'Schedule trek' }).click();
+    await card.getByText(/Scheduled: Kudremukh with Bikat Adventures, 14 people/).waitFor();
+    await lead.getByRole('cell', { name: 'Bikat Adventures, Kudremukh' }).waitFor();
   });
 
   await check('map: the site lead imports a route, splits zones, adds points and a checkpoint, and publishes', async () => {

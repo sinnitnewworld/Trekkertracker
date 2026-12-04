@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime, time
 
 from geoalchemy2 import Geometry
-from sqlalchemy import Boolean, Date, Float, Integer, String, Time, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, Float, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created, fk, pk, ts, updated
@@ -21,6 +21,8 @@ class Trek(Base):
     start_time: Mapped[time] = mapped_column(Time)
     expected_duration_min: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(16), default="planned")  # planned|running|closed
+    # Planned from the trail catalogue (D73): organiser and trail ids, expected group size. No personal data.
+    plan: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = created()
 
 

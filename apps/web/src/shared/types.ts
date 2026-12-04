@@ -109,7 +109,7 @@ export interface OverlayFrame { type: 'overlay.frame'; video_source_id: string; 
 export interface QueueRow { zone_id: string; label: string; priority: number; status: string; expected: number }
 type Geo = { type: string; coordinates: unknown };
 export interface MapDto {
-  routes: { id: string; name: string; geometry: Geo }[];
+  routes: { id: string; stable_id?: string; name: string; geometry: Geo }[];
   zones: { id: string; label: string; geometry: Geo; status: string | null; reason: string | null; expected: number }[];
   areas: { id: string; label: string; kind: string; geometry: Geo }[];
   points: { id: string; label: string; kind: string; lon: number; lat: number }[];
@@ -120,7 +120,7 @@ export interface MapDto {
 }
 
 export interface MapPackManifest {
-  site_id: string;
+  key: string;
   created_at: string;
   bbox: [number, number, number, number];
   files: { basemap?: { tiles: number; minzoom: number; maxzoom: number }; terrain?: { tiles: number; minzoom: number; maxzoom: number } };

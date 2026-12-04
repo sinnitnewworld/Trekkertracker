@@ -3,6 +3,7 @@ serving them from the station with no internet, and placing drone sightings on t
 import gzip
 import io
 import json
+import uuid
 
 import numpy as np
 from PIL import Image
@@ -149,7 +150,7 @@ def test_build_request_goes_to_the_background_process(client, make, db, monkeypa
     calls = []
     monkeypatch.setattr(maps, "build", lambda db_, sid, **kw: calls.append((sid, kw)))
     maps.process_requests(db)
-    assert calls == [(site.id, {"basemap": False, "terrain": True})]
+    assert calls == [(site.id, {"basemap": False, "terrain": True, "bbox": None})]
     login_as(client, make, "operator", site)
     assert client.post(f"/app/v1/sites/{site.id}/map-pack/build", json={}).status_code == 403
 
@@ -196,3 +197,68 @@ def test_manifest_is_plain_json(client, make, db):
     maps.build_sample(db, site.id)
     raw = json.loads((maps.pack_dir(site.id) / "manifest.json").read_text())
     assert raw["sources"][0]["source"].startswith("sample")
+
+
+# ------------------------------------------------------------------ trail catalogue (D73)
+
+def test_catalogue_is_sound():
+    from tt_server import catalogue
+    d = catalogue.data()
+    orgs = {o["id"] for o in d["organisers"]}
+    assert len(d["trails"]) >= 10 and orgs
+    for t in d["trails"]:
+        assert t["organisers"] and set(t["organisers"]) <= orgs, t["id"]
+        assert t["sources"], t["id"]
+        for p in t["points"]:
+            assert 6 < p["lat"] < 37 and 68 < p["lon"] < 98, (t["id"], p)  # inside India's extent
+            assert p["source"], (t["id"], p)
+        if t["points"]:
+            w, s, e, n = catalogue.bbox(t)
+            assert e - w < 1 and n - s < 1  # a trail's pack stays small
+
+
+def test_plan_a_trek_from_the_catalogue(client, make, db, tmp_path):
+    site = make.site()
+    login_as(client, make, "site_lead", site)
+    cfg = build_published_site(client, site.id)
+    base = f"/app/v1/sites/{site.id}/catalogue"
+    cat = client.get(base).json()
+    kud = next(t for t in cat["trails"] if t["id"] == "kudremukh")
+    assert kud["route"] is None and kud["map_pack"]["manifest"] is None and "bikat" in kud["organisers"]
+
+    # link the trail to a route on this site's map
+    rid = cfg["routes"][0]["stable_id"]
+    assert client.put(f"{base}/trails/kudremukh/route", json={"route_id": str(uuid.uuid4())}).status_code == 422
+    assert client.put(f"{base}/trails/kudremukh/route", json={"route_id": rid}).status_code == 200
+    kud = next(t for t in client.get(base).json()["trails"] if t["id"] == "kudremukh")
+    assert kud["route"]["route_id"] == rid
+
+    # schedule from the list: organiser, trail, group size
+    body = {"route_id": rid, "start_date": "2027-01-10", "start_time": "06:30", "expected_duration_min": 480}
+    bad = client.post(f"/app/v1/sites/{site.id}/treks", json={**body, "plan": {"organiser_id": "indiahikes",
+                                                                              "trail_id": "kudremukh", "group_size": 12}})
+    assert bad.status_code == 422  # that organiser doesn't list that trail
+    ok = client.post(f"/app/v1/sites/{site.id}/treks", json={**body, "plan": {"organiser_id": "bikat",
+                                                                             "trail_id": "kudremukh", "group_size": 12}})
+    assert ok.status_code == 201 and ok.json()["plan"]["group_size"] == 12
+    assert client.post(f"/app/v1/sites/{site.id}/treks", json={**body, "plan": {"organiser_id": "bikat",
+                       "trail_id": "kudremukh", "group_size": 0}}).status_code == 422
+
+    # the trail's own map pack
+    assert client.post(f"{base}/trails/hampta-pass/map-pack/build", json={}).status_code == 422  # no known points
+    assert client.post(f"{base}/trails/../../x/map-pack/build", json={}).status_code == 404
+    r = client.post(f"{base}/trails/kudremukh/map-pack/build", json={})
+    assert r.status_code == 202 and r.json()["state"] == "requested"
+    from tt_server import catalogue
+    maps.build_sample(db, maps.trail_key("kudremukh"), bbox=catalogue.bbox(catalogue.trail("kudremukh")))
+    info = client.get(f"{base}/trails/kudremukh/map-pack").json()
+    assert info["manifest"]["sample"] and info["base"].endswith("/catalogue/trails/kudremukh/map-pack")
+    x, y = maps.lonlat_to_tile(75.26855, 13.12951, 12)
+    t = client.get(f"{base}/trails/kudremukh/map-pack/tiles/terrain/12/{x}/{y}")
+    assert t.status_code == 200 and t.headers["content-type"] == "image/png"
+    assert client.get(f"{base}/trails/nowhere/map-pack/tiles/terrain/12/{x}/{y}").status_code == 404
+
+    login_as(client, make, "operator", site)  # operators can plan but not link routes or make packs
+    assert client.get(base).status_code == 200
+    assert client.put(f"{base}/trails/kudremukh/route", json={"route_id": rid}).status_code == 403
+    assert client.post(f"{base}/trails/kudremukh/map-pack/build", json={}).status_code == 403

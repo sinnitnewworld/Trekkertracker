@@ -58,7 +58,8 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--batch", type=int, default=4)
     b.add_argument("--frames", type=int, default=0, help="Stop after this many frames (0: whole file)")
     mp = sub.add_parser("map-pack", help="Make the site's offline map pack (needs internet once; D72)")
-    mp.add_argument("--site-id", required=True)
+    mp.add_argument("--site-id", help="The site's own pack (its published routes and zones)")
+    mp.add_argument("--trail", help="A trail from the catalogue (its known points plus 5 km), e.g. kudremukh")
     mp.add_argument("--basemap-url", help="A Protomaps .pmtiles build (URL or file). Default: the newest daily build")
     mp.add_argument("--no-basemap", action="store_true", help="Terrain only")
     mp.add_argument("--no-terrain", action="store_true", help="Base map only")
@@ -114,17 +115,25 @@ def main(argv: list[str] | None = None) -> None:
         db.commit()
         print(acct.id)
     elif a.cmd == "map-pack":
-        from . import maps  # noqa: PLC0415
-        site_id = uuid.UUID(a.site_id)
+        from . import catalogue, maps  # noqa: PLC0415
+        if bool(a.site_id) == bool(a.trail):
+            raise SystemExit("Give either --site-id or --trail")
+        key, bbox = (uuid.UUID(a.site_id), None) if a.site_id else (maps.trail_key(a.trail), None)
+        if a.trail:
+            t = catalogue.trail(a.trail)
+            if t is None or not catalogue.has_points(t):
+                raise SystemExit(f"{a.trail}: not in the catalogue, or no known points yet")
+            bbox = catalogue.bbox(t)
         try:
             if a.sample:
-                man = maps.build_sample(db, site_id, margin_m=a.margin_m, progress=print)
+                man = maps.build_sample(db, key, margin_m=a.margin_m, progress=print, bbox=bbox)
             else:
-                man = maps.build(db, site_id, basemap_url=a.basemap_url, basemap=not a.no_basemap,
-                                 terrain=not a.no_terrain, margin_m=a.margin_m, maxzoom=a.maxzoom, progress=print)
+                man = maps.build(db, key, basemap_url=a.basemap_url, basemap=not a.no_basemap,
+                                 terrain=not a.no_terrain, margin_m=a.margin_m, maxzoom=a.maxzoom, progress=print,
+                                 bbox=bbox)
         except maps.PackError as e:
             raise SystemExit(str(e)) from None
-        print(f"Map pack ready: {man['size_bytes'] / 1e6:.1f} MB in {maps.pack_dir(site_id)}")
+        print(f"Map pack ready: {man['size_bytes'] / 1e6:.1f} MB in {maps.pack_dir(key)}")
     elif a.cmd == "link-site":
         db.add(OperatorSite(operator_account_id=uuid.UUID(a.account_id), site_id=uuid.UUID(a.site_id)))
         db.commit()

@@ -21,8 +21,14 @@ function canDraw(): boolean {
 
 /** The station map. With the site's offline map pack (D72): base map, hill shading and contour lines. Without
  * one, or on a screen that can't draw it: the plain map drawn from the site's own geometry, which needs nothing. */
-export function StationMap({ siteId, map, height = 360 }: { siteId: string; map: MapDto; height?: number }) {
-  const info = usePoll<MapPackInfo>(siteUrl(siteId, '/map-pack'), 60000);
+export function StationMap({ siteId, map, height = 360, packUrl, sampleNote, legend }: {
+  siteId: string; map: MapDto; height?: number;
+  /** A trail's pack instead of the site's own (D73). */
+  packUrl?: string; sampleNote?: string;
+  /** Replaces the station legend, e.g. for a trail preview. */
+  legend?: ReactNode;
+}) {
+  const info = usePoll<MapPackInfo>(packUrl ?? siteUrl(siteId, '/map-pack'), 60000);
   const [failed, setFailed] = useState<string | null>(null);
   const man = info.data?.manifest;
   const plain = (note?: string) => (
@@ -38,11 +44,11 @@ export function StationMap({ siteId, map, height = 360 }: { siteId: string; map:
     <figure className="sitemap">
       <Fallback fallback={fallback}>
         <Suspense fallback={<div className="terrain-map is-loading" style={{ height }} aria-busy="true" />}>
-          <TerrainMap map={map} pack={{ manifest: man, base: info.data.base }} height={height} onFail={setFailed} />
+          <TerrainMap key={info.data.base} map={map} pack={{ manifest: man, base: info.data.base }} height={height} onFail={setFailed} />
         </Suspense>
       </Fallback>
-      {man.sample && <p className="notice" role="note">Sample terrain: made-up hills for the demo, not the real ground. Make the real map pack on the Map page.</p>}
-      <MapLegend terrain={man.has_terrain} />
+      {man.sample && <p className="notice" role="note">{sampleNote ?? 'Sample terrain: made-up hills for the demo, not the real ground. Make the real map pack on the Map page.'}</p>}
+      {legend ?? <MapLegend terrain={man.has_terrain} />}
     </figure>
   );
 }

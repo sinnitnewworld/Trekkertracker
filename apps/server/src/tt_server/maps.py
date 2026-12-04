@@ -56,8 +56,22 @@ class PackError(Exception):
     pass
 
 
-def pack_dir(site_id) -> pathlib.Path:
-    return pathlib.Path(get_settings().data_dir) / "map-packs" / str(site_id)
+def pack_dir(key) -> pathlib.Path:
+    """A site's pack (key: the site id) or a catalogue trail's pack (key: "trail-<id>")."""
+    return pathlib.Path(get_settings().data_dir) / "map-packs" / str(key)
+
+
+def trail_key(trail_id: str) -> str:
+    return f"trail-{trail_id}"
+
+
+def bbox_around(points: list[tuple[float, float]], margin_m: float) -> tuple[float, float, float, float]:
+    """(lon, lat) points plus a margin, in degrees."""
+    lons, lats = [p[0] for p in points], [p[1] for p in points]
+    dlat = margin_m / 111_320
+    dlon = margin_m / (111_320 * max(math.cos(math.radians((min(lats) + max(lats)) / 2)), 0.1))
+    return (round(min(lons) - dlon, 5), round(min(lats) - dlat, 5), round(max(lons) + dlon, 5),
+            round(max(lats) + dlat, 5))
 
 
 def manifest(site_id) -> dict | None:
@@ -400,9 +414,11 @@ def request_build(site_id, by: str | None = None, *, basemap: bool = True, terra
 
 def build(db, site_id, *, basemap_url: str | None = None, basemap: bool = True, terrain: bool = True,
           margin_m: float = 3000, maxzoom: int = BASE_MAXZOOM, dem_from: pathlib.Path | None = None,
-          assets: bool = True, sample: bool = False, progress=None) -> dict:
-    """Makes (or remakes) the site's pack. Needs internet unless `dem_from` is given and basemap/assets are off."""
-    bbox = site_bbox(db, site_id, margin_m)
+          assets: bool = True, sample: bool = False, progress=None,
+          bbox: tuple[float, float, float, float] | None = None) -> dict:
+    """Makes (or remakes) a pack: the site's (its published map's area) or, with `bbox` and a trail key, a
+    catalogue trail's. Needs internet unless `dem_from` is given and basemap/assets are off."""
+    bbox = bbox or site_bbox(db, site_id, margin_m)
     final = pack_dir(site_id)
     final.parent.mkdir(parents=True, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="pack-", dir=final.parent))
@@ -437,7 +453,7 @@ def build(db, site_id, *, basemap_url: str | None = None, basemap: bool = True, 
         if assets and basemap:
             step("Labels and icons")
             fetch_assets(work, progress=step)
-        man = {"site_id": str(site_id), "created_at": datetime.now(UTC).isoformat(), "bbox": list(bbox),
+        man = {"key": str(site_id), "created_at": datetime.now(UTC).isoformat(), "bbox": list(bbox),
                "files": files, "sources": sources, "attribution": " · ".join(credits) or "Sample terrain",
                "sample": sample, "has_basemap": "basemap" in files, "has_terrain": "terrain" in files,
                "size_bytes": sum(p.stat().st_size for p in work.rglob("*") if p.is_file())}
@@ -450,7 +466,8 @@ def build(db, site_id, *, basemap_url: str | None = None, basemap: bool = True, 
             work.replace(final)
             shutil.rmtree(old, ignore_errors=True)
         _readers.cache_clear()
-        _record(db, site_id, man)
+        if isinstance(site_id, uuid.UUID):
+            _record(db, site_id, man)
         _status(site_id, state="ready", step=None, error=None)
         return man
     except Exception as err:
@@ -485,14 +502,14 @@ def sample_heights(bbox, cells: int = 400):
     return h
 
 
-def build_sample(db, site_id, margin_m: float = 3000, progress=None) -> dict:
+def build_sample(db, site_id, margin_m: float = 3000, progress=None, bbox=None) -> dict:
     """A terrain-only pack with made-up heights, labelled as such. Needs no internet."""
-    bbox = site_bbox(db, site_id, margin_m)
+    bbox = bbox or site_bbox(db, site_id, margin_m)
     tmp = pathlib.Path(tempfile.mkdtemp())
     try:
         write_dem(tmp / "dem.tif", sample_heights(bbox), bbox)
         return build(db, site_id, basemap=False, terrain=True, margin_m=margin_m, dem_from=tmp / "dem.tif",
-                     assets=False, sample=True, progress=progress)
+                     assets=False, sample=True, progress=progress, bbox=bbox)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -503,19 +520,28 @@ def process_requests(db) -> int:
     if not root.exists():
         return 0
     done = 0
+    from . import catalogue  # noqa: PLC0415
     for d in root.iterdir():
-        try:
-            site_id = uuid.UUID(d.name)
-        except ValueError:
-            continue
-        st = status(site_id)
+        bbox = None
+        if d.name.startswith("trail-"):
+            key = d.name
+            trail = catalogue.trail(d.name.removeprefix("trail-"))
+            if trail is None or not catalogue.has_points(trail):
+                continue
+            bbox = catalogue.bbox(trail)
+        else:
+            try:
+                key = uuid.UUID(d.name)
+            except ValueError:
+                continue
+        st = status(key)
         if st.get("state") != "requested":
             continue
         try:
-            build(db, site_id, basemap=st.get("basemap", True), terrain=st.get("terrain", True))
+            build(db, key, basemap=st.get("basemap", True), terrain=st.get("terrain", True), bbox=bbox)
             done += 1
         except Exception as err:  # noqa: BLE001 - reported on the Map page
-            log.warning("map pack %s failed: %s", site_id, err)
+            log.warning("map pack %s failed: %s", key, err)
     return done
 
 

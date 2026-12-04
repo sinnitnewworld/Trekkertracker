@@ -467,8 +467,9 @@ def station_map(site_id: uuid.UUID, db: Session = Depends(get_session),
         return db.execute(text(sql), {"v": v, **kw}).mappings().all()
 
     import json  # noqa: PLC0415
-    routes = [{"id": r["id"], "name": r["name"], "geometry": json.loads(r["g"])}
-              for r in rows("SELECT id, name, ST_AsGeoJSON(geom) g FROM site_config.route WHERE config_version_id = :v")]
+    routes = [{"id": r["id"], "stable_id": r["stable_id"], "name": r["name"], "geometry": json.loads(r["g"])}
+              for r in rows("SELECT id, stable_id, name, ST_AsGeoJSON(geom) g FROM site_config.route "
+                            "WHERE config_version_id = :v")]
     status = {z["zone_id"]: z for z in zone_statuses(db, site_id, now)}
     zones = [{"id": r["id"], "label": r["label"], "geometry": json.loads(r["g"]),
               "status": status.get(r["id"], {}).get("status"), "reason": status.get(r["id"], {}).get("reason"),

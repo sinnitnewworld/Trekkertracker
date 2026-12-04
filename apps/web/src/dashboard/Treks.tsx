@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Button, Card, EmptyState, ReadinessChecklist, TextField } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { usePoll } from '../shared/hooks';
 import type { Overview, Readiness } from '../shared/types';
 import { Updated } from '../shared/Updated';
+import { PlanTrekCard } from './PlanTrek';
 
 interface Blocked { title: string; unresolved_trekkers?: { code: string; status: string }[]; open_incidents?: { code: string }[] }
 
 export function TreksPage({ siteId, canSchedule = false }: { siteId: string; canSchedule?: boolean }) {
   const ov = usePoll<Overview>(siteUrl(siteId, '/overview'));
+  const [scheduled, setScheduled] = useState(0);
   const [result, setResult] = useState<Record<string, { ok: boolean; text: string; detail?: string[] }>>({});
 
   async function close(id: string) {
@@ -56,20 +58,23 @@ export function TreksPage({ siteId, canSchedule = false }: { siteId: string; can
         );
       })}
       <WearablesCard siteId={siteId} />
-      {canSchedule && <ScheduleCard siteId={siteId} onDone={ov.reload} />}
+      {canSchedule && <PlanTrekCard siteId={siteId} onDone={async () => { setScheduled((n) => n + 1); await ov.reload(); }} />}
+      {canSchedule && <ScheduleCard siteId={siteId} onDone={ov.reload} refresh={scheduled} />}
     </div>
   );
 }
 
-interface TrekRow { trek_id: string; route_id: string; start_date: string; end_date: string; start_time: string; expected_duration_min: number; status: string }
+interface TrekRow { trek_id: string; route_id: string; start_date: string; end_date: string; start_time: string; expected_duration_min: number; status: string; plan: { organiser_name: string; trail_name: string; group_size: number } | null }
 
 /** Site lead schedules a trek on a published route (App API §2.3). Companies then book groups on it. */
-function ScheduleCard({ siteId, onDone }: { siteId: string; onDone: () => Promise<void> }) {
+function ScheduleCard({ siteId, onDone, refresh = 0 }: { siteId: string; onDone: () => Promise<void>; refresh?: number }) {
   const cfg = usePoll<{ routes: { stable_id: string; name: string }[] }>(siteUrl(siteId, '/config'), 600000);
   const today = new Date();
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const [from] = useState(iso(today));
   const upcoming = usePoll<TrekRow[]>(siteUrl(siteId, '/treks'), 120000);
+  const reloadUpcoming = upcoming.reload;
+  useEffect(() => { if (refresh) void reloadUpcoming(); }, [refresh, reloadUpcoming]);
   const [route, setRoute] = useState('');
   const [date, setDate] = useState(iso(new Date(today.getTime() + 86400000)));
   const [time, setTime] = useState('06:30');
@@ -113,10 +118,10 @@ function ScheduleCard({ siteId, onDone }: { siteId: string; onDone: () => Promis
         </form>
         <div className="table-wrap" tabIndex={0}><table className="table">
           <caption className="text-small muted">Scheduled from today</caption>
-          <thead><tr><th>Route</th><th>Date</th><th>Start</th><th className="num">Hours</th></tr></thead>
+          <thead><tr><th>Route</th><th>Organiser and trail</th><th className="num">People</th><th>Date</th><th>Start</th><th className="num">Hours</th></tr></thead>
           <tbody>
-            {later.length === 0 && <tr><td colSpan={4} className="muted">Nothing scheduled</td></tr>}
-            {later.map((t) => <tr key={t.trek_id}><td>{names[t.route_id] ?? 'Older route'}</td><td className="nowrap">{t.start_date}{t.end_date !== t.start_date ? ` to ${t.end_date}` : ''}</td><td>{t.start_time}</td><td className="num">{(t.expected_duration_min / 60).toFixed(1)}</td></tr>)}
+            {later.length === 0 && <tr><td colSpan={6} className="muted">Nothing scheduled</td></tr>}
+            {later.map((t) => <tr key={t.trek_id}><td>{names[t.route_id] ?? 'Older route'}</td><td>{t.plan ? `${t.plan.organiser_name}, ${t.plan.trail_name}` : '–'}</td><td className="num">{t.plan?.group_size ?? '–'}</td><td className="nowrap">{t.start_date}{t.end_date !== t.start_date ? ` to ${t.end_date}` : ''}</td><td>{t.start_time}</td><td className="num">{(t.expected_duration_min / 60).toFixed(1)}</td></tr>)}
           </tbody>
         </table></div>
       </div>

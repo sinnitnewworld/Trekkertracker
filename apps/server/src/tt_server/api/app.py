@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(operations.router)
     app.include_router(aerial.router)
     app.include_router(map_pack.router)
+    app.include_router(map_pack.trails_router)
     app.include_router(media.router)
     app.include_router(sync.router)
     app.include_router(company.router)
