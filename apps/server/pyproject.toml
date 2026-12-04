@@ -20,6 +20,7 @@ dependencies = [
   "rasterio==1.5.2",
   "numpy==2.5.5",
   "pillow==13.0.0",
+  "httpx==0.28.1",  # the demo loader (tt_server.demo) drives the API in-process on an installed station
 ]
 
 [project.scripts]
@@ -29,7 +30,7 @@ tt-vision = "tt_server.vision:main"
 tt-sync = "tt_server.sync.agent:main"
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "httpx==0.28.1", "ruff==0.8.4"]
+dev = ["pytest==9.2.0", "ruff==0.8.4"]
 
 [build-system]
 requires = ["hatchling==1.26.3"]

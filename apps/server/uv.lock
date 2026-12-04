@@ -1005,6 +1005,7 @@ dependencies = [
     { name = "argon2-cffi" },
     { name = "fastapi" },
     { name = "geoalchemy2" },
+    { name = "httpx" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "pmtiles" },
@@ -1021,7 +1022,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1032,6 +1032,7 @@ requires-dist = [
     { name = "argon2-cffi", specifier = "==23.1.0" },
     { name = "fastapi", specifier = "==0.165.1" },
     { name = "geoalchemy2", specifier = "==0.16.0" },
+    { name = "httpx", specifier = "==0.28.1" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "pmtiles", specifier = "==3.8.1" },
@@ -1048,7 +1049,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = "==0.28.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.8.4" },
 ]
