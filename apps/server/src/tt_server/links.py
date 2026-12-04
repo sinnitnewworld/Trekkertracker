@@ -447,11 +447,16 @@ def _post(url: str, body: dict) -> None:
 SAT_RE = re.compile(r"^TT1 (?P<k>[SI]) (?P<node>camp-[0-9a-f]{6}) (?P<at>\d{6}Z) (?P<rest>.*)$")
 
 
-def parse_satellite(db: Session, text_: str) -> dict | None:
-    """Reads a satellite text that arrived at the base. Returns the stored message, or None if it isn't ours."""
+def parse_satellite(db: Session, text_: str, site_id=None) -> dict | None:
+    """Reads a satellite text that arrived at the base. Returns the stored message, or None if it isn't ours.
+    With `site_id` (the gateway's site), a message from another site's camp is not ours either."""
     m = SAT_RE.match(text_.strip())
     if not m:
         return None
+    if site_id is not None:
+        cp = cp_by_node(db, m["node"])
+        if cp is None or cp.site_id != site_id:
+            return None
     rest = m["rest"].split()
     if m["k"] == "S":
         vals = {x[0].lower(): int(x[1:]) for x in rest if len(x) > 1 and x[0] in "GPCAI" and x[1:].isdigit()}

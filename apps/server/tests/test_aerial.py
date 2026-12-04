@@ -435,6 +435,12 @@ def test_overlay_websocket_refuses_without_permission(client, make, db):
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(
             f"/app/v1/sites/{site.id}/video-sources/{body['video_source_id']}/overlay") as ws:
         ws.receive_json()
+    # An operator of another site can't watch this site's boxes through their own site's URL.
+    other = make.site("Other site")
+    login_as(client, make, "operator", other)
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+            f"/app/v1/sites/{other.id}/video-sources/{body['video_source_id']}/overlay") as ws:
+        ws.receive_json()
 
 
 def test_map_has_routes_zones_and_patrol_target(client, make, db):

@@ -89,3 +89,42 @@ def test_booking_api_is_rate_limited_per_key(client, make, db, monkeypatch):
     finally:
         monkeypatch.delenv("TT_API_KEY_PER_MINUTE")
         get_settings.cache_clear()
+
+
+def test_xml_with_entities_or_bad_numbers_is_refused(client, make):
+    site = make.site()
+    login_as(client, make, "site_lead", site)
+    base = f"/app/v1/sites/{site.id}/config"
+    draft = client.post(f"{base}/drafts").json()["draft_id"]
+    bomb = ('<?xml version="1.0"?><!DOCTYPE g [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+            '<gpx><trk><trkseg><trkpt lat="13" lon="75"><name>&b;</name></trkpt></trkseg></trk></gpx>')
+    for fmt, data in (("gpx", bomb), ("gpx", '<gpx><trk><trkseg><trkpt lat="x" lon="75"/><trkpt lat="13" lon="75"/>'
+                                             '</trkseg></trk></gpx>'),
+                      ("kml", "<kml><LineString><coordinates>a,b c,d</coordinates></LineString></kml>")):
+        r = client.post(f"{base}/drafts/{draft}/routes/import", json={"name": "x", "format": fmt, "data": data})
+        assert r.status_code == 422, r.text
+
+
+def test_oversized_bodies_are_stopped_while_reading(client, make, db):
+    # Partner API (internet-facing): 1 MB, checked from Content-Length and while streaming.
+    site = make.site()
+    _, auth = partner_key(make, db, site)
+    big = b'{"x": "' + b"a" * (1 << 20) + b'"}'
+    r = client.post("/api/v1/registrations", content=big, headers={**auth, "Content-Type": "application/json"})
+    assert r.status_code == 413 and r.json()["code"] == "too_large"
+
+    def chunks():
+        for _ in range(20):
+            yield b"a" * (100 << 10)
+    r = client.post("/api/v1/registrations", content=chunks(), headers=auth)
+    assert r.status_code == 413
+    # Screens: 16 MB.
+    login_as(client, make, "site_lead", site)
+    r = client.post(f"/app/v1/sites/{site.id}/config/drafts", content=b"a" * ((16 << 20) + 1))
+    assert r.status_code == 413
+
+
+def test_security_headers_on_every_response(client):
+    h = client.get("/health").headers
+    assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in h["content-security-policy"] and h["referrer-policy"] == "no-referrer"

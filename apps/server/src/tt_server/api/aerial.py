@@ -652,7 +652,9 @@ async def overlay_ws(ws: WebSocket, site_id: uuid.UUID, vs_id: uuid.UUID):
     db = next(get_session())
     try:
         p = _ws_principal(ws, db)
-        if p is None or not p.can("video.view", site_id):
+        vs = db.get(VideoSource, vs_id)
+        patrol = db.get(Patrol, vs.patrol_id) if vs else None
+        if p is None or not p.can("video.view", site_id) or patrol is None or patrol.site_id != site_id:
             await ws.close(code=4403)
             return
     finally:

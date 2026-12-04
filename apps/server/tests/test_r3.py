@@ -271,6 +271,12 @@ def test_lora_messages_fit_relay_once_and_satellite_counts_only(client, make, db
     assert r.status_code == 201 and r.json()["channel"] == "satellite" and "Status:" in r.json()["summary"]
     assert client.post(f"/app/v1/sites/{site.id}/links/inbound", json={"text": txt}).json() == {"duplicate": True}
     assert client.post(f"/app/v1/sites/{site.id}/links/inbound", json={"text": "hello there"}).status_code == 422
+    # Another site's operator can't post this camp's message into their own site (QA security review).
+    other = make.site("Other site")
+    login_as(client, make, "operator", other)
+    txt2 = txt.replace(" G", " G9", 1)
+    assert client.post(f"/app/v1/sites/{other.id}/links/inbound", json={"text": txt2}).status_code == 422
+    login_as(client, make, "operator", site)
     db.refresh(camp2_cp)
     assert camp2_cp.last_heard_via == "satellite"
     # The base already has the scans from the radio, with their real ids (the full sync later finds them).

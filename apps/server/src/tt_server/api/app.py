@@ -12,6 +12,10 @@ def create_app() -> FastAPI:
     from ..observability import instrument  # noqa: PLC0415
 
     instrument(app)
+    from ..hardening import BodyLimit, SecurityHeaders  # noqa: PLC0415
+
+    app.add_middleware(BodyLimit)
+    app.add_middleware(SecurityHeaders)
 
     @app.exception_handler(HTTPException)
     async def problem_handler(request: Request, exc: HTTPException):

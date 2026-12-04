@@ -55,7 +55,7 @@ class TextIn(BaseModel):
 def paste(site_id: uuid.UUID, body: TextIn, db: Session = Depends(get_session),
           _: Principal = Depends(require("alert.handle"))):
     """The base operator pastes a satellite text that arrived from a camp (e.g. on the messenger's phone app)."""
-    msg = links.parse_satellite(db, body.text)
+    msg = links.parse_satellite(db, body.text, site_id)
     if msg is None:
         raise problem(422, "not_a_camp_message", "That doesn't look like a camp message",
                       "Camp messages start with TT1, e.g. 'TT1 S camp-1a2b3c 031400Z G2 P14 C14 A0 I0'.")
@@ -85,7 +85,7 @@ def gateway(body: TextIn, request: Request, db: Session = Depends(get_session)):
         if token else None
     if e is None or e.revoked_at is not None or e.kind != "gateway":
         raise problem(401, "unauthenticated", "Unknown or revoked gateway token")
-    msg = links.parse_satellite(db, body.text)
+    msg = links.parse_satellite(db, body.text, e.site_id)
     if msg is None:
         raise problem(422, "not_a_camp_message", "Not a camp message")
     return {"accepted": not msg.get("duplicate")}

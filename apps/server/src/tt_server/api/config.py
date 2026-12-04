@@ -298,16 +298,26 @@ def put_route(site_id: uuid.UUID, draft_id: uuid.UUID, route_id: uuid.UUID, body
     return {"id": r.id}
 
 
-def _gpx_to_linestring(text: str) -> dict:
+def _parse_xml(text: str, what: str) -> ET.Element:
+    """GPX and KML files never need a DOCTYPE or entities; refusing them rules out entity-expansion attacks."""
+    if re.search(r"<!(DOCTYPE|ENTITY)", text, re.I):
+        raise problem(422, "invalid_geometry", f"Not a valid {what} file", "The file declares a DOCTYPE or entities")
     try:
-        root = ET.fromstring(text)
+        return ET.fromstring(text)
     except ET.ParseError:
-        raise problem(422, "invalid_geometry", "Not a valid GPX file") from None
+        raise problem(422, "invalid_geometry", f"Not a valid {what} file") from None
+
+
+def _gpx_to_linestring(text: str) -> dict:
+    root = _parse_xml(text, "GPX")
     pts = []
     for el in root.iter():
         tag = re.sub(r"^\{.*\}", "", el.tag)
         if tag in {"trkpt", "rtept"}:
-            pts.append([float(el.attrib["lon"]), float(el.attrib["lat"])])
+            try:
+                pts.append([float(el.attrib["lon"]), float(el.attrib["lat"])])
+            except (KeyError, ValueError):
+                raise problem(422, "invalid_geometry", "A GPX point has no valid lat and lon") from None
     if len(pts) < 2:
         raise problem(422, "invalid_geometry", "The GPX file has no track or route with at least two points")
     return {"type": "LineString", "coordinates": pts}
@@ -315,10 +325,14 @@ def _gpx_to_linestring(text: str) -> dict:
 
 def _kml_to_linestring(text_: str) -> dict:
     """The first LineString (or gx:Track) in a KML file, as from Google Earth or most GPS apps."""
+    root = _parse_xml(text_, "KML")
     try:
-        root = ET.fromstring(text_)
-    except ET.ParseError:
-        raise problem(422, "invalid_geometry", "Not a valid KML file") from None
+        return _kml_line(root)
+    except ValueError:
+        raise problem(422, "invalid_geometry", "The KML file has coordinates that are not numbers") from None
+
+
+def _kml_line(root: ET.Element) -> dict:
     for el in root.iter():
         tag = re.sub(r"^\{.*\}", "", el.tag)
         if tag == "LineString":
