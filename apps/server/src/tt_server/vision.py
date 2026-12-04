@@ -1,6 +1,6 @@
 """Live analysis runner (`tt-vision`).
 
-The media server starts one runner per incoming stream (MediaMTX `runOnReady`), or the station starts one for a
+The media server starts one runner per incoming stream (MediaMTX `runOnAvailable`), or the station starts one for a
 capture device or window:
 
     tt-vision live --path live/<video_source_id>
@@ -85,8 +85,8 @@ pathDefaults:
   recordDeleteAfter: 0s
 paths:
   "~^live/[0-9a-f-]{{36}}$":
-    runOnReady: tt-vision live --path $MTX_PATH
-    runOnReadyRestart: yes
+    runOnAvailable: tt-vision live --path $MTX_PATH
+    runOnAvailableRestart: yes
 """
 
 

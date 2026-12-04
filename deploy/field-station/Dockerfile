@@ -14,14 +14,15 @@ COPY apps/web apps/web
 RUN cd apps/web && npm run build
 
 # ---- the media server (MediaMTX, MIT licence): one static binary from its official image
-FROM bluenviron/mediamtx:1.12.0 AS mediamtx
+FROM bluenviron/mediamtx:1.21.4 AS mediamtx
 
 # ---- the station
-FROM python:3.13.5-slim-bookworm
+FROM python:3.13.17-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
     VIRTUAL_ENV=/app/.venv PATH=/app/.venv/bin:$PATH
-# ffmpeg decodes drone video for analysis (tt-vision).
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+# ffmpeg decodes drone video for analysis (tt-vision). The upgrade takes Debian's security fixes released since the
+# base image was made (CI scans the image, T-SEC-7).
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir uv==0.11.32 \
     && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin trekker
@@ -29,7 +30,8 @@ WORKDIR /app
 COPY apps/server/pyproject.toml apps/server/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/server/ ./
-RUN uv sync --frozen --no-dev && rm -rf tests
+# uv is only for building: it leaves the image once the packages are in.
+RUN uv sync --frozen --no-dev && rm -rf tests && pip uninstall -y uv
 COPY --from=web /src/apps/web/dist /app/web
 COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
 RUN mkdir -p /var/lib/trekker/data && chown -R trekker:trekker /var/lib/trekker
