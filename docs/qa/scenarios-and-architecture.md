@@ -54,7 +54,7 @@ Each of the 41 scenarios, checked against the decisions in SCENARIOS.md §0 and 
 
 ## 2. Architecture (docs/architecture)
 
-Where the build differs from the architecture documents. **Update, 4 Dec 2026:** the polling screens, plain map, single background process and evidence pictures were accepted and recorded as PRD D67–D71 and ADR-024–028; the architecture documents now describe them. The installer, mutual TLS, MQTT, infrastructure as code and signed updates remain to be built (TRD open item LS1).
+Where the build differs from the architecture documents. **Update, 4 Dec 2026:** the polling screens, plain map, single background process and evidence pictures were accepted and recorded as PRD D67–D71 and ADR-024–028; the architecture documents now describe them. **Update, later on 4 Dec 2026:** the offline map pack was built (D72, ADR-012 accepted). The installer, mutual TLS, MQTT, infrastructure as code and signed updates remain to be built (TRD open item LS1).
 
 | Architecture says | Built | Effect | Doc |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Where the build differs from the architecture documents. **Update, 4 Dec 2026:**
 | Separate containers for rules, jobs, notifier and sync | One worker process runs them all in turn | Simpler; one slow step delays the others. The status banner shows if the worker stops. | 01 §1.2 |
 | Mosquitto (MQTT) for wearable gateways | HTTP gateway endpoint only | MQTT gateways can't connect until O2 picks a device. | 01 §1.2, 06 |
 | Field ↔ cloud over mutual TLS | HTTPS with a per-node token (revocable) | Weaker than mTLS if the token leaks; revoke is built. | 01 §1.5, 04 |
-| MapLibre GL with PMTiles and a DEM pack | SVG map drawn from the site's own geometry | Works fully offline; no base map (terrain, rivers, roads). Georeferencing falls back to flat ground. | 01 §1.7 |
+| MapLibre GL with PMTiles and a DEM pack | **Closed by D72:** MapLibre over the site's offline pack (made on the station, not in the cloud); SVG map when there is no pack | Sightings placed on the terrain when a pack is present. Packs not signed yet. | 01 §1.7 |
 | Video segment ring buffer | Evidence frames around alerts; no continuous segments | Footage before an alert is the frames kept, not video. | 01 §1.2 |
 | Infrastructure as code, signed updates | Not built | Cloud is set up by hand; updates are not signed. | 07 |
 

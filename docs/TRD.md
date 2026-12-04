@@ -98,7 +98,7 @@
 | AI runtime | ONNX Runtime (CUDA / TensorRT / CPU execution providers) | The same model file runs on all three hardware options (O3) |
 | CV utilities | OpenCV, NumPy, Shapely, pyproj | |
 | Device messaging | MQTT broker (Mosquitto) on the field station, plus an HTTP ingest endpoint | For wearables (D25) |
-| Dashboard | React + TypeScript, Vite. Map drawn as SVG from the site's own geometry (D69); MapLibre GL JS with PMTiles once TQ5 is chosen | Built from the design system in `packages/ui` (tokens + components) |
+| Dashboard | React + TypeScript, Vite. MapLibre GL JS with the site's offline PMTiles pack, hill shading and contours (D72); SVG map from the site's own geometry when there is no pack (D69) | Built from the design system in `packages/ui` (tokens + components) |
 | PWAs (C4, C5) | React + TypeScript, Workbox, IndexedDB | Web NFC on Android Chrome; QR via camera |
 | Live relay (P0) | Off-the-shelf relay apps (RTMP/SRT screen broadcast; AirPlay/Miracast/scrcpy mirroring + OBS); MediaMTX accepts RTMP, RTSP and SRT; FFmpeg window capture on the field station | No custom app in Phase 1 (D63). Pilot Companion with DJI Mobile SDK v5 is Phase 2 (D64). |
 | Packaging | Docker Compose (field station); containers on a managed service (cloud) | |
@@ -503,10 +503,10 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 |---|---|---|
 | T-UI-1 | ~~Panel layout uses a grid where panels can be resized and moved; the layout is saved per site.~~ **Amended by D68:** each page has a fixed layout that adapts to laptop, tablet and phone (no sideways scrolling). Pages: Overview (map, zone status, alerts), Alerts, Incidents, Treks, Camps, Drones, Shift, Reports, Map, Setup. | P0 |
 | T-UI-2 | ~~Live updates come over one WebSocket carrying typed messages, with reconnect and catch-up from the last cursor.~~ **Amended by D67:** each screen asks the station for updates: unacknowledged alerts (sound and banner) every 2 s, other data every 10–30 s. The last good answer is kept on the device and shown "as of HH:MM" when the station can't be reached. The drone video overlay still comes over a WebSocket (T-VID-4). | P0 |
-| T-UI-3 | **Amended by D69.** Now: the map is drawn from the site's own geometry: routes, corridor, zones coloured by status, checkpoints and points, restricted, allowed and populated areas, groups from GPS, drone sightings (with a dashed ring when approximate), the drone's current check point and a scale bar. No internet dependency. Later (after TQ5): MapLibre with local PMTiles as a base map underneath. | P0 |
+| T-UI-3 | **Amended by D69.** Now: the map is drawn from the site's own geometry: routes, corridor, zones coloured by status, checkpoints and points, restricted, allowed and populated areas, groups from GPS, drone sightings (with a dashed ring when approximate), the drone's current check point and a scale bar. No internet dependency. **Amended by D72:** when the site has an offline map pack, the same layers are drawn with MapLibre GL over the pack's base map, hill shading and contour lines (every 20 m when zoomed in); the SVG map stays as the fallback when there is no pack or the screen can't draw WebGL. | P0 |
 | T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by frame timestamp. Target: overlay ≤ 1 s behind frame arrival at the field station (PRD §11). Latency added before arrival (drone → phone → RTMP, typically seconds) is measured and shown, but isn't part of this budget. | P0 |
 | T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygons; corridor width per segment (F-MAP-1–4). | P0 |
-| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station downloads it before going offline (F-MAP-5). **Deferred by D69** until the map source and licence are chosen (TQ5). Until then georeferencing assumes flat ground at the site's height. | P1 after TQ5 |
+| T-UI-6 | **Offline pack builder.** **As D72 (closes TQ5):** built on the field station, not in the cloud, while it is online (`tt-admin map-pack`, or **Make the offline map** on the Map page, done by the background process). It cuts the site's area (published routes and zones plus 3 km) out of the Protomaps OpenStreetMap build by HTTP range requests, zoom 9–15, with no country-level zooms or boundary lines; makes terrain tiles (Terrarium encoding, zoom 8–12) and an elevation file from Copernicus GLO-30; fetches label fonts and icons; and records a manifest with sources, credits and a SHA-256 in the database. A failed build keeps the previous pack. Georeferencing uses the elevation file when present (T-GEO). Packs are not signed yet (with T-OPS-2). | P1 |
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | P0 |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CSV and PDF (F-UI-9). | P1 |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | P1 |
@@ -659,6 +659,7 @@ Each step ships with tests and sample data, so it can be checked without flying.
 | F-OPS-1–5, D57–D60 | §10.7 (T-WX, T-PWR, T-RES, T-MIN) |
 | F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
 | F-DRN-11–15, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
+| D72 (offline map pack, closes TQ5) | T-UI-3, T-UI-6, F-MAP-5; architecture doc 8 ADR-012, ADR-026 |
 | D67–D71 (as-built choices, 4 Dec 2026) | T-UI-1, T-UI-2, T-UI-3, T-UI-6, T-ALT-2, T-VID-5, T-OPS-4; architecture doc 8 ADR-024–028 |
 
 ---
@@ -679,7 +680,7 @@ Items carried over from the PRD stay open. The others are new technical question
 | ~~TQ2~~ | **Decided (D38):** provisional registration, see T-EDGE-11 | — | — |
 | TQ3 | **Cloud provider** within an India region | TRD | Step 8 infrastructure |
 | TQ4 | **Test-drone live paths:** Avata 360 via HDMI capture card into the laptop (first choice, available) with DJI Fly RTMP as backup (V1); Atom 2 via a relay app or USB screen capture of the Potensic Eve phone (V2). Result: the approved live paths per drone | TRD | Build step 7 |
-| TQ5 | **Map tile source and licence** for offline packs (e.g. OpenStreetMap-derived tiles; satellite imagery licence if wanted) | TRD | T-UI-6 |
+| TQ5 | **Closed by D72 (4 Dec 2026):** Protomaps OpenStreetMap build (ODbL) and Copernicus GLO-30 terrain; no satellite imagery | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
 | TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |
 | LS1 | **Before the first live site:** the installer with TLS on the field network, auto-start and disk encryption (T-OPS-1); a client certificate for field ↔ cloud sync in addition to the token (T-SEC-3), if the cloud is used; an independent penetration test | QA pass, 4 Dec 2026 | Going live |

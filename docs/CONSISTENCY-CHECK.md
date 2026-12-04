@@ -74,7 +74,7 @@ A full cross-check of every document and the UI library against the latest decis
 
 ## Still open (unchanged)
 
-O1 pilot trail · O2 wearable · O3 field hardware · O5 price and default retention · O6 first booking partners · TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 streaming · TQ5 map tiles · TQ6 weather provider · TQ7 camp links.
+O1 pilot trail · O2 wearable · O3 field hardware · O5 price and default retention · O6 first booking partners · TQ1 SMS provider · TQ3 cloud provider · TQ4 Mini 3 streaming · TQ6 weather provider · TQ7 camp links.
 
 ## Update: test drones changed (D62–D65)
 

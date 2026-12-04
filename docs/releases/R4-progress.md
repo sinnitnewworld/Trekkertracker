@@ -7,6 +7,8 @@
 | **Status** | **Software built and tested.** The detection rules are ready, but no hazard detection model has been chosen or tested on real footage. 360° analysis waits for TQ8. See "Waiting for you". |
 
 > **QA pass, 4 December:** a full check against the PRD, TRD, scenarios, architecture, design system, accessibility and security, with fixes. See [docs/qa/qa-report.md](../qa/qa-report.md), the [traceability matrix](../qa/traceability.md) of all 333 requirements, and the [acceptance testing checklist](../qa/uat-checklist.md).
+>
+> **Offline map pack, 4 December (D72, closes TQ5):** each site can now have an offline map made once on the field station while it is online: an OpenStreetMap base map cut to the site's area, and Copernicus terrain for hill shading, contour lines and placing drone sightings on the ground. Make it on the Map page (**Make the offline map**) or with `tt-admin map-pack --site-id …`. The demo has made-up terrain, labelled as such. See [qa-report.md §4a](../qa/qa-report.md).
 
 ## What is new
 

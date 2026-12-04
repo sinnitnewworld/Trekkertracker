@@ -76,8 +76,9 @@ Short records of the main architecture choices. Status values: **Accepted** (fol
 - **Consequences:** Model choice can be made late without changing code.
 
 ### ADR-012 — Offline maps as PMTiles + DEM packs
-- **Status:** Pending TQ5 (source and licence). Until then, ADR-026 applies.
-- **Decision:** A cloud-built pack per site, pulled during pre-trek readiness.
+- **Status:** Accepted (PRD D72, 4 Dec 2026; closes TQ5). Amended: built on the field station, not in the cloud.
+- **Decision:** One pack per site in the station's data folder: `basemap.pmtiles` (Protomaps OpenStreetMap build cut to the site's area plus 3 km, zoom 9–15, no boundary layer), `terrain.pmtiles` (Terrarium tiles from Copernicus GLO-30, zoom 8–12), `dem.tif` (the same terrain for placing sightings), label fonts and icons, and `manifest.json` with sources and credits. Made once while online by the background process or `tt-admin map-pack`; served by the station's own API, so the map needs no internet. The readiness check shows whether the pack is real, sample or missing.
+- **Consequences:** Roads, rivers, villages, hill shading and contours under the trail, offline. Sightings in steep valleys are placed on the terrain instead of flat ground. A pack is about 5–40 MB per site. Copernicus is a surface model, so heights in dense forest are tree tops; the error radius covers this. Packs are not signed yet (comes with signed updates, T-OPS-2).
 
 ### ADR-013 — Radio script as a primary notification channel
 - **Status:** Accepted (D16)
@@ -146,9 +147,9 @@ Recorded after the QA pass, so the documents match the code. Each one replaces p
 - **Consequences:** No per-operator layouts; every operator and every training guide sees the same screen.
 
 ### ADR-026 — Plain map from the site's own geometry until the map source is chosen
-- **Status:** Accepted (D69). Amends TRD T-UI-3; defers T-UI-6 and PRD F-MAP-5 until TQ5.
+- **Status:** Accepted (D69); since D72 it is the fallback when a site has no map pack. Amends TRD T-UI-3; defers T-UI-6 and PRD F-MAP-5 until TQ5.
 - **Decision:** The map is SVG drawn from routes, zones, points, areas, GPS fixes and sightings, in the site's projected coordinates. No base map tiles and no DEM.
-- **Consequences:** Fully offline with nothing to download. No terrain, rivers or roads under the trail. Georeferencing assumes flat ground at the site's height, so sightings in steep valleys carry a larger error radius. ADR-012 is built once TQ5 is decided.
+- **Consequences:** Fully offline with nothing to download. No terrain, rivers or roads under the trail. Georeferencing assumes flat ground at the site's height, so sightings in steep valleys carry a larger error radius. ADR-012 is now built (D72); this map remains the fallback.
 
 ### ADR-027 — One background process on the station
 - **Status:** Accepted (D70). Amends ADR-003 and §1.2 (separate rules, jobs, notifier and sync containers).
@@ -182,7 +183,7 @@ Recorded after the QA pass, so the documents match the code. Each one replaces p
 | TQ3 cloud provider | Infrastructure as code + `ObjectStore` interface | Any S3-compatible storage + managed Postgres |
 | TQ4 test-drone live paths | `VideoSource` (DJI Fly RTMP, relay apps, window capture, upload) | Upload path always available |
 | TQ8 Avata 360 `.OSV` | `OsvConverter` in the upload pipeline | Patrol in single-lens mode |
-| TQ5 map source | `MapPackSource` | Developer tiles for samples only |
+| Map source (D72, TQ5 closed) | Base map URL or local file (`tt-admin map-pack --basemap-url`) | Sample terrain for the demo (`--sample`), labelled as made up |
 | TQ6 weather provider | `WeatherProvider` | No forecast; pilot enters conditions |
 | TQ7 camp links | `CampLink` (LoRa, satellite) | Voice radio; full sync on return |
 

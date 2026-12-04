@@ -22,7 +22,7 @@ flowchart TB
     DR["Drones<br/>(any, tiers 1–5)"]
     WE["Wearables / trackers<br/>(device TBD, O2)"]
     SMS["SMS / push provider<br/>(TBD, TQ1)"]
-    MAP["Map tiles + DEM source<br/>(TBD, TQ5)"]
+    MAP["OpenStreetMap (Protomaps build)<br/>+ Copernicus GLO-30 terrain (D72)"]
     DS["Digital Sky / permits<br/>(reference only)"]
   end
   OP -- "monitors, verifies, escalates" --> TT
@@ -60,7 +60,7 @@ flowchart TB
     MQ["Mosquitto (MQTT, after O2)"]
     PG[("Postgres + PostGIS<br/>data, job queue, NOTIFY bus")]
     FSO[("Evidence store<br/>content-addressed files")]
-    PACK[("Models<br/>(PMTiles + DEM pack after TQ5)")]
+    PACK[("Models<br/>+ offline map pack (PMTiles + DEM)")]
     UI["Dashboard SPA (static)"]
   end
   subgraph CLOUDC["CLOUD HUB (India region)"]
@@ -110,7 +110,7 @@ flowchart TB
 
 ### Container responsibilities
 
-> **As built (4 Dec 2026, ADR-024–028):** the rules, jobs, sync and notifier containers run as **one background process** (`tt-worker`, ADR-027); screens **poll** instead of one WebSocket (ADR-024); live streams are **not recorded in segments**, evidence pictures are kept instead (ADR-028); the map has **no PMTiles base map** until TQ5 (ADR-026). The reverse proxy, local CA, Docker Compose packaging and Mosquitto come with the installer (T-OPS-1) and the wearable choice (O2). The table below is the target layout, with these amendments marked.
+> **As built (4 Dec 2026, ADR-024–028):** the rules, jobs, sync and notifier containers run as **one background process** (`tt-worker`, ADR-027); screens **poll** instead of one WebSocket (ADR-024); live streams are **not recorded in segments**, evidence pictures are kept instead (ADR-028); the map uses the site's **offline PMTiles + DEM pack**, made on the station (ADR-012 as amended, D72), with the plain map as the fallback (ADR-026). The reverse proxy, local CA, Docker Compose packaging and Mosquitto come with the installer (T-OPS-1) and the wearable choice (O2). The table below is the target layout, with these amendments marked.
 
 | Container | Responsibility | Scales by | Fails how (see doc 3) |
 |---|---|---|---|
@@ -359,7 +359,7 @@ All containers run with `restart: unless-stopped` and health checks. A watchdog 
 | Media | MediaMTX; FFmpeg/GStreamer |
 | Inference | ONNX Runtime (CUDA, TensorRT, CPU) |
 | Messaging (devices) | HTTP gateway endpoint; Mosquitto MQTT after O2 |
-| Front end | React + TypeScript, Vite; SVG site map (ADR-026); MapLibre GL + PMTiles after TQ5 |
+| Front end | React + TypeScript, Vite; MapLibre GL + PMTiles offline pack with hill shading and contours (D72); SVG site map as fallback (ADR-026) |
 | PWAs | React + Workbox + IndexedDB; Web NFC |
 | Live relay (P0) | Off-the-shelf relay apps and mirroring + OBS; no custom app (D63). DJI Mobile SDK app is Phase 2 (D64). |
 | Packaging | Docker Compose (field), containers (cloud), infrastructure as code |

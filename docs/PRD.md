@@ -141,9 +141,10 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D66 | How the product is delivered | **Not all at once.** In releases with exit tests: **R0** foundations and device checks; **R1** day-trek pilot at one site; **R2** several companies and authorities; **R3** multi-day treks; **R4** smarter detection and integrations; then **Phase 2** scale. The full data model is built in R0, so later releases add features without reworking it. |
 | D67 | How screens get live data | **Screens ask the station for updates** (the alert sound and banner every 2 s, other data every 10–30 s) instead of one pushed connection. Only the drone video overlay is pushed. Simpler, and it keeps working on a weak site Wi-Fi. Revisit if a site needs faster updates. (Decided 4 Dec 2026, after the QA pass.) |
 | D68 | Dashboard layout | **Fixed layouts per page** that adapt to laptop, tablet and phone, instead of resizable panels with saved layouts. Every operator sees the same screen, which makes training and handover easier. |
-| D69 | Map | **For now, a plain map drawn from the site's own trail, zones, checkpoints and areas**, with no base map underneath. Works fully offline. A base map with terrain, rivers and roads, and the offline map packs (F-MAP-5), come **once the map source and licence are chosen (TQ5)**. Until then, sightings are placed assuming flat ground. |
+| D69 | Map | **For now, a plain map drawn from the site's own trail, zones, checkpoints and areas**, with no base map underneath. Works fully offline. **Amended by D72:** with the site's offline map pack, the base map, hill shading and contour lines are drawn underneath and sightings are placed on the terrain; the plain map remains the fallback. |
 | D70 | Background work on the station | **One background process** runs the rules, paging, SMS, uploads, retention and sync in turn. Time-based rules (overdue, stationary, off the trail) run every 15 s; drone hazards and finished zone checks raise alerts at once. If the process stops, every screen's status line turns red. |
 | D71 | Video kept as evidence | **Evidence pictures around each alert**, and the files pilots upload after landing (kept for the site's raw-video retention), instead of continuous recording of every live stream. Less disk on the laptop. There is no live video from before an alert. |
+| D72 | Offline map pack (closes TQ5) | **Each site gets an offline map pack, made once on the field station while it is online and used with no internet after that.** Base map: **Protomaps daily build of OpenStreetMap** (ODbL; credit "© OpenStreetMap contributors" on the map), cut to the site's routes and zones plus 3 km, zoom 9–15. Terrain: **Copernicus DEM GLO-30** (free, including commercial use; credit line on the map) for hill shading, contour lines and the ground heights used to place drone sightings. Labels: Noto Sans (OFL). **No country-level zooms and no boundary lines**, so India's outer boundary is never drawn. **Not used:** Sentinel-2 cloudless 2018+ (non-commercial licence), Google and Esri imagery (terms forbid offline caching), sources whose licence is unconfirmed. Optional later: an orthophoto from our own drone flights. Without a pack the plain map (D69) is shown. Amends D69, F-MAP-5, T-UI-3, T-UI-6. |
 
 ---
 
@@ -260,7 +261,7 @@ Priority: **P0** = core Phase 1 (Phase 1a). **P1** = Phase 1b. **P2** = Phase 2.
 | F-MAP-2 | Split the route into zones automatically (by length) or by hand | P0 · R1 |
 | F-MAP-3 | Place checkpoints with expected travel times between them | P0 · R1 |
 | F-MAP-4 | Draw restricted areas and hazard areas | P0 · R1 |
-| F-MAP-5 | Download map tiles and terrain for offline use. **Deferred by D69** until the map source is chosen (TQ5) | P0 · after TQ5 |
+| F-MAP-5 | Download map tiles and terrain for offline use. **As D72:** made on the field station while online (OpenStreetMap base map, Copernicus GLO-30 terrain), then used offline | P0 |
 | F-MAP-6 | Store reference imagery per zone for change detection (A10) | P1 · R4 |
 | F-MAP-7 | Support multiple routes per site | P1 · R4 |
 | F-MAP-8 | Support multiple sites, each with its own routes, staff, drones and field station (D14) | P0 · R1 |
@@ -575,7 +576,7 @@ This is a recommendation for how to split the work so Claude (Claude Code) can b
 | Field station backend | Python (FastAPI) | Same language as the AI and video tooling |
 | AI | PyTorch / ONNX Runtime detection + tracking behind a **swappable model interface** (D26); OpenCV; GStreamer/FFmpeg for RTMP/RTSP | Runs on GPU or CPU, works offline; model can change once the licence is chosen |
 | Local database | PostgreSQL + PostGIS (or SQLite + SpatiaLite for very light setups) | Spatial queries for corridors, zones, polygons |
-| Dashboard | React + TypeScript; map drawn from the site's own geometry (D69); MapLibre GL with offline tiles once TQ5 is chosen | Fixed layouts per page (D68), works without internet |
+| Dashboard | React + TypeScript; MapLibre GL with the site's offline map pack (D72); plain map from the site's own geometry when there is no pack (D69) | Fixed layouts per page (D68), works without internet |
 | Sync | Append-only event log with an outbox queue to the cloud hub (India region) | Simple, reliable offline sync |
 | Checkpoint & GPS apps | Installable web app (PWA) with offline storage | No app-store install needed for trekkers |
 | Live relay (1a) | Off-the-shelf relay apps (screen broadcast or mirroring + OBS); no custom app | Live video from any drone app (D63). DJI Mobile SDK app moves to Phase 2 (D64). |

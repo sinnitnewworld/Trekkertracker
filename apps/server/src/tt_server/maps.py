@@ -36,7 +36,8 @@ from .config import get_settings
 log = logging.getLogger("tt.maps")
 
 ATTRIBUTION_OSM = "© OpenStreetMap contributors"
-ATTRIBUTION_DEM = "Contains Copernicus WorldDEM-30 data © DLR e.V. 2010–2014 and © Airbus 2014–2018, provided by ESA"
+ATTRIBUTION_DEM = ("Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH "
+                   "2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved")
 BASEMAP_BUILDS = "https://build.protomaps.com/{date}.pmtiles"
 TERRAIN_TILE = ("https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
                 "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif")

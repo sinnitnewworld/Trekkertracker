@@ -23,6 +23,8 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | A11 | Site lead | Setup → Checkpoint phones and tracker gateways: set up a tracker gateway | Its token is shown once | |
 | A12 | Site lead | Setup → Outside agencies: add the forest range office with a phone number | It appears in the table | |
 | A13 | Site lead | Treks → Schedule a trek for tomorrow on your new route | It's in "Scheduled from today" | |
+| A14 | Site lead, laptop **online** with `tt-worker` running | Map → Offline map → **Make the offline map** | "Making the map pack…" with steps, then Contents, size and date. The map now shows roads, rivers and villages with hill shading, and the credits "© OpenStreetMap contributors" and Copernicus. No country borders anywhere | |
+| A15 | Site lead | Turn off the laptop's internet, reload the dashboard | The same detailed map, still complete | |
 
 ## B. Control room (operator)
 

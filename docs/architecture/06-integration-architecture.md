@@ -21,7 +21,7 @@ flowchart LR
   FLI --- A4["DJI Cloud API / FlightHub<br/>Skydio (P2)"]
   DVI --- A5["tracker-app · generic-json<br/>vendor adapter (O2)"]
   NPI --- A6["India SMS provider (TQ1)<br/>Web push"]
-  MPI --- A7["Tile + DEM source (TQ5)"]
+  MPI --- A7["Protomaps OSM build + Copernicus DEM (D72)"]
   MDI --- A8["ONNX models (O4)"]
   OSI --- A9["Cloud object storage (TQ3)"]
 ```
@@ -119,10 +119,11 @@ class CampLink(Protocol):
 ```
 LoRa radios and the satellite messenger are adapters behind this interface. Message types and priorities: [doc 10 §10.5](10-multi-day-and-turn-back.md#105-links-between-camps-and-the-base).
 
-## 6.5 Maps and terrain (TQ5)
+## 6.5 Maps and terrain (D72, TQ5 closed)
 
-- *(Deferred until the map source is chosen, TQ5; see ADR-026.)* The cloud **offline pack builder** takes the site's bounding box and produces `PMTiles` (base map) and a DEM clip (e.g. a 30 m global DEM, or better if available). The source and licence are open (TQ5).
-- Packs are versioned and signed, and pulled during pre-trek readiness.
+- The **offline pack builder** runs on the field station while it is online. It reads the Protomaps OpenStreetMap daily build (`build.protomaps.com`) by HTTP range requests, so only the site's tiles are downloaded, and fetches Copernicus GLO-30 elevation tiles (`copernicus-dem-30m.s3.amazonaws.com`) and label fonts and icons (`raw.githubusercontent.com/protomaps/basemaps-assets`). The base map URL can be set to a local file for stations that get the build some other way.
+- A new pack replaces the old one only when complete. Packs are recorded with a SHA-256; signing comes with signed updates (T-OPS-2).
+- Credits shown on every map: "© OpenStreetMap contributors" and the Copernicus WorldDEM-30 line.
 
 ---
 

@@ -4,25 +4,25 @@ Every requirement ID in the PRD, the TRD and the edge-case architecture, with wh
 
 Evidence names the automated test file (`apps/server/tests/…`) or the browser test (`e2e`, in `apps/web/e2e/run.mjs`) that proves it. *Built and tested* means an automated test exercises it; it does not mean it has been tried with real drones, radios or footage.
 
-Where the build differed from a requirement and you accepted the difference, the requirement was amended by a decision (PRD D67–D71, architecture ADR-024–028) and is judged against the amended text.
+Where the build differed from a requirement and you accepted the difference, the requirement was amended by a decision (PRD D67–D72, architecture ADR-012 and ADR-024–028) and is judged against the amended text.
 
 ## Summary
 
 | Status | Count |
 |---|---|
-| Built and tested | 254 |
-| Partly built | 40 |
+| Built and tested | 257 |
+| Partly built | 39 |
 | Built; needs hardware or footage to prove | 17 |
 | Not built | 16 |
-| Deferred by decision | 2 |
+| Deferred by decision | 0 |
 | Phase 2 by plan | 6 |
 | **Total** | **335** |
 
 | Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
-| PRD | 80 | 12 | 7 | 1 | 1 | 4 |
-| TRD | 124 | 15 | 10 | 9 | 1 | 2 |
-| Edge cases | 50 | 13 | 0 | 6 | 0 | 0 |
+| PRD | 81 | 12 | 7 | 1 | 0 | 4 |
+| TRD | 125 | 15 | 10 | 9 | 0 | 2 |
+| Edge cases | 51 | 12 | 0 | 6 | 0 | 0 |
 
 ## Open items
 
@@ -47,7 +47,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **E-MS-2** Field station moved to a different site: Moving a field station to another site is not built
 - **E-REG-2** Person asks to have imagery of them deleted: No erasure-request workflow; retention deletes on schedule
 
-### Partly built (40)
+### Partly built (39)
 
 - **F-MAP-2** Split the route into zones automatically (by length) or by hand: Auto-split by length built (e2e 'map'). Drawing zones by hand only via the API, not on screen
 - **F-MAP-4** Draw restricted areas and hazard areas: Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map
@@ -80,7 +80,6 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **E-PWR-1** Power cut on the field station: Postgres is crash-safe and the worker resumes; UPS and auto-start are installation items (T-OPS-1 not built)
 - **E-HW-3** Field station laptop dies completely: Cloud copy and paper pack (test_sync; e2e). Restoring a replacement laptop needs the installer (T-OPS-1)
 - **E-GEO-3** SRT and video out of sync: SRT matched by time with clock offset; manual offset correction not on screen
-- **E-GEO-4** DEM missing or wrong (steep valleys): Flat-ground fallback; DEM pack not built (T-UI-6)
 - **E-AI-2** False negatives (people under trees): Rules rely on presence counts, not detections alone; the detector itself is not chosen yet
 - **E-AI-3** Crowds (pilgrimage routes) cause tracker ID switches: Tracker built; untested on crowd footage
 - **E-AI-7** Animal detected that's actually a person (or the reverse): Operator feedback labels; no model to test yet
@@ -110,10 +109,8 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **T-TD-9** The device checks V1–V7 (doc 12 §12.7) are run and their results recorded before build step 6; profiles and li: V1–V7 device checks are field steps
 - **T-UI-4** Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by : WebRTC with canvas overlay (e2e with test feed); latency on real feed not measured
 
-### Deferred by decision (2)
+### Deferred by decision (0)
 
-- **F-MAP-5** Download map tiles and terrain for offline use: Deferred by D69 until the map source and licence are chosen (TQ5). The map works offline without tiles
-- **T-UI-6** **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station : Deferred by D69 until TQ5. Georeferencing assumes flat ground until a DEM exists
 
 ### Phase 2 by plan (6)
 
@@ -132,7 +129,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-MAP-2 | Split the route into zones automatically (by length) or by hand | Partly built | Auto-split by length built (e2e 'map'). Drawing zones by hand only via the API, not on screen |
 | F-MAP-3 | Place checkpoints with expected travel times between them | Built and tested | Checkpoints with expected minutes and tolerance placed by distance along the route (Map page, e2e) |
 | F-MAP-4 | Draw restricted areas and hazard areas | Partly built | Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map |
-| F-MAP-5 | Download map tiles and terrain for offline use | Deferred by decision | Deferred by D69 until the map source and licence are chosen (TQ5). The map works offline without tiles |
+| F-MAP-5 | Download map tiles and terrain for offline use (as D72) | Built and tested | Map pack made on the station, served offline (test_map_pack, e2e). Real Copernicus download checked; the real Protomaps download could not be tried from the build environment (host blocked), so try it once on the station |
 | F-MAP-6 | Store reference imagery per zone for change detection (A10) | Built and tested | Zone reference pictures (Setup page; test_r4) |
 | F-MAP-7 | Support multiple routes per site | Built and tested | Several routes per site sharing zones (demo: Ridge trail + Valley trail; test_config_api) |
 | F-MAP-8 | Support multiple sites, each with its own routes, staff, drones and field station (D14) | Built and tested | Sites, staff, drones per site; site scoping tests (test_roles, test_security) |
@@ -371,10 +368,10 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-TD-9 | The device checks V1–V7 (doc 12 §12.7) are run and their results recorded before build step 6; profiles and li | Built; needs hardware or footage to prove | V1–V7 device checks are field steps |
 | T-UI-1 | Panel layout uses a grid where panels can be resized and moved: Map, Live Video, Zone Status, Treks & Groups,  | Built and tested | Fixed responsive layouts per page, as amended by D68 (e2e: no sideways scroll on tablet and phone) |
 | T-UI-2 | Live updates come over one WebSocket carrying typed messages (`observation.batch`, `zone.status`, `alert.upser | Built and tested | Screens poll: alerts every 2 s, other data 10–30 s, last answer cached; overlay over WebSocket. As amended by D67 |
-| T-UI-3 | The map uses MapLibre with **local PMTiles** and draws route, corridor, zones coloured by status, checkpoints, | Built and tested | SVG map from the site's geometry, offline, as amended by D69 (e2e map). Base map after TQ5 |
+| T-UI-3 | The map draws route, corridor, zones coloured by status, checkpoints, areas, groups and sightings; MapLibre over the offline pack, SVG when there is none (as D69, D72) | Built and tested | MapLibre map over the offline pack with hill shading and contours; SVG map without a pack (e2e: detailed map and plain map) |
 | T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by  | Built; needs hardware or footage to prove | WebRTC with canvas overlay (e2e with test feed); latency on real feed not measured |
 | T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygon | Partly built | Map page: import GPX/KML/GeoJSON, auto-split, points, checkpoints, areas from files, publish. No drawing; no per-segment width on screen |
-| T-UI-6 | **Offline pack builder** (cloud): makes PMTiles and a DEM clip for the site's bounding box. The field station  | Deferred by decision | Deferred by D69 until TQ5. Georeferencing assumes flat ground until a DEM exists |
+| T-UI-6 | **Offline pack builder** on the field station: OpenStreetMap base map and Copernicus GLO-30 terrain for the site's area (as D72) | Built and tested | Cut-out by range requests, terrain tiles, manifest, build requests, failed build keeps the old pack (test_map_pack). Protomaps download to be tried on the station |
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | Built and tested | Laptop and tablet layouts (e2e) |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS | Partly built | CSV and printable page; no server PDF |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | Partly built | Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode |
@@ -426,7 +423,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | E-GEO-1 | No telemetry (Tier 1) | Built and tested | Zone from start scan; detections shown on the zone (test_aerial) |
 | E-GEO-2 | Position but no heading or gimbal pitch | Built and tested | Nadir fallback with larger error (test_aerial) |
 | E-GEO-3 | SRT and video out of sync | Partly built | SRT matched by time with clock offset; manual offset correction not on screen |
-| E-GEO-4 | DEM missing or wrong (steep valleys) | Partly built | Flat-ground fallback; DEM pack not built (T-UI-6) |
+| E-GEO-4 | DEM missing or wrong (steep valleys) | Built and tested | Sightings placed on the pack's terrain (test_map_pack hillside test); flat ground when there is no pack |
 | E-GEO-5 | GPS on drone weak (canyon, tree cover) | Built and tested | Error radius grows; rules use it (test_rules) |
 | E-AI-1 | False positives (rocks, bushes look like people) | Built and tested | Confidence threshold per class, operator feedback (test_r4) |
 | E-AI-2 | False negatives (people under trees) | Partly built | Rules rely on presence counts, not detections alone; the detector itself is not chosen yet |

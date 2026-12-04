@@ -11,9 +11,9 @@
 
 | Check | How | Result | Details |
 |---|---|---|---|
-| Requirements (PRD, TRD, edge cases) | Every one of the 335 requirement IDs looked up in the code and tests | 254 built and tested, 40 partly, 17 built but need hardware or footage to prove, 16 not built, 2 deferred by decision, 6 Phase 2 by plan | [traceability.md](traceability.md) |
+| Requirements (PRD, TRD, edge cases) | Every one of the 335 requirement IDs looked up in the code and tests | 257 built and tested, 39 partly, 17 built but need hardware or footage to prove, 16 not built, 6 Phase 2 by plan (updated after the offline map pack, D72) | [traceability.md](traceability.md) |
 | Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
-| Architecture | Containers, communication, deployment compared with docs/architecture | 9 differences, the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
+| Architecture | Containers, communication, deployment compared with docs/architecture | 8 differences (the map difference is closed by D72), the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
 | Accessibility | axe-core (WCAG 2.1 A and AA) on every screenshot, light and dark mode; touch-target size check on phones and tablets | No serious or critical findings | `apps/web/e2e/run.mjs` |
 | Security | Code review: auth on every route, cross-site ids, sessions, uploads, XML, headers, logs, dependencies | 6 problems found and fixed; 6 items open | [security-review.md](security-review.md) |
@@ -23,8 +23,8 @@
 
 | Suite | Result |
 |---|---|
-| Server (pytest, real Postgres + PostGIS) | **161 pass** |
-| Browser (Playwright, fresh demo database, axe on every screen) | **52 checks pass** |
+| Server (pytest, real Postgres + PostGIS) | **171 pass** |
+| Browser (Playwright, fresh demo database, axe on every screen) | **54 checks pass** |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
 | Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
 
@@ -56,13 +56,21 @@ The full list is in [traceability.md](traceability.md) under "Open items". The o
 **Built differently, now accepted and recorded** (PRD D67–D71, ADR-024–028, 4 Dec 2026)
 * Screens refresh by polling (2 s for alerts, 10–30 s elsewhere), not one WebSocket (D67).
 * Fixed layouts per page instead of resizable panels (D68).
-* The map is drawn from the site's own geometry, with no base map; offline map packs come after TQ5 (D69).
+* The map is drawn from the site's own geometry (D69). **Since D72** a site can have an offline map pack (OpenStreetMap base map, Copernicus terrain with hill shading and contours); the plain map is the fallback.
 * One background process instead of separate services (D70).
 * Evidence pictures around alerts instead of continuous video recording (D71).
 
 **Not built**
 * Translations (strings are not in locale files yet).
-* Offline map pack builder, MQTT wearable ingest, UPS and temperature readings, "camera not facing the ground" warning, automatic zone check from telemetry, erasure requests, moving a station to another site, season calendar and quotas, "not visible from the air" zones, the "Record a turn back?" suggestion.
+* MQTT wearable ingest, UPS and temperature readings, "camera not facing the ground" warning, automatic zone check from telemetry, erasure requests, moving a station to another site, season calendar and quotas, "not visible from the air" zones, the "Record a turn back?" suggestion.
+
+## 4a. Offline map pack (added after the QA pass, D72)
+
+Built: the pack maker on the station, the detailed map with hill shading and contour lines, the Offline map card on the Map page, and sightings placed on the terrain. Tested with a made-up world map and made-up terrain, and with a real Copernicus terrain download (10 × 9 km: 3 seconds, about 0.5 MB). **Not tried yet:** the real OpenStreetMap download from build.protomaps.com, which the build environment could not reach. Try it once on the station (UAT A14).
+
+| Detailed map (demo terrain, made up) | Plain map (no pack) | Offline map card |
+|---|---|---|
+| ![Detailed map](../releases/screens/dashboard-map.png) | ![Plain map](../releases/screens/dashboard-map-plain.png) | ![Map pack card](../releases/screens/dashboard-map-pack-desktop.png) |
 
 ## 5. Your acceptance testing
 

@@ -34,7 +34,7 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | | POST | `/operator-accounts/{id}/api-keys` | Issue key (shown once) |
 | | DELETE | `/api-keys/{id}` | Revoke (E-BK-5) |
 | | GET | `/operator-accounts/{id}/pii-rejections` | Count of PII rejections, for follow-up (E-BK-1) |
-| **Packs** | POST | `/sites/{id}/packs` | Build offline pack (tiles + DEM) for the bounding box (TRD T-UI-6, TQ5) |
+| **Packs** | POST | `/app/v1/sites/{id}/map-pack/build` | **As built (D72):** ask the field station to make the site's offline map pack (base map + terrain) for its routes and zones plus 3 km. `GET /app/v1/sites/{id}/map-pack` shows the pack and build status; tiles, fonts and icons are served under the same path (TRD T-UI-6) |
 | | GET | `/sites/{id}/packs` | Versions + status |
 | **Models** | POST | `/models` | Register a model manifest + upload (signed; licence recorded) |
 | | GET | `/models` | Registry, eval reports |
