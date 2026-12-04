@@ -25,7 +25,7 @@
 |---|---|
 | Server (pytest, real Postgres + PostGIS) | **173 pass** |
 | Browser (Playwright, fresh demo database, axe on every screen) | **57 checks pass** |
-| Field station install (CI: builds the image, starts it with Docker Compose, checks HTTPS, the certificate download and the security policy, loads the demo; Trivy image scan) | See CI on the branch |
+| Field station install (CI: builds the image, starts it with Docker Compose, checks HTTPS, the HTTP redirect, the certificate download and the security policy, loads the demo; Trivy image scan) | **Passes** (4 Dec 2026). The first runs found and fixed: the certificate download was redirected, the demo loader couldn't run on an installed station, and the scan flagged old MediaMTX, Debian and pip packages (now MediaMTX 1.21.4, Python 3.13.17 with Debian security updates, no pip or uv in the image: 0 high or critical findings) |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
 | Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
 
