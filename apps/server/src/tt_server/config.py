@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     media_webrtc_internal: str = "http://127.0.0.1:8889"
     # Shared secret the station's own readers (analysis, dashboard playback) use with the media server.
     media_read_token: str = "change-me-station-read-token"
+    # Where the media server asks the station whether a stream may publish or play (in the installer's containers the
+    # app is not on 127.0.0.1 as seen from the media server).
+    media_auth_url: str = "http://127.0.0.1:8000/media/auth"
+    # Networks the station's own video readers come from (analysis and dashboard playback). Loopback by default; the
+    # installer adds its private container network.
+    media_reader_networks: str = "127.0.0.0/8,::1/128"
     # Detector: "test-marker" (pipeline tests only) or a model id from the registry manifest (T-AI-1).
     detector: str = "test-marker"
     model_registry: str = ""

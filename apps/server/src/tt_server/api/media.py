@@ -17,6 +17,15 @@ from ..models.operations import Patrol, VideoSource
 router = APIRouter(tags=["media"])
 
 
+def _from_station(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    nets = [n.strip() for n in get_settings().media_reader_networks.split(",") if n.strip()]
+    return any(addr in ipaddress.ip_network(n, strict=False) for n in nets)
+
+
 @router.post("/media/auth", include_in_schema=False)
 async def media_auth(request: Request, db: Session = Depends(get_session)):
     try:
@@ -26,7 +35,7 @@ async def media_auth(request: Request, db: Session = Depends(get_session)):
     action, path = body.get("action"), str(body.get("path") or "")
     user, password = body.get("user") or "", body.get("password") or ""
     if action in ("read", "playback"):
-        local = ipaddress.ip_address(body.get("ip") or "0.0.0.0").is_loopback  # noqa: S104
+        local = _from_station(body.get("ip") or "0.0.0.0")  # noqa: S104
         ok = user == "station" and password == get_settings().media_read_token and local
         return Response(status_code=200 if ok else 401)
     if action != "publish" or not path.startswith("live/"):

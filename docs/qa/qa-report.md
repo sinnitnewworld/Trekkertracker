@@ -5,15 +5,15 @@
 | **Date** | 4 December 2026 |
 | **Branch** | `ccr-0764290e-nwsxvq` |
 | **Scope** | Everything built for PRD §13 / TRD §18, releases R1 to R4 (software parts) |
-| **Verdict** | **Ready for your acceptance testing on the demo. Not ready for a live site.** The software does what the documents ask for most requirements, and every gap is listed below. A live site still needs the installer, TLS on the field network, real drone and footage tests, and the AI models chosen. |
+| **Verdict** | **Ready for your acceptance testing on the demo. Not ready for a live site.** The software does what the documents ask for most requirements, and every gap is listed below. A live site still needs real drone and footage tests, the AI models chosen, signed updates and an independent penetration test. The installer (with TLS on the field network) is built and must be tried on the station laptop. |
 
 ## 1. What was checked
 
 | Check | How | Result | Details |
 |---|---|---|---|
-| Requirements (PRD, TRD, edge cases) | Every one of the 337 requirement IDs looked up in the code and tests | 259 built and tested, 39 partly, 17 built but need hardware or footage to prove, 16 not built, 6 Phase 2 by plan (updated after the offline map pack, D72, and the trail list, D73) | [traceability.md](traceability.md) |
+| Requirements (PRD, TRD, edge cases) | Every one of the 337 requirement IDs looked up in the code and tests | 262 built and tested, 39 partly, 17 built but need hardware or footage to prove, 13 not built, 6 Phase 2 by plan (updated after the offline map pack, D72, the trail list, D73, and the installer, ADR-030) | [traceability.md](traceability.md) |
 | Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
-| Architecture | Containers, communication, deployment compared with docs/architecture | 8 differences (the map difference is closed by D72), the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
+| Architecture | Containers, communication, deployment compared with docs/architecture | 8 differences (the map difference is closed by D72, the installer by ADR-030); signed updates and mutual TLS remain | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
 | Accessibility | axe-core (WCAG 2.1 A and AA) on every screenshot, light and dark mode; touch-target size check on phones and tablets | No serious or critical findings | `apps/web/e2e/run.mjs` |
 | Security | Code review: auth on every route, cross-site ids, sessions, uploads, XML, headers, logs, dependencies | 6 problems found and fixed; 6 items open | [security-review.md](security-review.md) |
@@ -25,6 +25,7 @@
 |---|---|
 | Server (pytest, real Postgres + PostGIS) | **173 pass** |
 | Browser (Playwright, fresh demo database, axe on every screen) | **55 checks pass** |
+| Field station install (CI: builds the image, starts it with Docker Compose, checks HTTPS, the certificate download and the security policy, loads the demo; Trivy image scan) | See CI on the branch |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
 | Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
 
@@ -48,7 +49,7 @@
 The full list is in [traceability.md](traceability.md) under "Open items". The ones that matter most:
 
 **Blocks a live site**
-* **Installer** (T-OPS-1): no Docker Compose, no auto-start after a power cut, no TLS on the field network, no disk encryption. Today the system runs as developer processes.
+* ~~Installer (T-OPS-1)~~ **built 4 Dec 2026** (ADR-030, `deploy/field-station`): one command on Ubuntu LTS, HTTPS on the site Wi-Fi with the station's own certificate, start at boot and after a power cut, disk encryption required, daily backup. **Not tried on a real station laptop yet** (UAT section 0).
 * **Signed updates** (T-OPS-2) and infrastructure as code (T-OPS-5).
 * **AI models**: only a test detector is loaded. People and hazard models must be chosen (Apache-2.0, MIT or BSD only) and measured on your footage.
 * **Real drones**: the video path, relay apps and 360° handling are tested with simulated streams only (V1–V7, TQ4, TQ8).

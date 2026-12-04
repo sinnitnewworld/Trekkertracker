@@ -1,0 +1,35 @@
+# HTTPS for the field station on the site network (TRD T-SEC-4), with the station's own certificate authority.
+# Nothing here reaches the internet: certificates are issued locally.
+{
+	local_certs
+	skip_install_trust
+	default_sni {$TT_STATION_IP}
+	pki {
+		ca local {
+			name "Trekker Tracker field station"
+		}
+	}
+}
+
+# Plain HTTP only hands out the station's certificate (so phones can trust it) and sends everything else to HTTPS.
+http:// {
+	handle /station-ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=trekker-station-ca.crt"
+		file_server
+	}
+	handle {
+		redir https://{host}:{$TT_HTTPS_PORT}{uri} 308
+	}
+}
+
+https://{$TT_STATION_IP}, https://{$TT_STATION_HOST}, https://localhost {
+	tls internal
+	# For the station's own processes only: the media server's sign-in check and the metrics.
+	@internal path /media/auth /metrics
+	respond @internal 404
+	encode gzip
+	reverse_proxy app:8000
+}

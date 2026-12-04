@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Day-to-day commands for an installed field station (TRD T-OPS-1). Installed as /usr/local/bin/trekker-station.
+#   trekker-station status | logs [service] | start | stop | restart
+#   trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
+#   trekker-station demo                                       load the demo site, print the demo logins
+#   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
+#   trekker-station backup | restore <file.dump>
+#   trekker-station update <folder with the new version> [--force]
+#   trekker-station ca                                         where phones get the station's certificate
+#   trekker-station uninstall [--purge]
+set -euo pipefail
+
+TT_HOME="${TT_HOME:-/opt/trekker-station}"
+TT_ENV="${TT_ENV:-/etc/trekker-station/station.env}"
+TT_BACKUPS="${TT_BACKUPS:-/var/lib/trekker-station/backups}"
+TT_KEEP_BACKUPS="${TT_KEEP_BACKUPS:-14}"
+here="$TT_HOME/src/deploy/field-station"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'trekker-station: %s\n' "$*" >&2; exit 1; }
+need_root() { [ "$(id -u)" -eq 0 ] || die "run this with sudo"; }
+setting() { sed -n "s/^$1=//p" "$TT_ENV" | tail -1; }
+
+dc() {
+  local files=(-f "$here/compose.yaml")
+  [ "$(setting TT_GPU 2>/dev/null)" = "1" ] && files+=(-f "$here/compose.gpu.yaml")
+  docker compose --project-directory "$here" --env-file "$TT_ENV" "${files[@]}" "$@"
+}
+
+running_treks() {
+  dc exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" 2>/dev/null | tr -d '[:space:]'
+}
+
+backup() {
+  need_root
+  mkdir -p "$TT_BACKUPS" && chmod 700 "$TT_BACKUPS"
+  local stamp; stamp="$(date +%Y%m%d-%H%M%S)"
+  dc exec -T db pg_dump -U tt -d tt -Fc > "$TT_BACKUPS/tt-$stamp.dump"
+  # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
+  dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings -czf - . > "$TT_BACKUPS/files-$stamp.tar.gz"
+  # Keep the newest TT_KEEP_BACKUPS of each.
+  for kind in tt files; do
+    ls -1t "$TT_BACKUPS"/"$kind"-* 2>/dev/null | tail -n +"$((TT_KEEP_BACKUPS + 1))" | xargs -r rm -f
+  done
+  say "Backup made: $TT_BACKUPS/tt-$stamp.dump and files-$stamp.tar.gz"
+}
+
+cmd="${1:-status}"; shift || true
+case "$cmd" in
+  status)
+    dc ps
+    say ""
+    say "Treks running now: $(running_treks || echo '?')"
+    ;;
+  logs) dc logs --tail 200 -f "$@" ;;
+  start) need_root; dc up -d ;;
+  stop) need_root; dc stop ;;
+  restart) need_root; dc restart "$@" ;;
+  admin) dc exec app tt-admin "$@" ;;
+  first-admin)
+    [ $# -ge 2 ] || die 'usage: trekker-station first-admin <username> "<Display name>"'
+    dc exec app tt-admin create-user --username "$1" --kind staff --display-name "$2"
+    dc exec -T app tt-admin assign-role --username "$1" --role platform_admin --scope platform
+    say "Done. Open the admin screen (/admin.html), log in as $1 and add the sites, people and roles."
+    ;;
+  demo)
+    need_root
+    dc exec -T app python -m tt_server.demo --out /var/lib/trekker/data/demo.json >/dev/null
+    install -m 600 /dev/null "$TT_HOME/demo-logins.json"
+    dc exec -T app cat /var/lib/trekker/data/demo.json > "$TT_HOME/demo-logins.json"
+    dc exec -T app rm -f /var/lib/trekker/data/demo.json
+    say "Demo site loaded. Logins, PIN and codes (keep private): $TT_HOME/demo-logins.json"
+    ;;
+  backup) backup ;;
+  restore)
+    need_root
+    [ -f "${1:-}" ] || die "usage: trekker-station restore <tt-YYYYMMDD-HHMMSS.dump>"
+    [ "$(running_treks)" = "0" ] || die "a trek is running; close it before restoring"
+    dc stop app worker media
+    dc exec -T db pg_restore -U tt -d tt --clean --if-exists < "$1"
+    files="${1/\/tt-/\/files-}"; files="${files%.dump}.tar.gz"
+    [ -f "$files" ] && dc run --rm -T --no-deps --entrypoint tar app -C /var/lib/trekker/data -xzf - < "$files"
+    dc up -d
+    say "Restored from $1"
+    ;;
+  update)
+    need_root
+    src="${1:-}"; [ -f "$src/deploy/field-station/compose.yaml" ] || die "usage: trekker-station update <folder with the new version>"
+    # TRD T-OPS-2: never during an active trek.
+    if [ "$(running_treks)" != "0" ] && [ "${2:-}" != "--force" ]; then
+      die "a trek is running; updates wait until every trek is closed"
+    fi
+    backup
+    prev="$TT_HOME/src.previous"; rm -rf "$prev"; cp -a "$TT_HOME/src" "$prev"
+    rsync -a --delete --exclude .git --exclude node_modules --exclude dist --exclude .venv --exclude var "$src"/ "$TT_HOME/src"/
+    if ! dc build || ! dc up -d; then
+      say "The new version didn't start; going back to the previous one."
+      rm -rf "$TT_HOME/src"; mv "$prev" "$TT_HOME/src"; dc build && dc up -d
+      die "update failed; the previous version is running again"
+    fi
+    say "Updated. The previous version is kept in $prev until the next update."
+    ;;
+  ca)
+    ip="$(setting TT_STATION_IP)"
+    say "On each phone or tablet, open http://$ip/station-ca.crt and install it as a trusted certificate,"
+    say "then use https://$ip"
+    ;;
+  uninstall)
+    need_root
+    systemctl disable --now trekker-station.service trekker-station-backup.timer 2>/dev/null || true
+    if [ "${1:-}" = "--purge" ]; then
+      dc down --volumes
+      rm -rf "$TT_HOME" /etc/trekker-station
+      say "Removed, with all data. Backups remain in $TT_BACKUPS."
+    else
+      dc down
+      say "Stopped and removed the containers. Data is kept; run with --purge to delete it."
+    fi
+    rm -f /etc/systemd/system/trekker-station.service /etc/systemd/system/trekker-station-backup.{service,timer} \
+      /usr/local/bin/trekker-station
+    systemctl daemon-reload
+    ;;
+  help|-h|--help) sed -n '2,12p' "$0" ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
+esac

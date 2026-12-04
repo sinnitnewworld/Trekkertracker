@@ -81,15 +81,27 @@ class BodyLimit:
                 await _reject(send, limit)
 
 
-# Safe for every page: no framing (clickjacking), no MIME sniffing, no referrer to other sites, no plugins.
-# A full script/style CSP is left for the installer, which knows the media server's address (WebRTC).
-SECURITY_HEADERS = [
+# Full content security policy (T-SEC-9). The screens load nothing from other sites: scripts and styles come from
+# the station, live video is proxied through it (WHEP) and the map, its workers and its tiles are local. Inline
+# styles are allowed (React style attributes and the map library); inline scripts and eval are not.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; "
+       "media-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; "
+       "form-action 'self'")
+# The API explorer (/docs, /redoc) loads its scripts from a CDN, so it keeps the smaller policy.
+CSP_API_EXPLORER = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+_BASE_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"no-referrer"),
-    (b"content-security-policy", b"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"),
     (b"permissions-policy", b"geolocation=(self), camera=(self), microphone=()"),
 ]
+SECURITY_HEADERS = [*_BASE_HEADERS, (b"content-security-policy", CSP.encode())]
+_EXPLORER_HEADERS = [*_BASE_HEADERS, (b"content-security-policy", CSP_API_EXPLORER.encode())]
+
+
+def headers_for(path: str) -> list[tuple[bytes, bytes]]:
+    return _EXPLORER_HEADERS if path in ("/docs", "/redoc", "/docs/oauth2-redirect") else SECURITY_HEADERS
 
 
 class SecurityHeaders:
@@ -100,10 +112,12 @@ class SecurityHeaders:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 
+        extra = headers_for(scope["path"])
+
         async def add(msg):
             if msg["type"] == "http.response.start":
                 have = {k.lower() for k, _ in msg.get("headers", [])}
-                msg["headers"] = list(msg.get("headers", [])) + [h for h in SECURITY_HEADERS if h[0] not in have]
+                msg["headers"] = list(msg.get("headers", [])) + [h for h in extra if h[0] not in have]
             await send(msg)
 
         await self.app(scope, receive, add)

@@ -209,6 +209,15 @@ def test_media_auth_hook_publish_and_read(client, make, db):
     assert auth(action="read", path=path, user="station", password=tok) == 401  # not from this machine
     assert client.post("/media/auth", json={"action": "read", "path": path, "user": "station", "password": tok,
                                             "ip": "127.0.0.1"}).status_code == 200
+    # The installer's container network counts as this machine only when configured.
+    s = get_settings()
+    s.media_reader_networks = "127.0.0.0/8,172.31.250.0/24"
+    try:
+        assert client.post("/media/auth", json={"action": "read", "path": path, "user": "station", "password": tok,
+                                                "ip": "172.31.250.7"}).status_code == 200
+        assert auth(action="read", path=path, user="station", password=tok) == 401
+    finally:
+        s.media_reader_networks = "127.0.0.0/8,::1/128"
     client.post(f"/app/v1/sites/{site.id}/patrols/{body['patrol_id']}/end")
     assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 401  # key revoked
 

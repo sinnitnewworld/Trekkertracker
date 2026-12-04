@@ -1,0 +1,41 @@
+# The field station image (TRD T-OPS-1): the screens, the server, the background process and the media server.
+# Built on the station from this repository by install.sh, or in CI. Build context: the repository root.
+#   docker build -f deploy/field-station/Dockerfile -t trekker-station:local .
+
+# ---- the screens (apps/web, using the design system's source in packages/ui)
+FROM node:22.16.0-bookworm-slim AS web
+WORKDIR /src
+COPY packages/ui/package.json packages/ui/package-lock.json packages/ui/
+RUN cd packages/ui && npm ci --no-audit --no-fund
+COPY apps/web/package.json apps/web/package-lock.json apps/web/
+RUN cd apps/web && npm ci --no-audit --no-fund
+COPY packages/ui packages/ui
+COPY apps/web apps/web
+RUN cd apps/web && npm run build
+
+# ---- the media server (MediaMTX, MIT licence): one static binary from its official image
+FROM bluenviron/mediamtx:1.12.0 AS mediamtx
+
+# ---- the station
+FROM python:3.13.5-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
+    VIRTUAL_ENV=/app/.venv PATH=/app/.venv/bin:$PATH
+# ffmpeg decodes drone video for analysis (tt-vision).
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir uv==0.11.32 \
+    && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin trekker
+WORKDIR /app
+COPY apps/server/pyproject.toml apps/server/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY apps/server/ ./
+RUN uv sync --frozen --no-dev && rm -rf tests
+COPY --from=web /src/apps/web/dist /app/web
+COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
+RUN mkdir -p /var/lib/trekker/data && chown -R trekker:trekker /var/lib/trekker
+USER trekker
+ENV TT_WEB_DIST=/app/web TT_DATA_DIR=/var/lib/trekker/data TT_ROLE=field
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"
+CMD ["uvicorn", "tt_server.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

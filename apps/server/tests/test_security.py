@@ -128,3 +128,8 @@ def test_security_headers_on_every_response(client):
     h = client.get("/health").headers
     assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "DENY"
     assert "frame-ancestors 'none'" in h["content-security-policy"] and h["referrer-policy"] == "no-referrer"
+    # Full policy (T-SEC-9): no scripts from other sites, no inline scripts, no eval.
+    csp = h["content-security-policy"]
+    assert "script-src 'self';" in csp and "default-src 'self'" in csp and "unsafe-eval" not in csp
+    # The API explorer loads its scripts from a CDN, so it keeps the smaller policy.
+    assert "script-src" not in client.get("/docs").headers["content-security-policy"]

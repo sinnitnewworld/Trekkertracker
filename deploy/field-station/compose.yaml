@@ -1,0 +1,111 @@
+# Field station (TRD T-OPS-1). Started by install.sh on Ubuntu LTS, or for a try-out on any laptop with Docker:
+#   docker compose --env-file try.env up -d --build          (see README.md)
+# Every container restarts by itself; with Docker enabled at boot the station comes back after a power cut.
+name: trekker-station
+
+x-app: &app
+  image: trekker-station:${TT_VERSION:-local}
+  build:
+    context: ../..
+    dockerfile: deploy/field-station/Dockerfile
+  restart: unless-stopped
+  networks: [station]
+  volumes:
+    - station-data:/var/lib/trekker/data
+  environment:
+    TT_DATABASE_URL: postgresql+psycopg://tt:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/tt
+    TT_ROLE: field
+    TT_SITE_ID: ${TT_SITE_ID:-}
+    TT_NODE_ID: ${TT_NODE_ID:-field:station}
+    TT_COOKIE_SECURE: "true"
+    TT_LOG_FORMAT: json
+    TT_METRICS_TOKEN: ${TT_METRICS_TOKEN:-}
+    TT_MEDIA_HOST: ${TT_STATION_IP:?set TT_STATION_IP}
+    TT_MEDIA_READ_TOKEN: ${TT_MEDIA_READ_TOKEN:?set TT_MEDIA_READ_TOKEN}
+    TT_MEDIA_AUTH_URL: http://app:8000/media/auth
+    TT_MEDIA_RTSP_INTERNAL: rtsp://media:8554
+    TT_MEDIA_WEBRTC_INTERNAL: http://media:8889
+    TT_MEDIA_READER_NETWORKS: 127.0.0.0/8,::1/128,172.31.250.0/24
+    TT_SMS_PROVIDER: ${TT_SMS_PROVIDER:-log}
+    TT_NIGHT_RULE: ${TT_NIGHT_RULE:-true}
+    TT_CLOUD_URL: ${TT_CLOUD_URL:-}
+    TT_SYNC_TOKEN: ${TT_SYNC_TOKEN:-}
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    networks: [station]
+    environment:
+      POSTGRES_USER: tt
+      POSTGRES_DB: tt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tt -d tt"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: ["tt-worker"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  media:
+    <<: *app
+    # Drones and relay apps push video here; the station's analysis and the dashboard read it (WHEP through the app).
+    command: ["sh", "-c", "tt-vision mediamtx-config > /tmp/mediamtx.yml && exec mediamtx /tmp/mediamtx.yml"]
+    healthcheck: { disable: true }
+    ports:
+      - "1935:1935"          # RTMP (relay apps)
+      - "8554:8554"          # RTSP
+      - "8890:8890/udp"      # SRT
+      - "8189:8189/udp"      # WebRTC media to the dashboard
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  proxy:
+    # HTTPS on the site network with the station's own certificate authority (T-SEC-4). Phones install its
+    # certificate once from http://<station>/station-ca.crt.
+    image: caddy:2.10.0
+    restart: unless-stopped
+    networks: [station]
+    ports:
+      - "${TT_HTTP_PORT:-80}:80"
+      - "${TT_HTTPS_PORT:-443}:443"
+    environment:
+      TT_STATION_IP: ${TT_STATION_IP:?set TT_STATION_IP}
+      TT_STATION_HOST: ${TT_STATION_HOST:-localhost}
+      TT_HTTPS_PORT: ${TT_HTTPS_PORT:-443}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy-data:/data
+    depends_on:
+      app: { condition: service_healthy }
+
+networks:
+  station:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  db-data:
+  station-data:
+  proxy-data:

@@ -10,10 +10,10 @@ Where the build differed from a requirement and you accepted the difference, the
 
 | Status | Count |
 |---|---|
-| Built and tested | 259 |
+| Built and tested | 262 |
 | Partly built | 39 |
 | Built; needs hardware or footage to prove | 17 |
-| Not built | 16 |
+| Not built | 13 |
 | Deferred by decision | 0 |
 | Phase 2 by plan | 6 |
 | **Total** | **337** |
@@ -21,23 +21,20 @@ Where the build differed from a requirement and you accepted the difference, the
 | Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
 | PRD | 82 | 12 | 7 | 1 | 0 | 4 |
-| TRD | 126 | 15 | 10 | 9 | 0 | 2 |
+| TRD | 129 | 15 | 10 | 6 | 0 | 2 |
 | Edge cases | 51 | 12 | 0 | 6 | 0 | 0 |
 
 ## Open items
 
 Everything not fully built, in one list, so nothing is hidden in the tables below.
 
-### Not built (16)
+### Not built (13)
 
 - **F-DRN-13** Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only : 360° analysis waits for TQ8 (.OSV conversion). Upload gives a clear message
 - **T-DRN-6** **Tier 5 dock:** a connector interface (`DroneFleetConnector`) is defined now and implemented in P2.: DroneFleetConnector interface not written (Phase 2 docks)
 - **T-TB-5** Group separation (A5) that matches people moving backwards suggests "Record a turn back?" to the operator and : Suggesting 'Record a turn back?' from group separation is not built (P1)
 - **T-TD-5** **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtu: 360° analysis waits for TQ8
 - **T-UI-10** Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11).: Strings are in the components, not locale files
-- **T-SEC-4** All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled device: TLS on the field LAN is an installation step (T-OPS-1 not built)
-- **T-SEC-5** Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed.: Disk encryption is an installation step; API keys hashed (built)
-- **T-OPS-1** The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if presen: No Docker Compose installer yet
 - **T-OPS-2** Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each up: No signed updates
 - **T-OPS-5** Cloud infrastructure is defined as code. It has separate staging and production environments, with daily backu: No infrastructure as code
 - **E-PWR-2** UPS battery low: No UPS reading
@@ -73,12 +70,11 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **T-UI-8** Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS: CSV and printable page; no server PDF
 - **T-UI-9** Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner.: Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode
 - **T-PRV-5** A record of processing activities is kept for compliance with the DPDP Act 2023 (data categories, purposes, re: Draft record of processing in docs/compliance; needs legal review
-- **T-SEC-7** Dependency scanning and container image scanning run in CI.: pip-audit and npm audit in CI; container scanning waits for images (T-OPS-1)
 - **T-OPS-4** Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 8: Status banner + Station health (worker, disk, GPU, media server, drones, cloud, clock). No MQTT check (no MQTT)
 - **T-OPS-6** Structured JSON logs and metrics (Prometheus format) on both field station and cloud. Field metrics sync as su: JSON logs and /metrics on both (test_observability); field metrics not synced as summaries
 - **E-NET-4** Field LAN router fails: Phones queue scans offline (e2e); LAN redundancy is a hardware/installation item
-- **E-PWR-1** Power cut on the field station: Postgres is crash-safe and the worker resumes; UPS and auto-start are installation items (T-OPS-1 not built)
-- **E-HW-3** Field station laptop dies completely: Cloud copy and paper pack (test_sync; e2e). Restoring a replacement laptop needs the installer (T-OPS-1)
+- **E-PWR-1** Power cut on the field station: the station starts at boot and restarts itself; a UPS is a hardware item
+- **E-HW-3** Field station laptop dies completely: install.sh on the spare, then restore the daily backup; not yet rehearsed on real hardware
 - **E-GEO-3** SRT and video out of sync: SRT matched by time with clock offset; manual offset correction not on screen
 - **E-AI-2** False negatives (people under trees): Rules rely on presence counts, not detections alone; the detector itself is not chosen yet
 - **E-AI-3** Crowds (pilgrimage routes) cause tracker ID switches: Tracker built; untested on crowd footage
@@ -88,6 +84,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **E-SYN-5** Field station on an old schema version (N-2): Accepts schema N and N-1; N-2 refused with a message, no migration path
 - **E-ALT-5** Incident is never closed: Open incidents carried in the shift handover; no reminder after N hours
 - **E-ALT-6** SMS fails permanently (bad number, provider down): Retries with backoff; after 10 minutes the incident page says to use radio. No permanent-failure state
+- **T-SEC-5** Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed.: the installer refuses an unencrypted disk; cloud storage encryption comes with T-OPS-5
 
 ### Built; needs hardware or footage to prove (17)
 
@@ -386,13 +383,13 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-SEC-1 | Staff log in with a password and TOTP. Field station sessions work offline using locally cached, hashed creden | Built and tested | Password + TOTP; offline sessions (test_auth_api) |
 | T-SEC-2 | Every endpoint passes through a permission check against the caller's role assignments and scopes (D61, §10.8) | Built and tested | Every endpoint has a permission dependency (QA code review) |
 | T-SEC-3 | **Node enrolment:** each field station, Checkpoint App and Tracker App session is enrolled with a one-time cod | Built and tested | Node enrolment tokens (test_sync) |
-| T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled device | Not built | TLS on the field LAN is an installation step (T-OPS-1 not built) |
-| T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | Not built | Disk encryption is an installation step; API keys hashed (built) |
+| T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled device | Built and tested | Caddy with the station's own certificate authority; phones install it from /station-ca.crt (CI: station job). RTMP per-stream keys (test_aerial) |
+| T-SEC-5 | Field station disk is fully encrypted. Cloud storage is encrypted at rest. API keys are stored hashed. | Partly built | Installer refuses an unencrypted system disk (install.sh); API keys hashed. Cloud storage encryption comes with the cloud infrastructure (T-OPS-5) |
 | T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken c | Built and tested | Hash-chained audit (test_audit) |
-| T-SEC-7 | Dependency scanning and container image scanning run in CI. | Partly built | pip-audit and npm audit in CI; container scanning waits for images (T-OPS-1) |
+| T-SEC-7 | Dependency scanning and container image scanning run in CI. | Built and tested | pip-audit and npm audit; the station image is scanned with Trivy in CI (high and critical) |
 | T-SEC-8 | Request body limits and safe XML parsing | Built and tested | Body size limits while reading; DOCTYPE/entity XML refused (test_security) |
-| T-SEC-9 | Browser security headers | Built and tested | Security headers on every response (test_security) |
-| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if presen | Not built | No Docker Compose installer yet |
+| T-SEC-9 | Browser security headers | Built and tested | Full content security policy on every screen (test_security); e2e fails if the policy blocks anything on any page |
+| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if presen | Built and tested | install.sh and trekker-station (ADR-030); CI builds the image, starts the containers, checks HTTPS, the certificate download and the security policy, and loads the demo. GPU hand-over needs a machine with an NVIDIA GPU to prove |
 | T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each up | Not built | No signed updates |
 | T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | Built and tested | tt-admin benchmark (test_cli) |
 | T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 8 | Partly built | Status banner + Station health (worker, disk, GPU, media server, drones, cloud, clock). No MQTT check (no MQTT) |
@@ -408,11 +405,11 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | E-NET-3 | Uplink back after days offline | Built and tested | Push and pull in batches until caught up (test_sync) |
 | E-NET-4 | Field LAN router fails | Partly built | Phones queue scans offline (e2e); LAN redundancy is a hardware/installation item |
 | E-NET-5 | A booking arrives after the field station went offline | Built and tested | Provisional registration at the gate (test_booking_checkin) |
-| E-PWR-1 | Power cut on the field station | Partly built | Postgres is crash-safe and the worker resumes; UPS and auto-start are installation items (T-OPS-1 not built) |
+| E-PWR-1 | Power cut on the field station | Partly built | Postgres is crash-safe; the station starts at boot and restarts itself (install.sh). A UPS is a hardware item |
 | E-PWR-2 | UPS battery low | Not built | No UPS reading |
 | E-HW-1 | GPU missing or driver fault | Built and tested | Status shows GPU missing; detector falls back to CPU (status.py, test_status) |
 | E-HW-2 | Disk nearly full | Built and tested | Disk under 20% warns, under 3% is L4 (status.py, test_status) |
-| E-HW-3 | Field station laptop dies completely | Partly built | Cloud copy and paper pack (test_sync; e2e). Restoring a replacement laptop needs the installer (T-OPS-1) |
+| E-HW-3 | Field station laptop dies completely | Partly built | Cloud copy and paper pack (test_sync; e2e). A replacement laptop: install.sh, then restore the daily backup (trekker-station restore) |
 | E-HW-4 | Overheating (sun, enclosed space) | Not built | No temperature reading |
 | E-VID-1 | Live stream stalls or drops | Built and tested | Stalled video marked and shown (test_aerial; status L2) |
 | E-VID-2 | Stream is high latency (DJI Fly RTMP, seconds of delay) | Built and tested | Latency is shown; nothing safety-critical waits on video |

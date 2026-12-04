@@ -167,8 +167,14 @@ Recorded after the QA pass, so the documents match the code. Each one replaces p
 - **Decision:** A hand-checked list (`catalogue/trails.json`) ships with the server and changes only with a release. Each trail's points come from a named published source and only centre the map and size its offline pack. The path is never made up: a trail is linked to a route on the site's published map (from GPX or OpenStreetMap). Drone permission is shown as not checked for every trail. A trek stores only the organiser, trail and group size.
 - **Consequences:** Works offline and needs no scraping or partner agreements. The list goes out of date and must be re-checked each season (date in the file). Trails without reliable points need a GPX track before their map can be made. Organisers are listed from public pages and are not partners.
 
+### ADR-030 — Field station packaging: Docker Compose, Caddy with its own certificate authority, local backups
+- **Status:** Accepted (4 Dec 2026). Builds TRD T-OPS-1, T-SEC-4, T-SEC-9; refines §7.2 and the reverse proxy in doc 1.
+- **Context:** A station must install on an ordinary laptop in a control room, work with no internet, serve phones over HTTPS on the site Wi-Fi and come back after a power cut.
+- **Decision:** One image holds the screens, the server, the background process and MediaMTX (MediaMTX starts the analysis runners itself, so they share the image). Docker Compose runs it with Postgres/PostGIS and **Caddy**, whose internal certificate authority issues the station's certificate with no internet; phones install that authority's certificate once from `http://<station>/station-ca.crt`. Passwords are random, in a root-only file. A systemd unit starts the station at boot; containers restart themselves. A daily local backup (database and evidence files) is kept until the cloud copy (sync) is in use. The image is built on the station from the source the installer is run from, until signed bundles exist (T-OPS-2).
+- **Consequences:** One install command; the same containers can be tried on any laptop with Docker Desktop (`try.env`). Each phone needs a one-time certificate install. Building on the station needs internet once (packages and base images). The CI builds the image, starts it, checks HTTPS and scans the image.
+
 ### Still to build before a live site (not changed by these records)
-- The installer (TRD T-OPS-1): TLS on the field network with a local certificate authority, auto-start, disk encryption, full content security policy.
+- Signed update bundles delivered through sync or USB (TRD T-OPS-2); today `trekker-station update` installs from a folder you trust.
 - A client certificate for field ↔ cloud sync (TRD T-SEC-3), if the cloud is used. Today each station uses a revocable token.
 - MQTT for wearables (TRD T-DEV-1), once the wearable is chosen (O2).
 

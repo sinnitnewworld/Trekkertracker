@@ -86,7 +86,7 @@ table{{width:100%;border-collapse:collapse}} td,th{{border:1px solid #444;paddin
 @media screen{{body{{max-width:900px;margin:24px auto;padding:0 16px}} .print{{position:sticky;top:0;background:#fff;padding:8px 0}}}}
 @media print{{.print{{display:none}}}}
 </style></head><body>
-<div class="print"><button onclick="print()">Print or save as PDF</button></div>
+<div class="print"><button type="button" data-print>Print or save as PDF</button></div><script src="/print.js" defer></script>
 <h1>Paper pack: {E(route.name)}, {trek.start_date:%d %b %Y} at {trek.start_time:%H:%M}</h1>
 <p class="muted">{E(site.name)} · printed {printed} · use only if the field station and phones are down. Record everything; enter it into the system later.</p>
 {"<p><b>Open incidents when printed: " + ", ".join(E(i.code) for i in open_inc) + "</b></p>" if open_inc else ""}

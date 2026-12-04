@@ -89,9 +89,42 @@ jobs:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
 
+  station:
+    # T-OPS-1: build the field station image and start it the way the installer does (Docker Compose, HTTPS with
+    # the station's own certificate), then check it answers. T-SEC-7: scan the image for known vulnerabilities.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: deploy/field-station
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer scripts
+        run: |
+          bash -n install.sh && bash -n trekker-station
+          ./install.sh --dry-run --allow-unencrypted --ip 127.0.0.1
+      - run: docker compose --env-file try.env up -d --build
+      - name: The station answers over HTTPS, with the full security policy and the certificate for phones
+        run: |
+          for i in $(seq 1 90); do curl -skf https://127.0.0.1:8443/health >/dev/null && break; sleep 2; done
+          curl -skf https://127.0.0.1:8443/health
+          curl -sk -D - -o /dev/null https://127.0.0.1:8443/ | grep -i "content-security-policy: default-src 'self'"
+          curl -sf http://127.0.0.1:8080/station-ca.crt | openssl x509 -noout -subject
+          test "$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:8443/media/auth)" = 404
+          docker compose --env-file try.env exec -T app python -m tt_server.demo --out /tmp/demo.json >/dev/null
+          test "$(docker compose --env-file try.env ps --status running --services | sort | tr '\n' ' ')" = "app db media proxy worker "
+      - if: failure()
+        run: docker compose --env-file try.env ps -a && docker compose --env-file try.env logs --tail 200
+      - name: Scan the station image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: trekker-station:local
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
   dependencies:
     # T-SEC-7: known vulnerabilities in the packages we ship. Fails on high or critical findings.
-    # Container image scanning is added with the Docker Compose install (T-OPS-1), which has no images yet.
+    # The station image is scanned in the station job.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

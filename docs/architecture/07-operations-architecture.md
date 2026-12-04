@@ -24,6 +24,8 @@ flowchart LR
 
 ## 7.2 Field station provisioning
 
+> **As built (ADR-030):** steps 1–2 are `deploy/field-station/install.sh` (see its README): it checks for disk encryption, installs Docker from Ubuntu's packages, builds the station image from the copied source (a signed bundle comes with T-OPS-2), sets up HTTPS with the station's own certificate authority, start at boot and a daily local backup. Step 3 (enrolment from the cloud) uses the existing one-time code and token; the client certificate is still to do (T-SEC-3).
+
 1. Install Ubuntu LTS with full-disk encryption on the hardware chosen for O3.
 2. Run the installer: it installs Docker and drivers, detects GPU/TensorRT, and pulls the bundle.
 3. **Enrol** with a one-time code from the cloud admin. The station receives its node certificate, `site_id`, config, offline pack, models and staff credentials.

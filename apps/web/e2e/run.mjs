@@ -47,7 +47,7 @@ async function audit(page, where) {
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(100);
-    if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: axeSource });
+    if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(axeSource); // not a <script> tag: the page's CSP forbids inline scripts
     const res = await page.evaluate(async () => {
       const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
       return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')), count: v.nodes.length }));
@@ -92,7 +92,11 @@ function stopVision() {
 const errors = [];
 async function context(opts) {
   const ctx = await browser.newContext({ baseURL: base, ...opts });
-  ctx.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
+  ctx.on('page', (p) => {
+    p.on('pageerror', (e) => errors.push(e.message));
+    // The content security policy (T-SEC-9) must not block anything the screens need.
+    p.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(`CSP: ${m.text()}`); });
+  });
   return ctx;
 }
 
@@ -838,7 +842,7 @@ try {
     if (bad.length) throw new Error(bad.map((f) => `${f.where} [${f.scheme}] ${f.id}: ${f.help} (${f.count}) ${f.nodes.join(' | ')}`).join('\n'));
   });
 
-  await check('no script errors on any page', async () => {
+  await check('no script errors and nothing blocked by the security policy on any page', async () => {
     if (errors.length) throw new Error(errors.join('\n'));
   });
 } catch {

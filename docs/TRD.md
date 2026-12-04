@@ -539,7 +539,7 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 | T-SEC-6 | The audit log is append-only with a hash chain (`prev_hash`). The chain is checked during sync, and a broken chain raises an alert. | P0 |
 | T-SEC-7 | Dependency scanning and container image scanning run in CI. | P0 |
 | T-SEC-8 | Request bodies are limited while they are read: 1 MB on the internet-facing API (`/api/v1`: partners, tracker gateways), 16 MB elsewhere; drone video uploads stream to disk with their own length check. Route files (GPX, KML) that declare a DOCTYPE or XML entities are refused. (QA security review, 4 Dec 2026) | P0 |
-| T-SEC-9 | Every response carries browser security headers: no framing by other sites, no MIME sniffing, no referrer. A full content security policy is set by the installer, which knows the media server's address. | P0 |
+| T-SEC-9 | Every response carries browser security headers: no framing by other sites, no MIME sniffing, no referrer. **As built:** the server sets a full content security policy on every screen (scripts, styles, connections, workers and media only from the station; no inline scripts or eval); live video reaches the dashboard through the station (WHEP), so no other address is needed. The API explorer (`/docs`) keeps the smaller policy because it loads from a CDN. | P0 |
 
 ---
 
@@ -562,7 +562,7 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 
 | ID | Requirement | Priority |
 |---|---|---|
-| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if present and falling back to CPU. It also sets up TLS on the field network (local certificate authority), auto-start after a power cut, disk encryption and the full content security policy. **Not built yet; required before the first live site.** | P0 |
+| T-OPS-1 | The field station installs with one command (Docker Compose) on Ubuntu LTS, picking up CUDA/TensorRT if present and falling back to CPU. It also sets up TLS on the field network (local certificate authority), auto-start after a power cut, disk encryption and the full content security policy. **As built (ADR-030):** `deploy/field-station/install.sh` on Ubuntu 22.04/24.04 builds one image (screens, server, background process, MediaMTX) and runs it with the database and a Caddy HTTPS proxy under Docker Compose; it refuses an unencrypted system disk (unless `--allow-unencrypted` on a test machine), writes random passwords to a root-only settings file, starts at boot and restarts after a crash or power cut, makes a daily backup, and passes an NVIDIA GPU to the containers when the NVIDIA container toolkit is present (CPU otherwise). `trekker-station` runs status, logs, backup and restore, first admin, demo and update (refused while a trek is running). `try.env` runs the same containers on any laptop with Docker Desktop for trying it out. | P0 |
 | T-OPS-2 | Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each update has a rollback path. | P0 |
 | T-OPS-3 | A hardware benchmark command reports the fps and latency each model achieves on that machine, to inform O3. | P0 |
 | T-OPS-4 | Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 80 %. The background process (D70) writes a heartbeat; if it stops, the status line on every screen shows level 4 (red). | P0 |
@@ -685,5 +685,5 @@ Items carried over from the PRD stay open. The others are new technical question
 | TQ5 | **Closed by D72 (4 Dec 2026):** Protomaps OpenStreetMap build (ODbL) and Copernicus GLO-30 terrain; no satellite imagery | TRD | T-UI-6 |
 | TQ6 | **Weather forecast provider** for the live feed (D57): coverage of Indian mountain areas, licence, cost | TRD | T-WX-3 |
 | TQ7 | **LoRa radios and satellite messenger service** for camps (D56); choose together with the wearable (O2), since some trackers do both | TRD | T-MD-7, T-MD-8 |
-| LS1 | **Before the first live site:** the installer with TLS on the field network, auto-start and disk encryption (T-OPS-1); a client certificate for field ↔ cloud sync in addition to the token (T-SEC-3), if the cloud is used; an independent penetration test | QA pass, 4 Dec 2026 | Going live |
+| LS1 | **Before the first live site:** ~~the installer with TLS on the field network, auto-start and disk encryption (T-OPS-1)~~ built 4 Dec 2026 (ADR-030); a client certificate for field ↔ cloud sync in addition to the token (T-SEC-3), if the cloud is used; an independent penetration test | QA pass, 4 Dec 2026 | Going live |
 | TQ8 | **Avata 360 `.OSV` 360° files:** how to convert them to standard frames for analysis (DJI desktop software or direct decoding) (V5) | TRD | T-TD-5 (360° analysis) |

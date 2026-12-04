@@ -2,9 +2,21 @@
 
 For you to try the whole build on the demo, without a drone. About 2 hours. Tick each row, or note what went wrong and on which device.
 
-**Start it** as in [R1 build notes, "How to try it now"](../releases/R1-progress.md#how-to-try-it-now-acceptance-testing): build the screens, run the migrations, make the demo, start the server **and** `tt-worker`. Use a laptop, a tablet and two phones on the same Wi-Fi, with HTTPS for the phones. Logins, PIN, device code and wristband codes are in the demo output. Add each authenticator secret to an authenticator app.
+**Start it** with the installer: on your own laptop with Docker Desktop (quickest), or on the Ubuntu station laptop. Steps in [deploy/field-station/README.md](../../deploy/field-station/README.md); section 0 below checks the install itself. The developer way (build, migrate, run the server and `tt-worker` by hand) is in the [R1 build notes](../releases/R1-progress.md#how-to-try-it-now-acceptance-testing).
 
 **What to look for everywhere:** plain words, no jargon; a status always has an icon and a word; red only when something needs action now; nothing scrolls sideways on a phone; times in 24-hour format; the status line at the top of every staff screen.
+
+## 0. Install
+
+| # | Who | Do this | You should see | ✓ |
+|---|---|---|---|---|
+| I1 | You, own laptop with Docker Desktop | In `deploy/field-station`: `docker compose --env-file try.env up -d --build`, then `docker compose --env-file try.env exec app python -m tt_server.demo` | The demo logins printed; https://localhost:8443 opens after the certificate warning | |
+| I2 | Site lead, Ubuntu station laptop (encrypted disk) | `sudo deploy/field-station/install.sh --demo` | Each step ticked, then the addresses, "Demo logins (private)" and the backup and BIOS notes | |
+| I3 | Site lead | Run it once on an **unencrypted** test laptop without `--allow-unencrypted` | Stops: "the system disk is not encrypted…" | |
+| I4 | Guide, phone | Open `http://<station>/station-ca.crt`, install the certificate, then `https://<station>/checkpoint.html` | No certificate warning; the camera scan works | |
+| I5 | Site lead | Pull the station's power plug, then switch it on again | Within about 2 minutes the dashboard is back with the same data, no one ran a command | |
+| I6 | Site lead | `sudo trekker-station backup`, then `trekker-station status` | A backup file in /var/lib/trekker-station/backups; every part "running" | |
+| I7 | Site lead, during a running trek | `sudo trekker-station update <folder>` | Refused: "a trek is running; updates wait until every trek is closed" | |
 
 ## A. Set up (platform admin and site lead)
 

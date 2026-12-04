@@ -49,7 +49,7 @@ flowchart TB
 flowchart TB
   subgraph FIELD["FIELD STATION (one per site) — Docker Compose on Ubuntu LTS"]
     direction TB
-    RP["Reverse proxy + local CA<br/>(TLS on LAN, with the installer)"]
+    RP["Reverse proxy + local CA<br/>(Caddy, TLS on LAN, ADR-030)"]
     API["server: api<br/>FastAPI REST + overlay WebSocket"]
     VIS["vision workers<br/>(1 process per live stream)"]
     RUL["tt-worker: rules<br/>expected presence, A1–A12"]

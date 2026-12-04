@@ -27,13 +27,18 @@ Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code r
 | 5 | No browser security headers. | The screens could be framed by another site (clickjacking). | Every response sends `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, and a permissions policy. | `test_security_headers_on_every_response` |
 | 6 | Starlette 0.41.3 and pytest 8.3.4 had known vulnerabilities (pip-audit in CI). | Several Starlette advisories affect request handling on internet-facing servers. | FastAPI 0.165.1 with Starlette 1.10.0, pytest 9.2.0. All tests pass on the new versions. | CI `dependencies` job |
 
+## Closed by the installer (4 Dec 2026, ADR-030)
+
+- **TLS on the field LAN:** Caddy with the station's own certificate authority; plain HTTP only hands out the certificate and redirects.
+- **Full content security policy:** set by the server on every screen; the browser tests fail if it blocks anything.
+- **Disk encryption:** the installer refuses an unencrypted system disk (test machines can override).
+- **Container image scanning:** Trivy in CI, high and critical findings fail the build.
+- `/media/auth` and `/metrics` are not reachable through the HTTPS proxy.
+
 ## Still open
 
 | Item | Why it matters | When |
 |---|---|---|
-| TLS on the field LAN | Logins on the station's Wi-Fi are sent in clear text until the installer sets up the local certificate authority. **Don't use on a site before this.** | With the installer (T-OPS-1) |
-| Full content security policy (scripts, styles, connections) | Would limit damage from any injected script. Needs the media server's address, known at install time. | With the installer |
 | Field ↔ cloud uses a node token, not mutual TLS | A leaked token lets someone push data for that site until revoked. Revoke is built. | Before the cloud goes live |
-| Disk encryption on the field station | A stolen laptop exposes the database. | Installation step |
-| Container image scanning | No images yet. | With the installer |
+| Station passwords in a root-only file | Anyone with root on the station laptop can read them; the disk is encrypted, so a stolen, powered-off laptop doesn't expose them. | Accepted |
 | Independent penetration test | This review is by the team that built it. | Before the first live site |
