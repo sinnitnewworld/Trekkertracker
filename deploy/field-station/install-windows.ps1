@@ -28,6 +28,9 @@ $Cli = Join-Path $TT_HOME "bin\trekker-station.ps1"
 function Step([string]$m) { Write-Host ""; Write-Host "== $m" }
 function Note([string]$m) { Write-Host "   $m" }
 function Die([string]$m) { Write-Host ""; Write-Host "Stopped: $m" -ForegroundColor Red; exit 1 }
+# Runs a program and drops what it writes to its error output. Windows PowerShell 5.1 would otherwise turn that output
+# into an error that stops this script ($ErrorActionPreference = "Stop"). Check $LASTEXITCODE afterwards.
+function Quiet([scriptblock]$b) { $ErrorActionPreference = "Continue"; & $b 2>$null }
 function Run([scriptblock]$b, [string]$what) { if ($DryRun) { Note "would $what" } else { & $b } }
 
 # ------------------------------------------------------------------ 1. the computer
@@ -44,7 +47,7 @@ try {
     $encrypted = ($vol.ProtectionStatus -eq "On") -or ("$($vol.VolumeStatus)" -eq "FullyEncrypted" -and "$($vol.ProtectionStatus)" -ne "Off")
 } catch {
     # Windows Home has no BitLocker tools; its "Device encryption" also shows in manage-bde.
-    $mb = (manage-bde -status $env:SystemDrive 2>$null) -join "`n"
+    $mb = (Quiet { manage-bde -status $env:SystemDrive }) -join "`n"
     $encrypted = $mb -match "Protection On"
 }
 if ($encrypted) { Note "Disk encryption: on" }
@@ -73,7 +76,7 @@ $HostName = "$($env:COMPUTERNAME.ToLower()).local"
 Step "Docker Desktop"
 $dockerOk = $false
 if (Get-Command docker -ErrorAction SilentlyContinue) {
-    $osType = (& docker info --format "{{.OSType}}" 2>$null)
+    $osType = (Quiet { docker info --format "{{.OSType}}" })
     $dockerOk = ($LASTEXITCODE -eq 0)
     if ($dockerOk -and $osType -ne "linux") {
         $msg = "Docker is in Windows-containers mode; right-click the Docker icon and choose 'Switch to Linux containers', then run this again"
@@ -89,7 +92,7 @@ Note "In Docker Desktop > Settings > General, turn on 'Start Docker Desktop when
 
 $gpu = "0"
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
-    & nvidia-smi -L *> $null
+    Quiet { nvidia-smi -L } | Out-Null
     if ($LASTEXITCODE -eq 0) { $gpu = "1"; Note "NVIDIA GPU found: person detection will use it (Docker Desktop passes it through WSL 2)" }
 }
 if ($gpu -eq "0") { Note "No NVIDIA GPU: person detection runs on the processor, 1 analysed frame a second (D74)" }

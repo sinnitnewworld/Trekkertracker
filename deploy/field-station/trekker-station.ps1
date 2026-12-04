@@ -45,10 +45,13 @@ function Dc {
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($args -join ' ') failed" }
 }
 
+# Runs a program and drops what it writes to its error output. Windows PowerShell 5.1 would otherwise turn that output
+# into an error that stops this script ($ErrorActionPreference = "Stop"). Check $LASTEXITCODE afterwards.
+function Quiet([scriptblock]$b) { $ErrorActionPreference = "Continue"; & $b 2>$null }
 function Running-Treks {
     try {
-        $n = & docker compose --project-directory $Here --env-file $TT_ENV -f (Join-Path $Here "compose.yaml") `
-            exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" 2>$null
+        $n = Quiet { docker compose --project-directory $Here --env-file $TT_ENV -f (Join-Path $Here "compose.yaml") `
+            exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" }
         return ("$n").Trim()
     } catch { return "?" }
 }
