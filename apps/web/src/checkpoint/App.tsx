@@ -11,6 +11,8 @@ import { TurnBackForm } from './TurnBack';
 import { SplitMergeForm } from './Split';
 import { ReplaceForm } from './Replace';
 import type { DayPack, Notice } from './types';
+import { t, tx } from '../shared/i18n';
+import { LanguagePicker } from '../shared/Language';
 import { REJECT } from './types';
 
 type Result = { error?: { title: string }; rejected?: { id: string; code: string }[]; merged?: string[]; assigned_group_codes?: Record<string, string> };
@@ -19,12 +21,12 @@ function describe(item: OutboxItem, r: Result): Notice {
   const base = { id: item.id, at: new Date().toISOString() };
   if (r.error) return { ...base, ok: false, text: `${item.label}: ${r.error.title}` };
   if (r.rejected?.length) {
-    const why = [...new Set(r.rejected.map((x) => REJECT[x.code] ?? x.code))].join('; ');
-    return { ...base, ok: false, text: `${item.label}: ${r.rejected.length} not accepted (${why})` };
+    const why = [...new Set(r.rejected.map((x) => (REJECT[x.code] ? t(REJECT[x.code]) : x.code)))].join('; ');
+    return { ...base, ok: false, text: `${item.label}: ${t('{n} not accepted ({why})', { n: r.rejected.length, why })}` };
   }
   const codes = Object.values(r.assigned_group_codes ?? {});
-  const merged = r.merged?.length ? ` (${r.merged.length} repeat scan merged)` : '';
-  return { ...base, ok: true, text: `${item.label}: done${codes.length ? `, group ${codes.join(', ')}` : ''}${merged}` };
+  const merged = r.merged?.length ? ` ${t('({n} repeat scan merged)', { n: r.merged.length })}` : '';
+  return { ...base, ok: true, text: `${item.label}: ${codes.length ? t('done, group {codes}', { codes: codes.join(', ') }) : t('done')}${merged}` };
 }
 
 function Setup({ onSave }: { onSave: (token: string) => void }) {
@@ -33,13 +35,14 @@ function Setup({ onSave }: { onSave: (token: string) => void }) {
     <div className="center-page">
       <form className="narrow stack-lg" onSubmit={(e) => { e.preventDefault(); onSave(token.trim()); }}>
         <div className="stack">
-          <h1 className="text-title">Set up this phone</h1>
-          <p className="muted">Ask the site lead for this phone's device code. You only do this once.</p>
+          <LanguagePicker />
+          <h1 className="text-title">{t('Set up this phone')}</h1>
+          <p className="muted">{t("Ask the site lead for this phone's device code. You only do this once.")}</p>
         </div>
         <Card>
           <div className="stack">
-            <TextField id="device" label="Device code" mono value={token} onChange={(e) => setToken(e.target.value)} required autoComplete="off" />
-            <Button type="submit" variant="primary" block>Save</Button>
+            <TextField id="device" label={t('Device code')} mono value={token} onChange={(e) => setToken(e.target.value)} required autoComplete="off" />
+            <Button type="submit" variant="primary" block>{t('Save')}</Button>
           </div>
         </Card>
       </form>
@@ -61,31 +64,32 @@ function PinLogin({ device, onDone, onReset }: { device: string; onDone: () => v
         finally { setBusy(false); }
       }}>
         <div className="stack">
-          <h1 className="text-title">Checkpoint</h1>
-          <p className="muted">Log in with your guide name and PIN.</p>
+          <LanguagePicker />
+          <h1 className="text-title">{t('Checkpoint')}</h1>
+          <p className="muted">{t('Log in with your guide name and PIN.')}</p>
         </div>
         <Card>
           <div className="stack">
-            <TextField id="guide" label="Guide name" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
-            <TextField id="pin" label="PIN" type="password" inputMode="numeric" mono value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} required autoComplete="off" />
+            <TextField id="guide" label={t('Guide name')} value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
+            <TextField id="pin" label={t('PIN')} type="password" inputMode="numeric" mono value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} required autoComplete="off" />
             {error && <p className="notice is-error" role="alert">{error}</p>}
-            <Button type="submit" variant="primary" loading={busy} block>Log in</Button>
+            <Button type="submit" variant="primary" loading={busy} block>{t('Log in')}</Button>
           </div>
         </Card>
-        <Button variant="ghost" onClick={onReset}>This isn't the right device code</Button>
+        <Button variant="ghost" onClick={onReset}>{t("This isn't the right device code")}</Button>
       </form>
     </div>
   );
 }
 
 const TABS = [
-  { id: 'checkin', label: 'Check in' },
-  { id: 'scan', label: 'Scan' },
-  { id: 'rollcall', label: 'Roll call' },
-  { id: 'checkout', label: 'Check out' },
-  { id: 'turnback', label: 'Turn back' },
-  { id: 'split', label: 'Split or join' },
-  { id: 'replace', label: 'New wristband' },
+  { id: 'checkin', label: tx('Check in') },
+  { id: 'scan', label: tx('Scan') },
+  { id: 'rollcall', label: tx('Roll call') },
+  { id: 'checkout', label: tx('Check out') },
+  { id: 'turnback', label: tx('Turn back') },
+  { id: 'split', label: tx('Split or join') },
+  { id: 'replace', label: tx('New wristband') },
 ] as const;
 
 export function CheckpointApp() {
@@ -132,8 +136,8 @@ export function CheckpointApp() {
   useEffect(() => {
     if (state !== 'in') return;
     void loadPack();
-    const t = window.setInterval(loadPack, 120000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(loadPack, 120000);
+    return () => window.clearInterval(timer);
   }, [state, loadPack]);
 
   if (!device) return <Setup onSave={setDevice} />;
@@ -142,8 +146,8 @@ export function CheckpointApp() {
   if (!activeSite) {
     return (
       <div className="mobile-page">
-        <h1 className="text-title">Choose a site</h1>
-        {sites.length === 0 ? <EmptyState title="No sites" text="You don't have check-in access at any site." />
+        <h1 className="text-title">{t('Choose a site')}</h1>
+        {sites.length === 0 ? <EmptyState title={t('No sites')} text={t("You don't have check-in access at any site.")} />
           : sites.map((s) => <Button key={s.id} block onClick={() => setSiteId(s.id)}>{s.name}</Button>)}
       </div>
     );
@@ -159,35 +163,36 @@ export function CheckpointApp() {
     <div className="mobile-page">
       <header className="row-between">
         <div>
-          <h1 className="text-heading">{site?.name ?? 'Checkpoint'}</h1>
+          <h1 className="text-heading">{site?.name ?? t('Checkpoint')}</h1>
           <p className="muted text-small">
-            {pack ? `Day list loaded ${hhmm(pack.generated_at)}` : 'Day list not loaded'}
+            {pack ? t('Day list loaded {time}', { time: hhmm(pack.generated_at) }) : t('Day list not loaded')}
             {packError && ` · ${packError}`}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={logout}>Log out</Button>
+        <Button variant="ghost" size="sm" onClick={logout}>{t('Log out')}</Button>
       </header>
+      <LanguagePicker />
 
       <div className="sticky-bar" role="status">
         {queued.length === 0 ? (
-          <Badge tone="ok" icon="check">Everything sent</Badge>
+          <Badge tone="ok" icon="check">{t('Everything sent')}</Badge>
         ) : (
           <div className="row-between">
-            <Badge tone="warning" icon="sync">{queued.length} waiting to send</Badge>
-            <Button size="sm" onClick={() => void box.flush()}>Send now</Button>
+            <Badge tone="warning" icon="sync">{t('{n} waiting to send', { n: queued.length })}</Badge>
+            <Button size="sm" onClick={() => void box.flush()}>{t('Send now')}</Button>
           </div>
         )}
-        {queued[0]?.lastError && <p className="muted text-small"><Icon name="offline" /> {queued[0].lastError}. Saved on this phone; it sends when there's a connection.</p>}
+        {queued[0]?.lastError && <p className="muted text-small"><Icon name="offline" /> {queued[0].lastError}. {t("Saved on this phone; it sends when there's a connection.")}</p>}
       </div>
 
-      <nav className="tabs" aria-label="Checkpoint tasks">
-        {TABS.map((t) => (
-          <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>{t.label}</button>
+      <nav className="tabs" aria-label={t('Checkpoint tasks')}>
+        {TABS.map((x) => (
+          <button key={x.id} className={`tab${tab === x.id ? ' is-active' : ''}`} aria-current={tab === x.id ? 'page' : undefined} onClick={() => setTab(x.id)}>{t(x.label)}</button>
         ))}
       </nav>
 
       {!pack ? (
-        <Card><EmptyState icon="offline" title="Day list not loaded" text="Connect once to load today's treks and bookings. After that this phone works offline." action={<Button onClick={loadPack}>Try again</Button>} /></Card>
+        <Card><EmptyState icon="offline" title={t('Day list not loaded')} text={t("Connect once to load today's treks and bookings. After that this phone works offline.")} action={<Button onClick={loadPack}>{t('Try again')}</Button>} /></Card>
       ) : (
         <>
           {tab === 'checkin' && <CheckInForm siteId={activeSite} pack={pack} add={add} />}
@@ -201,7 +206,7 @@ export function CheckpointApp() {
       )}
 
       {notices.length > 0 && (
-        <Card title="Recent" actions={<Button variant="ghost" size="sm" onClick={() => setNotices([])}>Clear</Button>}>
+        <Card title={t('Recent')} actions={<Button variant="ghost" size="sm" onClick={() => setNotices([])}>{t('Clear')}</Button>}>
           <ul className="list">
             {notices.slice(0, 10).map((n) => (
               <li key={n.id}>

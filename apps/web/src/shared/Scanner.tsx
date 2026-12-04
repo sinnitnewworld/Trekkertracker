@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@trekker-tracker/ui';
+import { t } from './i18n';
 
 interface Detector { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> }
 declare global { interface Window { BarcodeDetector?: new (o: { formats: string[] }) => Detector } }
@@ -30,7 +31,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
         };
         void tick();
       } catch {
-        setError("Can't open the camera. Allow camera access, or type the code.");
+        setError(t("Can't open the camera. Allow camera access, or type the code."));
       }
     })();
     return () => {
@@ -43,7 +44,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
   return (
     <div className="stack">
       {error ? <p className="notice is-error">{error}</p> : <div className="scanner"><video ref={video} muted playsInline /></div>}
-      <Button onClick={onClose} block>Stop scanning</Button>
+      <Button onClick={onClose} block>{t('Stop scanning')}</Button>
     </div>
   );
 }

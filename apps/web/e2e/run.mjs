@@ -365,6 +365,24 @@ try {
     await d.getByText('Turn back approved. Tell the guide by radio.').waitFor();
   });
 
+  // The language switch (T-UI-10): the guide's screens in Kannada and Hindi, then back to English.
+  async function language(page, code) {
+    await Promise.all([page.waitForEvent('load'), page.getByLabel(/^Language/).selectOption(code)]);
+    await page.evaluate(() => document.fonts.ready);
+  }
+  await check('checkpoint: the guide screens in Kannada and Hindi', async () => {
+    for (const [code, tab, sent] of [['kn', 'ಚೆಕ್-ಇನ್', 'ಎಲ್ಲವೂ ಕಳುಹಿಸಲಾಗಿದೆ'], ['hi', 'चेक-इन', 'सब भेज दिया गया']]) {
+      await language(cp, code);
+      await cp.getByText(sent).waitFor();
+      const lang = await cp.evaluate(() => document.documentElement.lang);
+      if (lang !== `${code}-IN`) throw new Error(`the page says its language is ${lang}`);
+      await cp.getByRole('button', { name: tab, exact: true }).click();
+      await snap(cp, `${shots}/checkpoint-${code}-phone.png`);
+    }
+    await language(cp, 'en');
+    await cp.getByText('Everything sent').waitFor();
+  });
+
   // ---------------------------------------------------------------- Tracker App (phone)
   const trk = await context({ ...devices['iPhone 13'], geolocation: { latitude: 13.2001, longitude: 75.705 }, permissions: ['geolocation'] });
   const t = await trk.newPage();
@@ -382,6 +400,13 @@ try {
   await check('tracker: stop sharing', async () => {
     await t.getByRole('button', { name: 'Stop sharing' }).click();
     await t.getByText('You stopped sharing.').waitFor();
+  });
+
+  await check("tracker: the group leader's screen in Kannada", async () => {
+    await language(t, 'kn');
+    await t.getByRole('heading', { name: 'ನಿಮ್ಮ ಗುಂಪಿನ ಸ್ಥಳ ಹಂಚಿಕೊಳ್ಳಿ' }).waitFor();
+    await snap(t, `${shots}/tracker-kn-phone.png`);
+    await language(t, 'en');
   });
 
   await check('checkpoint: check-out at the exit ends the wristband', async () => {

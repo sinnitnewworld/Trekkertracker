@@ -11,8 +11,8 @@
 
 | Check | How | Result | Details |
 |---|---|---|---|
-| Requirements (PRD, TRD, edge cases) | Every one of the 337 requirement IDs looked up in the code and tests | 262 built and tested, 39 partly, 17 built but need hardware or footage to prove, 13 not built, 6 Phase 2 by plan (updated after the offline map pack, D72, the trail list, D73, and the installer, ADR-030) | [traceability.md](traceability.md) |
-| Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
+| Requirements (PRD, TRD, edge cases) | Every one of the 337 requirement IDs looked up in the code and tests | 262 built and tested, 40 partly, 17 built but need hardware or footage to prove, 12 not built, 6 Phase 2 by plan (updated after the offline map pack, D72, the trail list, D73, the installer, ADR-030, and Kannada and Hindi on the phone screens) | [traceability.md](traceability.md) |
+| Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 11 partly, 2 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
 | Architecture | Containers, communication, deployment compared with docs/architecture | 8 differences (the map difference is closed by D72, the installer by ADR-030); signed updates and mutual TLS remain | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
 | Accessibility | axe-core (WCAG 2.1 A and AA) on every screenshot, light and dark mode; touch-target size check on phones and tablets | No serious or critical findings | `apps/web/e2e/run.mjs` |
@@ -24,7 +24,7 @@
 | Suite | Result |
 |---|---|
 | Server (pytest, real Postgres + PostGIS) | **173 pass** |
-| Browser (Playwright, fresh demo database, axe on every screen) | **55 checks pass** |
+| Browser (Playwright, fresh demo database, axe on every screen) | **57 checks pass** |
 | Field station install (CI: builds the image, starts it with Docker Compose, checks HTTPS, the certificate download and the security policy, loads the demo; Trivy image scan) | See CI on the branch |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
 | Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
@@ -62,7 +62,7 @@ The full list is in [traceability.md](traceability.md) under "Open items". The o
 * Evidence pictures around alerts instead of continuous video recording (D71).
 
 **Not built**
-* Translations (strings are not in locale files yet).
+* Translations for the dashboard (the phone screens are in Kannada and Hindi since 4 Dec 2026, §4c).
 * MQTT wearable ingest, UPS and temperature readings, "camera not facing the ground" warning, automatic zone check from telemetry, erasure requests, moving a station to another site, season calendar and quotas, "not visible from the air" zones, the "Record a turn back?" suggestion.
 
 ## 4a. Offline map pack (added after the QA pass, D72)
@@ -78,6 +78,16 @@ Built: the pack maker on the station, the detailed map with hill shading and con
 Built: a catalogue of 40 trails run by 16 organisers (national companies, YHAI, and Bengaluru and Maharashtra weekend groups), grouped by where the organiser is based and by state, a **Plan a trek from the trail list** form on the Treks page (organiser, trail, group size, start date and time), the trail's facts and sources, its offline map, linking the trail to a route on the site's map, and a warning when that route is more than 5 km from the trail's known points. Tested in test_map_pack and the browser suite (e2e: plan from the trail list). **Drone permission is not checked for any trail.** 14 trails have no reliable points yet and need a GPX track. The demo's trail map (Kudremukh) uses made-up terrain; make real packs on the station (UAT A16).
 
 ![Plan a trek](../releases/screens/dashboard-plan-trek-desktop.png)
+
+## 4c. Kannada and Hindi on the phone screens (added after the QA pass, T-UI-10)
+
+Built: the guides' checkpoint screens, the group leaders' tracker page and the pilot page are in English, Kannada and Hindi. A phone set to Kannada or Hindi opens in that language; a **Language · ಭಾಷೆ · भाषा** switch on each screen changes it. The Kannada and Devanagari letters come with the app (Noto Sans, OFL), so they show on phones and laptops without those fonts. The texts live in `apps/web/src/locales/kn.json` and `hi.json` (English is the key, so a missing word shows in English, never blank), and CI fails if any text on these screens has no translation (`scripts/check-locales.mjs`). The browser suite switches the guide screens to Kannada and Hindi and the tracker page to Kannada, with the accessibility audit on each.
+
+**Not done:** the dashboard and the other office screens are English. Messages that come from the station (for example "Wrong PIN") are English. Lines already under **Recent** on a guide's phone stay in the language they were written in. **The translations were written without a native speaker:** have a Kannada-speaking and a Hindi-speaking guide check them before a site relies on them (UAT C10).
+
+| Checkpoint, Kannada | Checkpoint, Hindi | Tracker, Kannada |
+|---|---|---|
+| ![Checkpoint in Kannada](../releases/screens/checkpoint-kn-phone.png) | ![Checkpoint in Hindi](../releases/screens/checkpoint-hi-phone.png) | ![Tracker in Kannada](../releases/screens/tracker-kn-phone.png) |
 
 ## 5. Your acceptance testing
 

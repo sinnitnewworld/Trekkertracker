@@ -76,6 +76,9 @@ jobs:
         working-directory: apps/web
       - run: npx tsc --noEmit -p .
         working-directory: apps/web
+      - name: Kannada and Hindi on the phone screens are complete (T-UI-10)
+        run: node scripts/check-locales.mjs
+        working-directory: apps/web
       - run: uv sync --frozen
         working-directory: apps/server
       - name: Playwright (kept outside the app so it isn't a product dependency)

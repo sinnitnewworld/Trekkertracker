@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/noto-sans-devanagari": "5.2.8",
+    "@fontsource/noto-sans-kannada": "5.2.9",
     "@protomaps/basemaps": "5.7.2",
     "maplibre-contour": "0.1.1",
     "maplibre-gl": "5.24.1",

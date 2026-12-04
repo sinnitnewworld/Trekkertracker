@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "esModuleInterop": true,
+    "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": { "@trekker-tracker/ui": ["../../packages/ui/src"] },
     "types": ["vite/client"]

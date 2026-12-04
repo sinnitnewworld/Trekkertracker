@@ -1,3 +1,5 @@
+import { t, tx } from '../shared/i18n';
+
 export interface PackPoint { id: string; kind: string; label: string | null }
 export interface PackTrek {
   id: string; route: string; start_time: string; status: string; points: PackPoint[];
@@ -12,21 +14,25 @@ export interface DayPack {
 }
 export interface Notice { id: string; ok: boolean; text: string; at: string }
 
-/** Plain words for the reasons the server can turn a scan or check-in down. */
+/** Plain words for the reasons the server can turn a scan or check-in down. Shown with t(). */
 export const REJECT: Record<string, string> = {
-  override_required: 'more people than booked: needs a supervisor PIN',
-  consent_required: 'minors in the group: guardian consent must be confirmed',
-  not_your_group: "not your company's group",
-  token_in_use: 'wristband code already used by someone else',
-  unknown_credential: 'wristband not recognised',
-  credential_expired: 'wristband already checked out',
-  unknown_trekker: 'person not recognised',
-  not_an_entry_point: 'not an entry point',
-  not_an_exit_point: 'not an exit point',
-  unknown_checkpoint: 'checkpoint not recognised',
-  not_a_camp: 'not a camp',
-  unknown_registration: 'booking not recognised',
-  unknown_group: 'group not recognised',
-  unknown_trek: 'trek not recognised',
-  no_identifier: 'no wristband or person code',
+  override_required: tx('more people than booked: needs a supervisor PIN'),
+  consent_required: tx('minors in the group: guardian consent must be confirmed'),
+  not_your_group: tx("not your company's group"),
+  token_in_use: tx('wristband code already used by someone else'),
+  unknown_credential: tx('wristband not recognised'),
+  credential_expired: tx('wristband already checked out'),
+  unknown_trekker: tx('person not recognised'),
+  not_an_entry_point: tx('not an entry point'),
+  not_an_exit_point: tx('not an exit point'),
+  unknown_checkpoint: tx('checkpoint not recognised'),
+  not_a_camp: tx('not a camp'),
+  unknown_registration: tx('booking not recognised'),
+  unknown_group: tx('group not recognised'),
+  unknown_trek: tx('trek not recognised'),
+  no_identifier: tx('no wristband or person code'),
 };
+
+/** A person's role on the trail, in the screen's language. */
+const ROLES: Record<string, string> = { trekker: tx('trekker'), guide: tx('guide'), porter: tx('porter'), cook: tx('cook'), handler: tx('handler') };
+export const roleWord = (role: string) => (ROLES[role] ? t(ROLES[role]) : role);

@@ -1,3 +1,4 @@
+import { tx } from './i18n';
 export interface Me {
   user_id: string;
   kind: string;
@@ -74,7 +75,8 @@ export interface Handover {
 }
 export interface Readiness { overall: 'ok' | 'warn' | 'fail'; items: { key: string; label: string; state: 'ok' | 'warn' | 'fail'; detail: string | null }[] }
 
-export const NO_DRONE_REASON: Record<string, string> = { no_fly: 'no-fly set', weather: 'weather', night: 'night' };
+/** Shown with t() on the phone screens. */
+export const NO_DRONE_REASON: Record<string, string> = { no_fly: tx('no-fly set'), weather: tx('weather'), night: tx('night') };
 
 // ---- drones and video (R1 step 7)
 export interface DroneDto {

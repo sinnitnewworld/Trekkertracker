@@ -154,3 +154,8 @@ a { color: var(--brand); }
 .terrain-map .maplibregl-ctrl-attrib { font-size: 11px; }
 .map-tip .maplibregl-popup-content { font: 13px/1.4 var(--font-sans); color: var(--ink); background: var(--surface); padding: 6px 10px; box-shadow: var(--shadow-overlay); }
 .map-tip .maplibregl-popup-tip { display: none; }
+
+/* Language switch on the phone screens (T-UI-10) */
+.lang-picker { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
+.lang-picker .select { width: auto; min-height: var(--control-sm, 32px); font-size: 14px; }
+@media (pointer: coarse) { .lang-picker .select { min-height: var(--control-touch); } }

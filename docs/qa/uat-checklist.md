@@ -68,6 +68,8 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | C7 | Guide | Turn back two trekkers with no escort | "The control room must approve"; the operator approves from the alert | |
 | C8 | Leader, phone 2 | `/tracker.html`, a wristband code, Start sharing | Position sent; "Waiting to send: None" | |
 | C9 | Guide | Check the group out at the exit | Tracker App stops sharing; the GPS tracker is unbound | |
+| C10 | Guide who reads Kannada (then one who reads Hindi) | On the checkpoint phone: Language → ಕನ್ನಡ (then हिन्दी); check in a group and scan a wristband | Every word on the screen is in that language, and reads naturally to them. Note any word that is wrong or unclear: the translations were written without a native speaker | |
+| C11 | Leader, phone with Kannada or Hindi as its language | Open `/tracker.html` | The page opens in that language by itself | |
 
 ## D. Drones without a drone
 

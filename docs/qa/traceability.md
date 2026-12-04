@@ -11,9 +11,9 @@ Where the build differed from a requirement and you accepted the difference, the
 | Status | Count |
 |---|---|
 | Built and tested | 262 |
-| Partly built | 39 |
+| Partly built | 40 |
 | Built; needs hardware or footage to prove | 17 |
-| Not built | 13 |
+| Not built | 12 |
 | Deferred by decision | 0 |
 | Phase 2 by plan | 6 |
 | **Total** | **337** |
@@ -21,20 +21,19 @@ Where the build differed from a requirement and you accepted the difference, the
 | Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
 | PRD | 82 | 12 | 7 | 1 | 0 | 4 |
-| TRD | 129 | 15 | 10 | 6 | 0 | 2 |
+| TRD | 129 | 16 | 10 | 5 | 0 | 2 |
 | Edge cases | 51 | 12 | 0 | 6 | 0 | 0 |
 
 ## Open items
 
 Everything not fully built, in one list, so nothing is hidden in the tables below.
 
-### Not built (13)
+### Not built (12)
 
 - **F-DRN-13** Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only : 360° analysis waits for TQ8 (.OSV conversion). Upload gives a clear message
 - **T-DRN-6** **Tier 5 dock:** a connector interface (`DroneFleetConnector`) is defined now and implemented in P2.: DroneFleetConnector interface not written (Phase 2 docks)
 - **T-TB-5** Group separation (A5) that matches people moving backwards suggests "Record a turn back?" to the operator and : Suggesting 'Record a turn back?' from group separation is not built (P1)
 - **T-TD-5** **360° analysis (D65):** convert `.OSV` to equirectangular frames (TQ8), cut each sampled frame into 6–8 virtu: 360° analysis waits for TQ8
-- **T-UI-10** Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11).: Strings are in the components, not locale files
 - **T-OPS-2** Signed updates are delivered through sync or a USB bundle. They **never apply during an active trek**. Each up: No signed updates
 - **T-OPS-5** Cloud infrastructure is defined as code. It has separate staging and production environments, with daily backu: No infrastructure as code
 - **E-PWR-2** UPS battery low: No UPS reading
@@ -44,7 +43,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **E-MS-2** Field station moved to a different site: Moving a field station to another site is not built
 - **E-REG-2** Person asks to have imagery of them deleted: No erasure-request workflow; retention deletes on schedule
 
-### Partly built (39)
+### Partly built (40)
 
 - **F-MAP-2** Split the route into zones automatically (by length) or by hand: Auto-split by length built (e2e 'map'). Drawing zones by hand only via the API, not on screen
 - **F-MAP-4** Draw restricted areas and hazard areas: Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map
@@ -69,6 +68,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **T-UI-5** Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygon: Map page: import GPX/KML/GeoJSON, auto-split, points, checkpoints, areas from files, publish. No drawing; no per-segment width on screen
 - **T-UI-8** Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS: CSV and printable page; no server PDF
 - **T-UI-9** Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner.: Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode
+- **T-UI-10** Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11).: Built for the phone screens (checkpoint, tracker, pilot): locale files with Kannada and Hindi, a language switch, bundled fonts, a CI check that every text is translated, e2e in both languages. The dashboard and the server's error messages are English; the translations need a native speaker's review
 - **T-PRV-5** A record of processing activities is kept for compliance with the DPDP Act 2023 (data categories, purposes, re: Draft record of processing in docs/compliance; needs legal review
 - **T-OPS-4** Health page: services, disk space, GPU, media server, MQTT, sync lag, clock offset. Warns when disk is above 8: Status banner + Station health (worker, disk, GPU, media server, drones, cloud, clock). No MQTT check (no MQTT)
 - **T-OPS-6** Structured JSON logs and metrics (Prometheus format) on both field station and cloud. Field metrics sync as su: JSON logs and /metrics on both (test_observability); field metrics not synced as summaries
@@ -373,7 +373,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | Built and tested | Laptop and tablet layouts (e2e) |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS | Partly built | CSV and printable page; no server PDF |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | Partly built | Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode |
-| T-UI-10 | Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11). | Not built | Strings are in the components, not locale files |
+| T-UI-10 | Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11). | Partly built | Built for the phone screens (checkpoint, tracker, pilot): locale files with Kannada and Hindi, a language switch, bundled fonts, a CI check that every text is translated, e2e in both languages. The dashboard and the server's error messages are English; the translations need a native speaker's review |
 | T-UI-11 | Trail list shipped as reference data; link a trail to a route; trek stores organiser, trail and group size (D73) | Built and tested | test_catalogue_is_sound (every point sourced and inside India, every organiser has a source and a trail), test_plan_a_trek_from_the_catalogue; e2e |
 | T-PRV-1 | No table has a column for a trekker's name, phone, email, government ID, photo or face data. A schema test fai | Built and tested | No personal columns (test_schema) |
 | T-PRV-2 | Retention is set per customer and site (`site.retention_policy`): `routine_evidence_days`, `incident_evidence_ | Built and tested | Retention per site, required to go live (test_admin) |

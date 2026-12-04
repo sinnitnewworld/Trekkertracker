@@ -47,10 +47,10 @@ Each of the 41 scenarios, checked against the decisions in SCENARIOS.md §0 and 
 | S37 | No drone flying allowed | Out of scope | D50: only drone-permitted sites. |
 | S38 | Outside rescue agencies | Handled | Agencies per site, handover summary, record of who was told (D59). |
 | S39 | Outside India | Out of scope for now | India-only hosting (D20). |
-| S40 | Languages | Not handled | Strings are in the components, not locale files (T-UI-10). |
+| S40 | Languages | Partly handled | The phone screens (guides, group leaders, pilots) are in English, Kannada and Hindi, with a language switch; the dashboard is English (T-UI-10). Translations need a native speaker's review. |
 | S41 | Authority view | Handled | Authority viewer role with counts, incidents, 7-day report. |
 
-**Totals:** 24 handled, 10 partly, 3 not handled (S16, S25, S40), 1 site-setup task (S36), 3 out of scope by decision (S31, S37, S39).
+**Totals:** 24 handled, 11 partly, 2 not handled (S16, S25), 1 site-setup task (S36), 3 out of scope by decision (S31, S37, S39).
 
 ## 2. Architecture (docs/architecture)
 

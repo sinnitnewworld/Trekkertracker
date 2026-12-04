@@ -250,6 +250,14 @@ export function ConfidenceMeter({ value, threshold, label = 'AI confidence', cla
   );
 }
 
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+const fill: Translate = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m)) : s);
+let translate: Translate = fill;
+/** Lets an app show these components' own words in its language (the phone screens: Kannada and Hindi). The English
+ * text is the key; `{name}` marks a value filled in. Without this, the words stay English. */
+export function setTranslate(fn: Translate) { translate = fn; }
+const tr: Translate = (s, v) => translate(s, v);
+
 const LEVEL: Record<DegradationLevel, { title: string; tone: Tone; icon: IconName }> = {
   L0: { title: 'All systems working', tone: 'ok', icon: 'check' },
   L1: { title: 'No internet. Everything here still works.', tone: 'neutral', icon: 'offline' },
@@ -274,13 +282,13 @@ export function SystemBanner({ level, reasons = [], sync, className }: SystemBan
     <div className={cx('tt-banner', `tt-banner--${m.tone}`, className)} role="status">
       <Icon name={m.icon} size={18} />
       <div className="tt-banner__text">
-        <span className="text-body-strong">{m.title}</span>
+        <span className="text-body-strong">{tr(m.title)}</span>
         {reasons.length > 0 && <span className="text-small tt-banner__reasons">{reasons.join(' · ')}</span>}
       </div>
       {sync && (
         <span className="tt-banner__sync text-small">
           <Icon name={sync.online ? 'sync' : 'offline'} size={14} />
-          {sync.online && sync.queued === 0 ? 'Up to date' : `${sync.queued} waiting to sync${sync.oldestMin != null ? ` · ${sync.oldestMin} min` : ''}`}
+          {sync.online && sync.queued === 0 ? tr('Up to date') : `${tr('{n} waiting to sync', { n: sync.queued })}${sync.oldestMin != null ? ` · ${tr('{n} min', { n: sync.oldestMin })}` : ''}`}
         </span>
       )}
     </div>
@@ -354,7 +362,7 @@ export function AppShell({ product = 'Trekker Tracker', site, nav, activeId, onN
         </div>
         {actions && <div className="tt-topbar__actions">{actions}</div>}
       </header>
-      <nav className={cx('tt-nav', overflow && 'has-more', moreOpen && 'is-more-open')} aria-label="Main">
+      <nav className={cx('tt-nav', overflow && 'has-more', moreOpen && 'is-more-open')} aria-label={tr('Main')}>
         <ul id="tt-nav-list">
           {nav.map(item)}
           {overflow && (
@@ -362,7 +370,7 @@ export function AppShell({ product = 'Trekker Tracker', site, nav, activeId, onN
               <button type="button" className={cx('tt-nav__item', extraActive && 'is-active')} aria-expanded={moreOpen}
                 aria-controls="tt-nav-list" onClick={() => setMoreOpen(!moreOpen)}>
                 <Icon name="menu" size={20} />
-                <span className="tt-nav__label">More</span>
+                <span className="tt-nav__label">{tr('More')}</span>
                 {extraCount ? <span className="tt-nav__count text-small">{extraCount}</span> : null}
               </button>
             </li>

@@ -3,6 +3,7 @@ import { Badge, Button, Card, EmptyState, TextField } from '@trekker-tracker/ui'
 import { ApiError, api, newWristbandCode, siteUrl, uuid } from '../shared/api';
 import { CodeField, Counter } from './CodeField';
 import type { DayPack } from './types';
+import { t } from '../shared/i18n';
 
 type Role = 'trekker' | 'guide' | 'porter';
 const WALK_IN = 'walk-in';
@@ -36,9 +37,9 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
   useEffect(() => { if (entries.length === 1) setEntry(entries[0].id); }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const people: { role: Role; label: string }[] = useMemo(() => [
-    ...Array.from({ length: trekkers }, (_, i) => ({ role: 'trekker' as Role, label: `Trekker ${i + 1}` })),
-    ...Array.from({ length: guides }, (_, i) => ({ role: 'guide' as Role, label: `Guide ${i + 1}` })),
-    ...Array.from({ length: porters }, (_, i) => ({ role: 'porter' as Role, label: `Porter or cook ${i + 1}` })),
+    ...Array.from({ length: trekkers }, (_, i) => ({ role: 'trekker' as Role, label: t('Trekker {n}', { n: i + 1 }) })),
+    ...Array.from({ length: guides }, (_, i) => ({ role: 'guide' as Role, label: t('Guide {n}', { n: i + 1 }) })),
+    ...Array.from({ length: porters }, (_, i) => ({ role: 'porter' as Role, label: t('Porter or cook {n}', { n: i + 1 }) })),
   ], [trekkers, guides, porters]);
   useEffect(() => setCodes((c) => people.map((_, i) => c[i] ?? '')), [people]);
 
@@ -48,13 +49,13 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
   const missing = codes.filter((c) => !c).length;
   const ready = trek && booking && entry && missing === 0 && dupes.length === 0 && (!minors || consent || !isNew) && (extra === 0 || sup.token);
 
-  if (openTreks.length === 0) return <Card><EmptyState icon="route" title="No open treks today" /></Card>;
+  if (openTreks.length === 0) return <Card><EmptyState icon="route" title={t('No open treks today')} /></Card>;
   if (done) {
     return (
       <Card>
         <div className="stack">
           <p className="notice is-ok" role="status">{done}</p>
-          <Button variant="primary" block onClick={() => { setDone(null); setBooking(''); setCodes([]); setTracker(''); setLabel(''); setSup({ username: '', pin: '', token: '', error: '' }); }}>Check in another group</Button>
+          <Button variant="primary" block onClick={() => { setDone(null); setBooking(''); setCodes([]); setTracker(''); setLabel(''); setSup({ username: '', pin: '', token: '', error: '' }); }}>{t('Check in another group')}</Button>
         </div>
       </Card>
     );
@@ -66,7 +67,7 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
       setSup({ ...sup, pin: '', token: r.override_token, error: '' });
     } catch (e) {
       const p = (e as ApiError).problem;
-      setSup({ ...sup, pin: '', error: p.status === 0 ? 'Needs a connection to check the supervisor PIN.' : p.title });
+      setSup({ ...sup, pin: '', error: p.status === 0 ? t('Needs a connection to check the supervisor PIN.') : p.title });
     }
   }
 
@@ -87,66 +88,66 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
       scans: ids.map((id) => ({ id: uuid(), trekker_id: id, point_id: entry, credential_kind: 'qr', scanned_at: now })),
       device_bindings: tracker.trim() ? [{ id: uuid(), external_id: tracker.trim(), group_id: groupId }] : [],
       override_token: sup.token || null,
-    }, `Check-in ${reg?.booking_ref ?? (booking === WALK_IN ? 'walk-in' : 'provisional')}, ${trekkers} trekkers + ${guides + porters} staff`);
-    setDone(`Saved: ${trekkers} trekkers and ${guides + porters} staff. The group code appears under Recent once it's sent.`);
+    }, t('Check-in {ref}, {trekkers} trekkers + {staff} staff', { ref: reg?.booking_ref ?? (booking === WALK_IN ? t('walk-in') : t('provisional')), trekkers, staff: guides + porters }));
+    setDone(t("Saved: {trekkers} trekkers and {staff} staff. The group code appears under Recent once it's sent.", { trekkers, staff: guides + porters }));
   }
 
   return (
     <form className="stack-lg" onSubmit={submit}>
-      <Card title="Group">
+      <Card title={t('Group')}>
         <div className="stack">
           {openTreks.length > 1 && (
-            <label className="field-label">Trek
-              <select aria-label="Trek" className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setBooking(''); }}>
+            <label className="field-label">{t('Trek')}
+              <select aria-label={t('Trek')} className="select" value={trekId} onChange={(e) => { setTrekId(e.target.value); setBooking(''); }}>
                 {openTreks.map((t) => <option key={t.id} value={t.id}>{t.route}, {t.start_time}</option>)}
               </select>
             </label>
           )}
-          <label className="field-label">Booking
-            <select aria-label="Booking" className="select" value={booking} onChange={(e) => setBooking(e.target.value)} required>
-              <option value="">Choose the booking</option>
+          <label className="field-label">{t('Booking')}
+            <select aria-label={t('Booking')} className="select" value={booking} onChange={(e) => setBooking(e.target.value)} required>
+              <option value="">{t('Choose the booking')}</option>
               {bookings.map((r) => (
-                <option key={r.id} value={r.id}>{r.booking_ref ?? 'No reference'}{r.company ? `, ${r.company}` : ''}, {r.participant_count} people{r.provisional ? ' (provisional)' : ''}</option>
+                <option key={r.id} value={r.id}>{r.booking_ref ?? t('No reference')}{r.company ? `, ${r.company}` : ''}, {t('{n} people', { n: r.participant_count })}{r.provisional ? ` (${t('provisional')})` : ''}</option>
               ))}
-              <option value={WALK_IN}>Walk-in: no booking</option>
-              <option value={PROVISIONAL}>Booked, but not on this list yet</option>
+              <option value={WALK_IN}>{t('Walk-in: no booking')}</option>
+              <option value={PROVISIONAL}>{t('Booked, but not on this list yet')}</option>
             </select>
           </label>
-          {booking === PROVISIONAL && <p className="notice">The group can start. The booking is matched later and billed only once matched.</p>}
+          {booking === PROVISIONAL && <p className="notice">{t('The group can start. The booking is matched later and billed only once matched.')}</p>}
           {isNew && (
             <>
-              <Counter id="booked" label="People paid for" value={booked} min={1} onChange={(n) => { setBooked(n); setTrekkers(n); }} />
-              <label className="check"><input type="checkbox" checked={minors} onChange={(e) => setMinors(e.target.checked)} /> Under-18s in this group</label>
-              {minors && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> A parent or guardian's consent has been seen</label>}
+              <Counter id="booked" label={t('People paid for')} value={booked} min={1} onChange={(n) => { setBooked(n); setTrekkers(n); }} />
+              <label className="check"><input type="checkbox" checked={minors} onChange={(e) => setMinors(e.target.checked)} /> {t('Under-18s in this group')}</label>
+              {minors && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {t("A parent or guardian's consent has been seen")}</label>}
             </>
           )}
-          {!isNew && reg?.minors_present && <Badge tone="neutral">Under-18s in this group (consent given at booking)</Badge>}
-          <TextField id="label" label="Company's own group name (optional)" value={label} maxLength={32} onChange={(e) => setLabel(e.target.value)} />
-          <label className="field-label">Entry point
-            <select aria-label="Entry point" className="select" value={entry} onChange={(e) => setEntry(e.target.value)} required>
-              <option value="">Choose the entry point</option>
-              {entries.map((p) => <option key={p.id} value={p.id}>{p.label ?? 'Entry'}</option>)}
+          {!isNew && reg?.minors_present && <Badge tone="neutral">{t('Under-18s in this group (consent given at booking)')}</Badge>}
+          <TextField id="label" label={t("Company's own group name (optional)")} value={label} maxLength={32} onChange={(e) => setLabel(e.target.value)} />
+          <label className="field-label">{t('Entry point')}
+            <select aria-label={t('Entry point')} className="select" value={entry} onChange={(e) => setEntry(e.target.value)} required>
+              <option value="">{t('Choose the entry point')}</option>
+              {entries.map((p) => <option key={p.id} value={p.id}>{p.label ?? t('Entry')}</option>)}
             </select>
           </label>
         </div>
       </Card>
 
       {booking && (
-        <Card title="Who is here">
+        <Card title={t('Who is here')}>
           <div className="stack">
-            <Counter id="trekkers" label="Trekkers" value={trekkers} min={1} onChange={setTrekkers} />
-            <Counter id="guides" label="Guides" value={guides} onChange={setGuides} />
-            <Counter id="porters" label="Porters and cooks" value={porters} onChange={setPorters} />
-            <p className="muted text-small">Staff are tracked like everyone else but aren't billed. No names or phone numbers are recorded.</p>
+            <Counter id="trekkers" label={t('Trekkers')} value={trekkers} min={1} onChange={setTrekkers} />
+            <Counter id="guides" label={t('Guides')} value={guides} onChange={setGuides} />
+            <Counter id="porters" label={t('Porters and cooks')} value={porters} onChange={setPorters} />
+            <p className="muted text-small">{t("Staff are tracked like everyone else but aren't billed. No names or phone numbers are recorded.")}</p>
             {extra > 0 && (
               <div className="notice stack" role="alert">
-                <p>{extra} more {extra === 1 ? 'trekker' : 'trekkers'} than booked. A supervisor must approve.</p>
-                {sup.token ? <Badge tone="ok" icon="check">Supervisor approved</Badge> : (
+                <p>{extra === 1 ? t('1 more trekker than booked. A supervisor must approve.') : t('{n} more trekkers than booked. A supervisor must approve.', { n: extra })}</p>
+                {sup.token ? <Badge tone="ok" icon="check">{t('Supervisor approved')}</Badge> : (
                   <>
-                    <TextField id="sup-user" label="Supervisor name" value={sup.username} onChange={(e) => setSup({ ...sup, username: e.target.value })} />
-                    <TextField id="sup-pin" label="Supervisor PIN" type="password" inputMode="numeric" value={sup.pin} onChange={(e) => setSup({ ...sup, pin: e.target.value.replace(/\D/g, '') })} />
+                    <TextField id="sup-user" label={t('Supervisor name')} value={sup.username} onChange={(e) => setSup({ ...sup, username: e.target.value })} />
+                    <TextField id="sup-pin" label={t('Supervisor PIN')} type="password" inputMode="numeric" value={sup.pin} onChange={(e) => setSup({ ...sup, pin: e.target.value.replace(/\D/g, '') })} />
                     {sup.error && <p className="notice is-error">{sup.error}</p>}
-                    <Button onClick={supervisor} disabled={!sup.username || !sup.pin}>Approve</Button>
+                    <Button onClick={supervisor} disabled={!sup.username || !sup.pin}>{t('Approve')}</Button>
                   </>
                 )}
               </div>
@@ -156,27 +157,27 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
       )}
 
       {booking && (
-        <Card title="Wristbands" actions={<Button size="sm" onClick={() => setCodes(codes.map((c) => c || newWristbandCode()))}>Fill empty with new codes</Button>}>
+        <Card title={t('Wristbands')} actions={<Button size="sm" onClick={() => setCodes(codes.map((c) => c || newWristbandCode()))}>{t('Fill empty with new codes')}</Button>}>
           <div className="stack">
-            <p className="muted text-small">Scan each wristband. For blank wristbands, use new codes and write or print them on the band.</p>
+            <p className="muted text-small">{t('Scan each wristband. For blank wristbands, use new codes and write or print them on the band.')}</p>
             {people.map((p, i) => (
               <CodeField key={i} id={`code-${i}`} label={p.label} value={codes[i] ?? ''}
                 onChange={(v) => setCodes(codes.map((c, j) => (j === i ? v : c)))} />
             ))}
-            {dupes.length > 0 && <p className="notice is-error">The same wristband is used twice.</p>}
+            {dupes.length > 0 && <p className="notice is-error">{t('The same wristband is used twice.')}</p>}
           </div>
         </Card>
       )}
 
       {booking && (
-        <Card title="GPS tracker (if the group carries one)">
-          <CodeField id="tracker-device" label="Tracker device id" hint="Scan the code on the tracker, or type its id. Leave empty if none." value={tracker} onChange={setTracker} />
+        <Card title={t('GPS tracker (if the group carries one)')}>
+          <CodeField id="tracker-device" label={t('Tracker device id')} hint={t('Scan the code on the tracker, or type its id. Leave empty if none.')} value={tracker} onChange={setTracker} />
         </Card>
       )}
 
       {booking && (
         <Button type="submit" variant="primary" block disabled={!ready}>
-          Check in {trekkers + guides + porters} people
+          {t('Check in {n} people', { n: trekkers + guides + porters })}
         </Button>
       )}
     </form>

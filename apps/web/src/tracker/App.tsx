@@ -3,6 +3,8 @@ import { Badge, Button, Card, Icon } from '@trekker-tracker/ui';
 import { ApiError, api, uuid } from '../shared/api';
 import { hhmm, useStored } from '../shared/hooks';
 import { CodeField } from '../checkpoint/CodeField';
+import { t } from '../shared/i18n';
+import { LanguagePicker } from '../shared/Language';
 
 interface Fix { id: string; t: string; lon: number; lat: number; accuracy_m: number | null; battery_pct: number | null }
 const BUFFER = 'tt.trk.buffer';
@@ -71,13 +73,13 @@ export function TrackerApp() {
       setGeoError(null);
       setWaiting(readBuffer().length);
       void send();
-    }, (err) => setGeoError(err.code === err.PERMISSION_DENIED ? 'Location is blocked. Allow location for this page in your browser settings.' : "Can't get a location right now. Trying again."),
+    }, (err) => setGeoError(err.code === err.PERMISSION_DENIED ? t('Location is blocked. Allow location for this page in your browser settings.') : t("Can't get a location right now. Trying again.")),
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
     take();
-    const t = window.setInterval(take, interval * 1000);
+    const timer = window.setInterval(take, interval * 1000);
     const online = () => void send();
     window.addEventListener('online', online);
-    return () => { window.clearInterval(t); window.removeEventListener('online', online); void lock?.release().catch(() => undefined); };
+    return () => { window.clearInterval(timer); window.removeEventListener('online', online); void lock?.release().catch(() => undefined); };
   }, [token, interval, send]);
 
   async function start(e: React.FormEvent) {
@@ -90,7 +92,7 @@ export function TrackerApp() {
       setCode('');
     } catch (err) {
       const p = (err as ApiError).problem;
-      setError(p.status === 0 ? 'No connection. Starting needs signal once; after that it keeps working offline.' : p.title);
+      setError(p.status === 0 ? t('No connection. Starting needs signal once; after that it keeps working offline.') : p.title);
     } finally {
       setBusy(false);
     }
@@ -102,7 +104,7 @@ export function TrackerApp() {
     await api('/app/v1/tracker/sessions/current', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
     setToken(null);
     writeBuffer([]);
-    setStopped('You stopped sharing.');
+    setStopped(t('You stopped sharing.'));
     setBusy(false);
   }
 
@@ -111,16 +113,17 @@ export function TrackerApp() {
     return (
       <div className="mobile-page">
         <div className="stack">
-          <h1 className="text-title">Share your group's location</h1>
-          <p className="muted">For group leaders. Your phone sends the group's position to the control room every 30 seconds while you trek. No name, number or account is needed.</p>
+          <LanguagePicker />
+          <h1 className="text-title">{t("Share your group's location")}</h1>
+          <p className="muted">{t("For group leaders. Your phone sends the group's position to the control room every 30 seconds while you trek. No name, number or account is needed.")}</p>
         </div>
         {stopped && <p className="notice" role="status">{stopped}</p>}
-        {insecure && <p className="notice is-error" role="alert">This page must be opened over https:// for the phone to share its location.</p>}
+        {insecure && <p className="notice is-error" role="alert">{t('This page must be opened over https:// for the phone to share its location.')}</p>}
         <Card>
           <form className="stack" onSubmit={start}>
-            <CodeField id="wristband" label="Your wristband code" hint="Scan your wristband, or type the code printed on it" value={code} onChange={setCode} />
+            <CodeField id="wristband" label={t('Your wristband code')} hint={t('Scan your wristband, or type the code printed on it')} value={code} onChange={setCode} />
             {error && <p className="notice is-error" role="alert">{error}</p>}
-            <Button type="submit" variant="primary" block loading={busy} disabled={!code}>Start sharing</Button>
+            <Button type="submit" variant="primary" block loading={busy} disabled={!code}>{t('Start sharing')}</Button>
           </form>
         </Card>
       </div>
@@ -130,23 +133,23 @@ export function TrackerApp() {
   return (
     <div className="mobile-page">
       <div className="row-between">
-        <h1 className="text-title">Sharing location</h1>
-        <Badge tone="ok" icon="check" solid>On</Badge>
+        <h1 className="text-title">{t('Sharing location')}</h1>
+        <Badge tone="ok" icon="check" solid>{t('On')}</Badge>
       </div>
       {geoError && <p className="notice is-error" role="alert">{geoError}</p>}
       <Card>
         <ul className="list">
-          <li><span>Last position</span><span className="text-data">{lastFix ? `${lastFix.lat.toFixed(5)}, ${lastFix.lon.toFixed(5)} (±${lastFix.accuracy_m} m)` : 'Waiting for GPS…'}</span></li>
-          <li><span>Last sent</span><span>{lastSent ? hhmm(lastSent) : 'Not yet'}</span></li>
+          <li><span>{t('Last position')}</span><span className="text-data">{lastFix ? `${lastFix.lat.toFixed(5)}, ${lastFix.lon.toFixed(5)} (±${lastFix.accuracy_m} m)` : t('Waiting for GPS…')}</span></li>
+          <li><span>{t('Last sent')}</span><span>{lastSent ? hhmm(lastSent) : t('Not yet')}</span></li>
           <li>
-            <span>Waiting to send</span>
-            <span>{waiting === 0 ? <Badge tone="ok">None</Badge> : <Badge tone="warning" icon="offline">{waiting} saved on this phone</Badge>}</span>
+            <span>{t('Waiting to send')}</span>
+            <span>{waiting === 0 ? <Badge tone="ok">{t('None')}</Badge> : <Badge tone="warning" icon="offline">{t('{n} saved on this phone', { n: waiting })}</Badge>}</span>
           </li>
         </ul>
       </Card>
-      <p className="notice"><Icon name="info" /> Keep this page open and the phone charged. Phones may pause location for web pages when the screen locks. Positions saved without signal are sent when signal returns.</p>
-      <Button variant="secondary" block loading={busy} onClick={stop}>Stop sharing</Button>
-      <p className="muted text-small">Sharing stops by itself when your whole group checks out.</p>
+      <p className="notice"><Icon name="info" /> {t('Keep this page open and the phone charged. Phones may pause location for web pages when the screen locks. Positions saved without signal are sent when signal returns.')}</p>
+      <Button variant="secondary" block loading={busy} onClick={stop}>{t('Stop sharing')}</Button>
+      <p className="muted text-small">{t('Sharing stops by itself when your whole group checks out.')}</p>
     </div>
   );
 }
