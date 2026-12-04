@@ -697,10 +697,11 @@ try {
     await card.getByRole('cell', { name: '06:45' }).waitFor();
   });
 
-  await check('treks: plan from the trail list by organiser, trail, group size and date; the trail map loads', async () => {
+  await check('treks: plan from the trail list (16 organisers) by organiser, trail, group size and date; the trail map loads', async () => {
     const card = lead.locator('.tt-card', { hasText: 'Plan a trek from the trail list' });
-    await card.getByLabel('Organiser', { exact: true }).selectOption({ label: 'Bikat Adventures' });
-    await card.getByLabel('Trail', { exact: true }).selectOption({ label: 'Kudremukh (Karnataka)' });
+    await card.getByLabel('Organiser', { exact: true }).selectOption({ label: 'Plan The Unplanned' });
+    await card.getByLabel('Trail', { exact: true }).selectOption({ label: 'Kudremukh' });
+    await card.getByText(/Weekend trek group, based in Bengaluru.*public event page/).waitFor();
     await card.getByText('Drone permission not checked').waitFor();
     await card.getByText('Kudremukh National Park', { exact: true }).waitFor();
     await card.locator('.terrain-map[data-ready="true"]').waitFor({ timeout: 20000 });
@@ -717,8 +718,8 @@ try {
     await lead.waitForTimeout(1200);
     await snap(lead, `${shots}/dashboard-plan-trek-desktop.png`);
     await card.getByRole('button', { name: 'Schedule trek' }).click();
-    await card.getByText(/Scheduled: Kudremukh with Bikat Adventures, 14 people/).waitFor();
-    await lead.getByRole('cell', { name: 'Bikat Adventures, Kudremukh' }).waitFor();
+    await card.getByText(/Scheduled: Kudremukh with Plan The Unplanned, 14 people/).waitFor();
+    await lead.getByRole('cell', { name: 'Plan The Unplanned, Kudremukh' }).waitFor();
   });
 
   await check('map: the site lead imports a route, splits zones, adds points and a checkpoint, and publishes', async () => {

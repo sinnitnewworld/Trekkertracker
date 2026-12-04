@@ -1,118 +1,1211 @@
 {
-  "checked": "2026-12-04",
-  "about": "Trails that well-known organisers list on their own websites, for planning. Organisers are listed from public pages only; they are not partners and have not checked this list. Points come from the published sources named on each point (mostly Wikipedia) and are good to about 1 km: they centre the map and size the offline map pack, and are never used for alerts. A trail's path comes from a GPX file or OpenStreetMap on the Map page. Drone permission is not checked for any trail.",
-  "organisers": [
-    {"id": "indiahikes", "name": "Indiahikes", "website": "https://indiahikes.com"},
-    {"id": "trek-the-himalayas", "name": "Trek The Himalayas", "website": "https://trekthehimalayas.com"},
-    {"id": "bikat", "name": "Bikat Adventures", "website": "https://bikatadventures.com"},
-    {"id": "bmc", "name": "BMC Adventures", "website": "https://www.bmcadventures.com"}
-  ],
-  "trails": [
+ "checked": "2026-12-04",
+ "about": "Trails that well-known organisers list on their own websites or on their public event pages (Meetup, Townscript, Playo and similar), for planning. Organisers are listed from public pages only; they are not partners and have not checked this list. Points come from the published sources named on each point (mostly Wikipedia) and are good to about 1 km: they centre the map and size the offline map pack, and are never used for alerts. A trail's path comes from a GPX file or OpenStreetMap on the Map page. Drone permission is not checked for any trail.",
+ "organisers": [
+  {
+   "id": "indiahikes",
+   "name": "Indiahikes",
+   "based_in": "Bengaluru",
+   "kind": "Trekking company",
+   "website": "https://indiahikes.com"
+  },
+  {
+   "id": "trek-the-himalayas",
+   "name": "Trek The Himalayas",
+   "based_in": "Uttarakhand",
+   "kind": "Trekking company",
+   "website": "https://trekthehimalayas.com"
+  },
+  {
+   "id": "bikat",
+   "name": "Bikat Adventures",
+   "based_in": "Delhi",
+   "kind": "Trekking company",
+   "website": "https://bikatadventures.com"
+  },
+  {
+   "id": "bmc",
+   "name": "Bangalore Mountaineering Club (BMC Adventures)",
+   "based_in": "Bengaluru",
+   "kind": "Club and trekking company, since 2004",
+   "website": "https://www.bmcadventures.com"
+  },
+  {
+   "id": "plan-the-unplanned",
+   "name": "Plan The Unplanned",
+   "based_in": "Bengaluru",
+   "kind": "Weekend trek group",
+   "website": null,
+   "listing": "https://www.meetup.com/plan-the-unplanned/"
+  },
+  {
+   "id": "bengaluru-trekkers",
+   "name": "Bengaluru Trekkers",
+   "based_in": "Bengaluru",
+   "kind": "Weekend trek group",
+   "website": null,
+   "listing": "https://tribe.best/p/bengaluru__trekkers"
+  },
+  {
+   "id": "muddie-trails",
+   "name": "Muddie Trails",
+   "based_in": "Bengaluru",
+   "kind": "Trek and trip company",
+   "website": "https://muddietrails.com"
+  },
+  {
+   "id": "tripbae",
+   "name": "Tripbae",
+   "based_in": "Bengaluru",
+   "kind": "Weekend trek group",
+   "website": "https://tripbae.com"
+  },
+  {
+   "id": "bangalore-trekking-club",
+   "name": "Bangalore Trekking Club",
+   "based_in": "Bengaluru",
+   "kind": "Volunteer, non-profit club",
+   "website": null,
+   "listing": "https://lbb.in/bangalore/the-bangalore-trekking-club"
+  },
+  {
+   "id": "myhikes",
+   "name": "MyHikes",
+   "based_in": "Bengaluru",
+   "kind": "Weekend trek group",
+   "website": null,
+   "listing": "https://highape.com/bangalore/events/netravathi-trek-myhikes-Q7wV81dVrM"
+  },
+  {
+   "id": "escape2explore",
+   "name": "Escape2explore",
+   "based_in": "Bengaluru",
+   "kind": "Weekend trek group",
+   "website": null,
+   "listing": "https://www.district.in/events/kudremukh-trek-jul11-2025-buy-tickets"
+  },
+  {
+   "id": "treks-and-trails",
+   "name": "Treks and Trails India",
+   "based_in": "Maharashtra",
+   "kind": "Trekking company",
+   "website": "https://www.treksandtrails.org"
+  },
+  {
+   "id": "sg-trekkers",
+   "name": "SG Trekkers",
+   "based_in": "Maharashtra",
+   "kind": "Trek group",
+   "website": "https://sgtrekkers.in"
+  },
+  {
+   "id": "yhai",
+   "name": "Youth Hostels Association of India (YHAI)",
+   "based_in": "New Delhi",
+   "kind": "Non-profit association; members only",
+   "website": "https://www.yhaindia.org"
+  },
+  {
+   "id": "renok",
+   "name": "Renok Adventures",
+   "based_in": "North India",
+   "kind": "Trekking company",
+   "website": "https://renokadventures.com"
+  },
+  {
+   "id": "trekup",
+   "name": "Trekup India",
+   "based_in": "Dehradun",
+   "kind": "Trekking company, since 1993",
+   "website": "https://www.trekupindia.com"
+  }
+ ],
+ "trails": [
+  {
+   "id": "beas-kund",
+   "name": "Beas Kund",
+   "state": "Himachal Pradesh",
+   "area": "Kullu district, from Solang near Manali",
+   "organisers": [
+    "renok"
+   ],
+   "days": 3,
+   "max_altitude_m": 3658,
+   "season": "May to October",
+   "protected_area": null,
+   "access_note": "Forest permit.",
+   "points": [
     {
-      "id": "kedarkantha", "name": "Kedarkantha", "state": "Uttarakhand", "area": "Uttarkashi district, from Sankri",
-      "organisers": ["indiahikes", "trek-the-himalayas"], "days": 6, "max_altitude_m": 3800, "season": "Winter favourite; most of the year except monsoon",
-      "protected_area": "Govind National Park and Wildlife Sanctuary area",
-      "access_note": "Forest permit at Sankri.",
-      "points": [
-        {"kind": "high_point", "label": "Kedarkantha summit", "lat": 31.0226, "lon": 78.1719, "source": "Wikipedia (via Sygic travel listing)"}
-      ],
-      "sources": ["https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek", "https://trekthehimalayas.com/Kedarkantha-trek"]
-    },
-    {
-      "id": "har-ki-dun", "name": "Har Ki Dun", "state": "Uttarakhand", "area": "Uttarkashi district, from Sankri via Taluka",
-      "organisers": ["indiahikes", "trek-the-himalayas"], "days": 7, "max_altitude_m": 3566, "season": "All seasons, including winter",
-      "protected_area": "Govind National Park and Wildlife Sanctuary area",
-      "access_note": "Forest permit at Sankri.",
-      "points": [],
-      "sources": ["https://indiahikes.com/trek/har-ki-dun/", "https://trekthehimalayas.com/uttarakhand-treks"]
-    },
-    {
-      "id": "brahmatal", "name": "Brahmatal", "state": "Uttarakhand", "area": "Chamoli district, from Lohajung",
-      "organisers": ["indiahikes", "trek-the-himalayas"], "days": 6, "max_altitude_m": null, "season": "All seasons except monsoon; heavy snow December to February",
-      "protected_area": null,
-      "access_note": "Forest permit for the area.",
-      "points": [],
-      "sources": ["https://indiahikes.com/trek/brahmatal-trek", "https://trekthehimalayas.com/uttarakhand-treks"]
-    },
-    {
-      "id": "dayara-bugyal", "name": "Dayara Bugyal", "state": "Uttarakhand", "area": "Uttarkashi district",
-      "organisers": ["indiahikes"], "days": 6, "max_altitude_m": 3639, "season": "All seasons except monsoon",
-      "protected_area": null,
-      "access_note": "Forest permit for the meadows.",
-      "points": [
-        {"kind": "high_point", "label": "Dayara Bugyal", "lat": 30.83837, "lon": 78.55503, "source": "Wikipedia"}
-      ],
-      "sources": ["https://indiahikes.com/blog/best-treks-in-india"]
-    },
-    {
-      "id": "deoriatal-chandrashila", "name": "Deoriatal and Chandrashila", "state": "Uttarakhand", "area": "Rudraprayag and Chamoli districts, Chopta",
-      "organisers": ["indiahikes", "trek-the-himalayas"], "days": 5, "max_altitude_m": null, "season": "Most of the year",
-      "protected_area": "Kedarnath Wildlife Sanctuary area",
-      "access_note": "Sanctuary entry fees and permits apply.",
-      "points": [
-        {"kind": "trailhead", "label": "Deoria Tal", "lat": 30.52222, "lon": 79.12778, "source": "Wikipedia"},
-        {"kind": "high_point", "label": "Chandrashila summit", "lat": 30.48806, "lon": 79.22139, "source": "Wikipedia"}
-      ],
-      "sources": ["https://indiahikes.com/trek/deoriatal-chandrashila-peak/", "https://trekthehimalayas.com/chopta-chandrashila-deoria-tal-trek"]
-    },
-    {
-      "id": "valley-of-flowers", "name": "Valley of Flowers", "state": "Uttarakhand", "area": "Chamoli district, from Govindghat via Ghangaria",
-      "organisers": ["indiahikes", "trek-the-himalayas"], "days": 6, "max_altitude_m": null, "season": "Monsoon (the park opens June to October)",
-      "protected_area": "Valley of Flowers National Park (World Heritage Site)",
-      "access_note": "National park entry permit; no overnight stay inside the park.",
-      "points": [
-        {"kind": "camp", "label": "Ghangaria", "lat": 30.70170, "lon": 79.59359, "source": "Wikipedia"},
-        {"kind": "high_point", "label": "Valley of Flowers", "lat": 30.73000, "lon": 79.61750, "source": "Wikipedia"}
-      ],
-      "sources": ["https://indiahikes.com/blog/best-treks-in-india", "https://trekthehimalayas.com/uttarakhand-treks"]
-    },
-    {
-      "id": "kuari-pass", "name": "Kuari Pass", "state": "Uttarakhand", "area": "Chamoli district, near Joshimath",
-      "organisers": ["indiahikes"], "days": 6, "max_altitude_m": null, "season": "Most of the year except monsoon",
-      "protected_area": null,
-      "access_note": "Forest permit for the area.",
-      "points": [],
-      "sources": ["https://indiahikes.com/blog/best-treks-in-india"]
-    },
-    {
-      "id": "hampta-pass", "name": "Hampta Pass", "state": "Himachal Pradesh", "area": "Kullu and Lahaul, from Manali",
-      "organisers": ["indiahikes"], "days": 5, "max_altitude_m": 4270, "season": "June to September; busiest June and early July",
-      "protected_area": null,
-      "access_note": "Published positions for the pass disagree by tens of kilometres, so none is given: place it from a GPX track.",
-      "points": [],
-      "sources": ["https://indiahikes.com/blog/best-treks-in-india", "https://en.wikipedia.org/wiki/Hamta_Pass"]
-    },
-    {
-      "id": "sandakphu", "name": "Sandakphu", "state": "West Bengal", "area": "Darjeeling district, from Manebhanjan",
-      "organisers": ["indiahikes"], "days": 6, "max_altitude_m": null, "season": "Spring and autumn",
-      "protected_area": "Singalila National Park",
-      "access_note": "Park permit; the trail runs along the Nepal border.",
-      "points": [
-        {"kind": "trailhead", "label": "Manebhanjan", "lat": 26.98, "lon": 88.11, "source": "Wikipedia mirror, low precision"},
-        {"kind": "high_point", "label": "Sandakphu", "lat": 27.10583, "lon": 88.00167, "source": "Wikipedia"}
-      ],
-      "sources": ["https://indiahikes.com/blog/best-treks-in-india", "https://en.wikipedia.org/wiki/Sandakphu"]
-    },
-    {
-      "id": "kudremukh", "name": "Kudremukh", "state": "Karnataka", "area": "Chikkamagaluru district, Western Ghats",
-      "organisers": ["bikat", "bmc"], "days": 2, "max_altitude_m": 1894, "season": "Opens from June (forest department dates)",
-      "protected_area": "Kudremukh National Park",
-      "access_note": "Book on the Karnataka forest department's Aranya Vihaara site; a certified nature guide is required.",
-      "points": [
-        {"kind": "high_point", "label": "Kudremukh peak", "lat": 13.12951, "lon": 75.26855, "source": "Wikipedia"}
-      ],
-      "sources": ["https://bikatadventures.com/Home/Itinerary/Kudremukh-Trek", "https://bmcadventures.com/kudremukh-trek", "https://aranyavihaara.karnataka.gov.in/"]
-    },
-    {
-      "id": "kumara-parvatha", "name": "Kumara Parvatha", "state": "Karnataka", "area": "Dakshina Kannada and Kodagu, from Kukke Subramanya",
-      "organisers": ["bmc"], "days": 2, "max_altitude_m": 1712, "season": "Check the forest department: the path was closed for a time in 2024",
-      "protected_area": "Pushpagiri Wildlife Sanctuary",
-      "access_note": "Book on Aranya Vihaara; a certified nature guide is required.",
-      "points": [
-        {"kind": "trailhead", "label": "Kukke Subramanya", "lat": 12.6638, "lon": 75.6154, "source": "Wikipedia"},
-        {"kind": "high_point", "label": "Kumara Parvatha (Pushpagiri)", "lat": 12.66667, "lon": 75.68333, "source": "Wikipedia"}
-      ],
-      "sources": ["https://www.bmcadventures.com/tours/kumara-parvatha-trek", "https://aranyavihaara.karnataka.gov.in/"]
+     "kind": "high_point",
+     "label": "Beas Kund",
+     "lat": 32.36639,
+     "lon": 77.08556,
+     "source": "Wikipedia (Beas River article, source of the river)"
     }
-  ]
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Beas_River",
+    "https://renokadventures.com/5-easy-treks-in-himachal",
+    "https://trekking.hp.gov.in/trekdetail/118"
+   ]
+  },
+  {
+   "id": "bhrigu-lake",
+   "name": "Bhrigu Lake",
+   "state": "Himachal Pradesh",
+   "area": "Kullu district, from Gulaba or Vashisht near Manali",
+   "organisers": [
+    "renok"
+   ],
+   "days": 4,
+   "max_altitude_m": 4235,
+   "season": "May to October",
+   "protected_area": null,
+   "access_note": "Forest permit; Gulaba may need a vehicle permit in season.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Bhrigu Lake",
+     "lat": 32.29342,
+     "lon": 77.24249,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Bhrigu_Lake",
+    "https://m.indiamart.com/renok-adventures",
+    "https://trekking.hp.gov.in/trekdetail/119"
+   ]
+  },
+  {
+   "id": "buran-ghati",
+   "name": "Buran Ghati",
+   "state": "Himachal Pradesh",
+   "area": "Shimla district, from Janglik",
+   "organisers": [
+    "indiahikes",
+    "trekup"
+   ],
+   "days": 7,
+   "max_altitude_m": 4572,
+   "season": "May to June and September to October",
+   "protected_area": null,
+   "access_note": "Forest permit. No reliable published position: place it from a GPX track.",
+   "points": [],
+   "sources": [
+    "https://indiahikes.com/trek/buran-ghati/",
+    "https://www.trekupindia.com/?p=17830"
+   ]
+  },
+  {
+   "id": "chanderkhani-pass",
+   "name": "Chanderkhani Pass",
+   "state": "Himachal Pradesh",
+   "area": "Kullu district",
+   "organisers": [
+    "yhai"
+   ],
+   "days": 7,
+   "max_altitude_m": null,
+   "season": "May to June (YHAI batches)",
+   "protected_area": null,
+   "access_note": "YHAI national expedition for members. No reliable published position: place it from a GPX track.",
+   "points": [],
+   "sources": [
+    "https://yhaindia.org/Progames/ProgramDetails/National_Program/National_Himalayan_Trekking_Cum_Training_Expedition_Chanderkhani_Pass_2025"
+   ]
+  },
+  {
+   "id": "hampta-pass",
+   "name": "Hampta Pass",
+   "state": "Himachal Pradesh",
+   "area": "Kullu and Lahaul, from Manali",
+   "organisers": [
+    "indiahikes",
+    "renok"
+   ],
+   "days": 5,
+   "max_altitude_m": 4270,
+   "season": "June to September; busiest June and early July",
+   "protected_area": null,
+   "access_note": "Published positions for the pass disagree by tens of kilometres, so none is given: place it from a GPX track.",
+   "points": [],
+   "sources": [
+    "https://indiahikes.com/blog/best-treks-in-india",
+    "https://en.wikipedia.org/wiki/Hamta_Pass",
+    "https://www.trodly.com/partner/renokadventures"
+   ]
+  },
+  {
+   "id": "sar-pass",
+   "name": "Sar Pass",
+   "state": "Himachal Pradesh",
+   "area": "Kullu district, Parvati valley, from Kasol to Barshaini",
+   "organisers": [
+    "bikat",
+    "yhai",
+    "trekup",
+    "treks-and-trails"
+   ],
+   "days": 5,
+   "max_altitude_m": 4223,
+   "season": "Late April to June",
+   "protected_area": "Forest area",
+   "access_note": "Forest permit; YHAI runs it as a national expedition for members. No reliable published position: place it from a GPX track.",
+   "points": [],
+   "sources": [
+    "https://bikatadventures.com/Home/Itinerary/Sar-Pass-Trek",
+    "https://old.yhaindia.org/Progames/ProgramDetails/National_Program/National_Himalayan_Trekking_cum_Training_Expedition_Sar_Pass_2025",
+    "https://www.trekupindia.com/?p=4548",
+    "https://www.treksandtrails.org/tours/sar-pass-trek"
+   ]
+  },
+  {
+   "id": "kashmir-great-lakes",
+   "name": "Kashmir Great Lakes",
+   "state": "Jammu and Kashmir",
+   "area": "Ganderbal district, from Sonamarg to Naranag",
+   "organisers": [
+    "bikat",
+    "trek-the-himalayas",
+    "treks-and-trails"
+   ],
+   "days": 8,
+   "max_altitude_m": 4206,
+   "season": "July to September",
+   "protected_area": null,
+   "access_note": "Registration with the local police and forest department at the start; ID checks on the way. Indiahikes has called off its 2026 batches.",
+   "points": [
+    {
+     "kind": "camp",
+     "label": "Gangabal Lake",
+     "lat": 34.43194,
+     "lon": 74.92583,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gangabal_Lake",
+    "https://bikatadventures.com/Home/Itinerary/kashmir-great-lakes-trek",
+    "https://trekthehimalayas.com/Kashmir-Great-Lakes-Trek",
+    "https://www.treksandtrails.org/tours/kashmir-great-lakes-trek"
+   ]
+  },
+  {
+   "id": "bandaje-arbi",
+   "name": "Bandaje Arbi (Bandaje Falls)",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru and Dakshina Kannada, near Charmadi Ghat",
+   "organisers": [
+    "bmc",
+    "plan-the-unplanned",
+    "bengaluru-trekkers"
+   ],
+   "days": 2,
+   "max_altitude_m": null,
+   "season": "After the monsoon to early summer",
+   "protected_area": "Reserve forest",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [],
+   "sources": [
+    "https://playo.co/experience-details/trek-to-bandaje-falls-chikmagalur-by-bmc-bengaluru-every-weekend",
+    "https://www.meetup.com/travel-trip-tourist/events/314494172/",
+    "https://tribe.best/p/bengaluru__trekkers",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "channarayana-durga",
+   "name": "Channarayana Durga",
+   "state": "Karnataka",
+   "area": "Tumakuru district",
+   "organisers": [
+    "plan-the-unplanned"
+   ],
+   "days": 1,
+   "max_altitude_m": null,
+   "season": "All year; best October to February",
+   "protected_area": null,
+   "access_note": "Day hike to a hill fort.",
+   "points": [],
+   "sources": [
+    "https://www.meetup.com/travel-trip-tourist/events/312781873"
+   ]
+  },
+  {
+   "id": "gangadikal",
+   "name": "Gangadikal",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru district, Kudremukh range",
+   "organisers": [
+    "bengaluru-trekkers"
+   ],
+   "days": 2,
+   "max_altitude_m": null,
+   "season": "After the monsoon to early summer",
+   "protected_area": "Kudremukh National Park",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [],
+   "sources": [
+    "https://tribe.best/p/bengaluru__trekkers",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "kodachadri",
+   "name": "Kodachadri",
+   "state": "Karnataka",
+   "area": "Shivamogga district, near Kollur",
+   "organisers": [
+    "bmc",
+    "plan-the-unplanned",
+    "bengaluru-trekkers",
+    "tripbae",
+    "muddie-trails"
+   ],
+   "days": 2,
+   "max_altitude_m": 1343,
+   "season": "After the monsoon to early summer; trails close or change with the weather",
+   "protected_area": "Mookambika Wildlife Sanctuary",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kodachadri summit",
+     "lat": 13.86083,
+     "lon": 74.87472,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kodachadri",
+    "https://playo.co/experience-details/trek-to-kodachadri-shivamogga-by-bmc-bengaluru-every-weekend",
+    "https://tripbae.com/st_tour/kodachadri-trek",
+    "https://tribe.best/p/bengaluru__trekkers",
+    "https://muddietrails.com/bangalore-weekend-trips-treks/",
+    "https://www.meetup.com/plan-the-unplanned/events/295997820",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "kudremukh",
+   "name": "Kudremukh",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru district, Western Ghats",
+   "organisers": [
+    "bikat",
+    "bmc",
+    "plan-the-unplanned",
+    "escape2explore"
+   ],
+   "days": 2,
+   "max_altitude_m": 1894,
+   "season": "Opens from June (forest department dates)",
+   "protected_area": "Kudremukh National Park",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site; a certified nature guide is required.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kudremukh peak",
+     "lat": 13.12951,
+     "lon": 75.26855,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://bikatadventures.com/Home/Itinerary/Kudremukh-Trek",
+    "https://bmcadventures.com/kudremukh-trek",
+    "https://aranyavihaara.karnataka.gov.in/",
+    "https://playo.co/experience-details/trek-to-kudremukha-by-plan-the-unplanned-bengaluru-every-friday",
+    "https://townscript.com/e/kudremukh-trek-bangalore-mountaineering-club-100142",
+    "https://www.district.in/events/kudremukh-trek-jul11-2025-buy-tickets"
+   ]
+  },
+  {
+   "id": "kumara-parvatha",
+   "name": "Kumara Parvatha",
+   "state": "Karnataka",
+   "area": "Dakshina Kannada and Kodagu, from Kukke Subramanya",
+   "organisers": [
+    "bmc",
+    "plan-the-unplanned",
+    "bengaluru-trekkers",
+    "treks-and-trails"
+   ],
+   "days": 2,
+   "max_altitude_m": 1712,
+   "season": "Check the forest department: the path was closed for a time in 2024",
+   "protected_area": "Pushpagiri Wildlife Sanctuary",
+   "access_note": "Book on Aranya Vihaara; a certified nature guide is required.",
+   "points": [
+    {
+     "kind": "trailhead",
+     "label": "Kukke Subramanya",
+     "lat": 12.6638,
+     "lon": 75.6154,
+     "source": "Wikipedia"
+    },
+    {
+     "kind": "high_point",
+     "label": "Kumara Parvatha (Pushpagiri)",
+     "lat": 12.66667,
+     "lon": 75.68333,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://www.bmcadventures.com/tours/kumara-parvatha-trek",
+    "https://aranyavihaara.karnataka.gov.in/",
+    "https://insider.in/kumara-parvatha-trek-plan-the-unplanned/event",
+    "https://tribe.best/p/bengaluru__trekkers",
+    "https://www.treksandtrails.org/collections/trekking-near-bangalore"
+   ]
+  },
+  {
+   "id": "kunti-betta",
+   "name": "Kunti Betta",
+   "state": "Karnataka",
+   "area": "Mandya district, Pandavapura",
+   "organisers": [
+    "muddie-trails"
+   ],
+   "days": 1,
+   "max_altitude_m": 878,
+   "season": "All year; often a night climb",
+   "protected_area": null,
+   "access_note": "Day or night hike; no forest permit listed.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kunti Betta",
+     "lat": 12.5078,
+     "lon": 76.6978,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kunti_Betta",
+    "https://www.meetup.com/bangalore-travel-trekking-club"
+   ]
+  },
+  {
+   "id": "kurinjal",
+   "name": "Kurinjal Peak",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru district, Kudremukh range",
+   "organisers": [
+    "bengaluru-trekkers",
+    "myhikes"
+   ],
+   "days": 2,
+   "max_altitude_m": null,
+   "season": "After the monsoon to early summer",
+   "protected_area": "Kudremukh National Park",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kurinjal Peak",
+     "lat": 13.20317,
+     "lon": 75.1665,
+     "source": "Indiahikes trek guide (a hiker's GPS reading)"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/documented-trek/kurinjal-peak",
+    "https://tribe.best/p/bengaluru__trekkers",
+    "https://insider.in/kurinjal-trek-my-hikes-jun28-2024/event",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "madhugiri",
+   "name": "Madhugiri fort",
+   "state": "Karnataka",
+   "area": "Tumakuru district",
+   "organisers": [
+    "muddie-trails"
+   ],
+   "days": 1,
+   "max_altitude_m": null,
+   "season": "October to February; steep bare rock, avoid when wet",
+   "protected_area": null,
+   "access_note": "Day hike; the climb is on bare rock with steps cut in it.",
+   "points": [
+    {
+     "kind": "trailhead",
+     "label": "Madhugiri fort entrance",
+     "lat": 13.65806,
+     "lon": 77.20694,
+     "source": "Trekup India trek guide"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Madhugiri",
+    "https://muddietrails.com/experiences/madhugiri-trek-bangalore/",
+    "https://www.trekupindia.com/?p=11624"
+   ]
+  },
+  {
+   "id": "makalidurga",
+   "name": "Makalidurga",
+   "state": "Karnataka",
+   "area": "Bengaluru Rural, near Doddaballapura",
+   "organisers": [
+    "plan-the-unplanned",
+    "muddie-trails",
+    "bangalore-trekking-club"
+   ],
+   "days": 1,
+   "max_altitude_m": null,
+   "season": "All year; best October to February",
+   "protected_area": "Reserve forest",
+   "access_note": "Forest department booking may apply; check before going. The walk starts at Makalidurga railway station.",
+   "points": [
+    {
+     "kind": "trailhead",
+     "label": "Makalidurga railway station",
+     "lat": 13.40981,
+     "lon": 77.50974,
+     "source": "Indiahikes trek guide"
+    },
+    {
+     "kind": "high_point",
+     "label": "Makalidurga fort",
+     "lat": 13.4329,
+     "lon": 77.5015,
+     "source": "Indiahikes trek guide"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/makalidurga-trek",
+    "https://www.meetup.com/travel-trip-tourist/events/314923037/",
+    "https://muddietrails.com/?p=23314",
+    "https://travelwithshamili.blogspot.com/2015/08/"
+   ]
+  },
+  {
+   "id": "mullayanagiri",
+   "name": "Mullayanagiri",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru district",
+   "organisers": [
+    "plan-the-unplanned"
+   ],
+   "days": 1,
+   "max_altitude_m": 1925,
+   "season": "All year; misty and slippery in the monsoon",
+   "protected_area": null,
+   "access_note": "Check local rules for the road and the summit temple; forest rules apply on the ridge trails.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Mullayanagiri summit",
+     "lat": 13.390972,
+     "lon": 75.72139,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Mullayyanagiri",
+    "https://highape.com/bangalore/events/mullayanagiri-trek-camping-chikmagalur-z7rqoKNwep"
+   ]
+  },
+  {
+   "id": "narasimha-parvatha",
+   "name": "Narasimha Parvatha",
+   "state": "Karnataka",
+   "area": "Shivamogga and Chikkamagaluru, between Agumbe and Sringeri",
+   "organisers": [
+    "bmc",
+    "plan-the-unplanned"
+   ],
+   "days": 2,
+   "max_altitude_m": null,
+   "season": "After the monsoon to early summer",
+   "protected_area": "Kudremukh National Park and Someshwara Wildlife Sanctuary",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [],
+   "sources": [
+    "https://www.bmcadventures.com/tours/narasimha-parvatha-trek-75443",
+    "https://www.meetup.com/travel-trip-tourist/events/tcfxttyhcpblc",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "netravati-peak",
+   "name": "Netravati Peak",
+   "state": "Karnataka",
+   "area": "Chikkamagaluru and Dakshina Kannada, Kudremukh range",
+   "organisers": [
+    "bmc",
+    "plan-the-unplanned",
+    "myhikes"
+   ],
+   "days": 2,
+   "max_altitude_m": 1520,
+   "season": "October to February; slippery and often closed June to September",
+   "protected_area": "Kudremukh National Park",
+   "access_note": "Book on the Karnataka forest department's Aranya Vihaara site where the trail is listed; a certified nature guide is required on forest trails.",
+   "points": [],
+   "sources": [
+    "https://playo.co/experience-details/trek-to-netravati-peak-chikmagalur-by-bmc-bengaluru-every-weekend",
+    "https://playo.co/experience-details/trek-to-nethravathi-peak-by-plan-the-unplanned-bengaluru-every-friday",
+    "https://highape.com/bangalore/events/netravathi-trek-myhikes-Q7wV81dVrM",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "skandagiri",
+   "name": "Skandagiri (Kalavara Durga)",
+   "state": "Karnataka",
+   "area": "Chikkaballapur district, near Nandi Hills",
+   "organisers": [
+    "bmc"
+   ],
+   "days": 1,
+   "max_altitude_m": null,
+   "season": "All year; usually a night climb for the sunrise",
+   "protected_area": "Reserve forest",
+   "access_note": "Forest department booking with fixed slots; check the current rules before going.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Skandagiri",
+     "lat": 13.4175,
+     "lon": 77.68278,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Skandagiri",
+    "https://playo.co/experience-details/trek-to-skandagiri-by-bmc-bengaluru-every-weekend",
+    "https://aranyavihaara.karnataka.gov.in/"
+   ]
+  },
+  {
+   "id": "tadiandamol",
+   "name": "Tadiandamol",
+   "state": "Karnataka",
+   "area": "Kodagu district, near Kakkabe",
+   "organisers": [
+    "bmc",
+    "treks-and-trails"
+   ],
+   "days": 2,
+   "max_altitude_m": 1748,
+   "season": "After the monsoon to early summer",
+   "protected_area": null,
+   "access_note": "Published positions for the summit disagree by about 6 km, so none is given: place it from a GPX track. Forest rules apply.",
+   "points": [],
+   "sources": [
+    "https://www.townscript.com/e/tadiandamol-trek-coorg-214400",
+    "https://www.treksandtrails.org/collections/trekking-near-bangalore",
+    "https://www.mountain-forecast.com/peaks/Tadiandamol"
+   ]
+  },
+  {
+   "id": "uttari-betta",
+   "name": "Uttari Betta (Hutridurga)",
+   "state": "Karnataka",
+   "area": "Ramanagara and Tumakuru, Kunigal taluk",
+   "organisers": [
+    "bmc",
+    "muddie-trails"
+   ],
+   "days": 1,
+   "max_altitude_m": 1142,
+   "season": "All year; sunrise and sunset climbs",
+   "protected_area": null,
+   "access_note": "Day hike; no forest permit listed.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Hutridurga (Uttari Betta)",
+     "lat": 12.95583,
+     "lon": 77.12083,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hutridurga",
+    "https://playo.co/experience-details/trek-to-uttari-betta-by-bmc-bengaluru-every-weekend",
+    "https://muddietrails.com/experiences/uttari-betta-trek/"
+   ]
+  },
+  {
+   "id": "harishchandragad",
+   "name": "Harishchandragad",
+   "state": "Maharashtra",
+   "area": "Ahmednagar district, from Khireshwar or Pachnai",
+   "organisers": [
+    "treks-and-trails",
+    "sg-trekkers",
+    "bikat"
+   ],
+   "days": 2,
+   "max_altitude_m": 1422,
+   "season": "All year; the monsoon is busiest and slippery",
+   "protected_area": "Kalsubai Harishchandragad Wildlife Sanctuary",
+   "access_note": "Sanctuary rules apply. Bikat runs it as part of its 7-day Great Sahyadris Trail.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Harishchandragad",
+     "lat": 19.388239,
+     "lon": 73.77594,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Harishchandragad",
+    "https://www.treksandtrails.org/tours/harishchandragad-trek-and-camping",
+    "https://sgtrekkers.in/destinations/",
+    "https://bikatadventures.com/Home/Itinerary/great-sahyadris-trail"
+   ]
+  },
+  {
+   "id": "kalsubai",
+   "name": "Kalsubai",
+   "state": "Maharashtra",
+   "area": "Ahmednagar and Nashik, from Bari village",
+   "organisers": [
+    "sg-trekkers",
+    "bikat"
+   ],
+   "days": 1,
+   "max_altitude_m": 1646,
+   "season": "All year; the monsoon is busiest",
+   "protected_area": "Kalsubai Harishchandragad Wildlife Sanctuary",
+   "access_note": "No forest entry ticket listed; report to the village at Bari. Bikat runs it as part of its 7-day Great Sahyadris Trail.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kalsubai summit",
+     "lat": 19.60111,
+     "lon": 73.70917,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kalsubai",
+    "https://sgtrekkers.in/destinations/",
+    "https://bikatadventures.com/Home/Itinerary/great-sahyadris-trail",
+    "https://indiahikes.com/documented-trek/kalsubai-peak-trek"
+   ]
+  },
+  {
+   "id": "rajmachi",
+   "name": "Rajmachi",
+   "state": "Maharashtra",
+   "area": "Pune district, near Lonavala, from Udhewadi",
+   "organisers": [
+    "treks-and-trails"
+   ],
+   "days": 2,
+   "max_altitude_m": null,
+   "season": "All year; the monsoon is busiest",
+   "protected_area": null,
+   "access_note": "Two forts, Shrivardhan and Manaranjan, from the same village.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Rajmachi",
+     "lat": 18.825799,
+     "lon": 73.3955267,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Rajmachi",
+    "https://www.treksandtrails.org/collections/sahyadri-treks",
+    "https://indiahikes.com/documented-trek/rajmachi-trek"
+   ]
+  },
+  {
+   "id": "goechala",
+   "name": "Goechala",
+   "state": "Sikkim",
+   "area": "Gyalshing district, from Yuksom",
+   "organisers": [
+    "trek-the-himalayas",
+    "trekup",
+    "treks-and-trails",
+    "indiahikes",
+    "bikat"
+   ],
+   "days": 11,
+   "max_altitude_m": 4940,
+   "season": "April to May and October to November",
+   "protected_area": "Khangchendzonga National Park",
+   "access_note": "Sikkim permits and national park entry at Yuksom; foreign nationals need a protected area permit.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Goecha La",
+     "lat": 27.60778,
+     "lon": 88.18694,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Goecha_La",
+    "https://www.trekthehimalayas.com/goechala-trek",
+    "https://trekupindia.com/trek/goechala",
+    "https://treksandtrails.org/tours/goechala-trek",
+    "https://indiahikes.com/trek/goechala",
+    "https://www.bikatadventures.com/Home/blogs/Informative?page=1"
+   ]
+  },
+  {
+   "id": "brahmatal",
+   "name": "Brahmatal",
+   "state": "Uttarakhand",
+   "area": "Chamoli district, from Lohajung",
+   "organisers": [
+    "indiahikes",
+    "trek-the-himalayas",
+    "trekup"
+   ],
+   "days": 6,
+   "max_altitude_m": null,
+   "season": "All seasons except monsoon; heavy snow December to February",
+   "protected_area": null,
+   "access_note": "Forest permit for the area.",
+   "points": [],
+   "sources": [
+    "https://indiahikes.com/trek/brahmatal-trek",
+    "https://trekthehimalayas.com/uttarakhand-treks"
+   ]
+  },
+  {
+   "id": "dayara-bugyal",
+   "name": "Dayara Bugyal",
+   "state": "Uttarakhand",
+   "area": "Uttarkashi district",
+   "organisers": [
+    "indiahikes"
+   ],
+   "days": 6,
+   "max_altitude_m": 3639,
+   "season": "All seasons except monsoon",
+   "protected_area": null,
+   "access_note": "Forest permit for the meadows.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Dayara Bugyal",
+     "lat": 30.83837,
+     "lon": 78.55503,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/blog/best-treks-in-india"
+   ]
+  },
+  {
+   "id": "deoriatal-chandrashila",
+   "name": "Deoriatal and Chandrashila",
+   "state": "Uttarakhand",
+   "area": "Rudraprayag and Chamoli districts, Chopta",
+   "organisers": [
+    "indiahikes",
+    "trek-the-himalayas",
+    "trekup"
+   ],
+   "days": 5,
+   "max_altitude_m": null,
+   "season": "Most of the year",
+   "protected_area": "Kedarnath Wildlife Sanctuary area",
+   "access_note": "Sanctuary entry fees and permits apply.",
+   "points": [
+    {
+     "kind": "trailhead",
+     "label": "Deoria Tal",
+     "lat": 30.52222,
+     "lon": 79.12778,
+     "source": "Wikipedia"
+    },
+    {
+     "kind": "high_point",
+     "label": "Chandrashila summit",
+     "lat": 30.48806,
+     "lon": 79.22139,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/trek/deoriatal-chandrashila-peak/",
+    "https://trekthehimalayas.com/chopta-chandrashila-deoria-tal-trek"
+   ]
+  },
+  {
+   "id": "dodital",
+   "name": "Dodital and Darwa Pass",
+   "state": "Uttarakhand",
+   "area": "Uttarkashi district, from Sangamchatti",
+   "organisers": [
+    "yhai"
+   ],
+   "days": 6,
+   "max_altitude_m": 3024,
+   "season": "April to June and September to November",
+   "protected_area": null,
+   "access_note": "Forest permit. YHAI runs it through its Delhi state branch for members.",
+   "points": [
+    {
+     "kind": "camp",
+     "label": "Dodital lake",
+     "lat": 30.8978,
+     "lon": 78.5253,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dodital",
+    "https://yhaindia.org/Progames/Categories/Trekking"
+   ]
+  },
+  {
+   "id": "gaumukh-tapovan",
+   "name": "Gaumukh and Tapovan",
+   "state": "Uttarakhand",
+   "area": "Uttarkashi district, from Gangotri",
+   "organisers": [
+    "yhai"
+   ],
+   "days": 6,
+   "max_altitude_m": null,
+   "season": "May to October",
+   "protected_area": "Gangotri National Park",
+   "access_note": "National park permit with a daily limit on visitors, issued in Uttarkashi or Gangotri.",
+   "points": [
+    {
+     "kind": "camp",
+     "label": "Gaumukh (glacier snout)",
+     "lat": 30.92678,
+     "lon": 79.08079,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gomukh",
+    "https://old.yhaindia.org/Progames/ProgramDetails/State_Level_Program/Gangotri_Gaumukh_Tapovan_Trekking_Cum_Training_Expedition_(Uttarakhand)_2024_by_Delhi_State"
+   ]
+  },
+  {
+   "id": "har-ki-dun",
+   "name": "Har Ki Dun",
+   "state": "Uttarakhand",
+   "area": "Uttarkashi district, from Sankri via Taluka",
+   "organisers": [
+    "indiahikes",
+    "trek-the-himalayas",
+    "trekup"
+   ],
+   "days": 7,
+   "max_altitude_m": 3566,
+   "season": "All seasons, including winter",
+   "protected_area": "Govind National Park and Wildlife Sanctuary area",
+   "access_note": "Forest permit at Sankri.",
+   "points": [],
+   "sources": [
+    "https://indiahikes.com/trek/har-ki-dun/",
+    "https://trekthehimalayas.com/uttarakhand-treks",
+    "https://www.trekupindia.com/"
+   ]
+  },
+  {
+   "id": "kedarkantha",
+   "name": "Kedarkantha",
+   "state": "Uttarakhand",
+   "area": "Uttarkashi district, from Sankri",
+   "organisers": [
+    "indiahikes",
+    "trek-the-himalayas",
+    "yhai"
+   ],
+   "days": 6,
+   "max_altitude_m": 3800,
+   "season": "Winter favourite; most of the year except monsoon",
+   "protected_area": "Govind National Park and Wildlife Sanctuary area",
+   "access_note": "Forest permit at Sankri.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Kedarkantha summit",
+     "lat": 31.0226,
+     "lon": 78.1719,
+     "source": "Wikipedia (via Sygic travel listing)"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek",
+    "https://trekthehimalayas.com/Kedarkantha-trek",
+    "https://yhaindia.org/Progames/Categories/Trekking"
+   ]
+  },
+  {
+   "id": "kuari-pass",
+   "name": "Kuari Pass",
+   "state": "Uttarakhand",
+   "area": "Chamoli district, near Joshimath",
+   "organisers": [
+    "indiahikes"
+   ],
+   "days": 6,
+   "max_altitude_m": null,
+   "season": "Most of the year except monsoon",
+   "protected_area": null,
+   "access_note": "Forest permit for the area.",
+   "points": [],
+   "sources": [
+    "https://indiahikes.com/blog/best-treks-in-india"
+   ]
+  },
+  {
+   "id": "nag-tibba",
+   "name": "Nag Tibba",
+   "state": "Uttarakhand",
+   "area": "Tehri Garhwal district, Jaunpur range, from Pantwari",
+   "organisers": [
+    "renok"
+   ],
+   "days": 2,
+   "max_altitude_m": 3022,
+   "season": "All year; snow in winter",
+   "protected_area": null,
+   "access_note": "Forest permit for camping.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Nag Tibba",
+     "lat": 30.58639,
+     "lon": 78.15111,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nag_Tibba",
+    "https://www.trodly.com/partner/renokadventures"
+   ]
+  },
+  {
+   "id": "pangarchulla",
+   "name": "Pangarchulla Peak",
+   "state": "Uttarakhand",
+   "area": "Chamoli district, near Joshimath",
+   "organisers": [
+    "trekup"
+   ],
+   "days": 7,
+   "max_altitude_m": null,
+   "season": "March to May and October to November",
+   "protected_area": null,
+   "access_note": "Forest permit. No reliable published position: place it from a GPX track.",
+   "points": [],
+   "sources": [
+    "https://www.trekupindia.com/"
+   ]
+  },
+  {
+   "id": "roopkund",
+   "name": "Roopkund",
+   "state": "Uttarakhand",
+   "area": "Chamoli district, from Lohajung",
+   "organisers": [
+    "bikat"
+   ],
+   "days": 8,
+   "max_altitude_m": 5020,
+   "season": "May to June and September to October",
+   "protected_area": "Forest area",
+   "access_note": "Camping on the high meadows has been restricted by court order since 2018; check what the forest department allows before planning.",
+   "points": [
+    {
+     "kind": "high_point",
+     "label": "Roopkund lake",
+     "lat": 30.26222,
+     "lon": 79.73167,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Roopkund",
+    "https://bikatadventures.com/home/Itinerary/Roopkund-Trek"
+   ]
+  },
+  {
+   "id": "valley-of-flowers",
+   "name": "Valley of Flowers",
+   "state": "Uttarakhand",
+   "area": "Chamoli district, from Govindghat via Ghangaria",
+   "organisers": [
+    "indiahikes",
+    "trek-the-himalayas",
+    "renok"
+   ],
+   "days": 6,
+   "max_altitude_m": null,
+   "season": "Monsoon (the park opens June to October)",
+   "protected_area": "Valley of Flowers National Park (World Heritage Site)",
+   "access_note": "National park entry permit; no overnight stay inside the park.",
+   "points": [
+    {
+     "kind": "camp",
+     "label": "Ghangaria",
+     "lat": 30.7017,
+     "lon": 79.59359,
+     "source": "Wikipedia"
+    },
+    {
+     "kind": "high_point",
+     "label": "Valley of Flowers",
+     "lat": 30.73,
+     "lon": 79.6175,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/blog/best-treks-in-india",
+    "https://trekthehimalayas.com/uttarakhand-treks",
+    "https://m.indiamart.com/renok-adventures"
+   ]
+  },
+  {
+   "id": "sandakphu",
+   "name": "Sandakphu",
+   "state": "West Bengal",
+   "area": "Darjeeling district, from Manebhanjan",
+   "organisers": [
+    "indiahikes"
+   ],
+   "days": 6,
+   "max_altitude_m": null,
+   "season": "Spring and autumn",
+   "protected_area": "Singalila National Park",
+   "access_note": "Park permit; the trail runs along the Nepal border.",
+   "points": [
+    {
+     "kind": "trailhead",
+     "label": "Manebhanjan",
+     "lat": 26.98,
+     "lon": 88.11,
+     "source": "Wikipedia mirror, low precision"
+    },
+    {
+     "kind": "high_point",
+     "label": "Sandakphu",
+     "lat": 27.10583,
+     "lon": 88.00167,
+     "source": "Wikipedia"
+    }
+   ],
+   "sources": [
+    "https://indiahikes.com/blog/best-treks-in-india",
+    "https://en.wikipedia.org/wiki/Sandakphu"
+   ]
+  }
+ ]
 }

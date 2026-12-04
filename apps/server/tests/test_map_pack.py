@@ -205,7 +205,11 @@ def test_catalogue_is_sound():
     from tt_server import catalogue
     d = catalogue.data()
     orgs = {o["id"] for o in d["organisers"]}
-    assert len(d["trails"]) >= 10 and orgs
+    assert len(d["trails"]) >= 30 and len(orgs) >= 15 and len(orgs) == len(d["organisers"])
+    assert len({t["id"] for t in d["trails"]}) == len(d["trails"])
+    for o in d["organisers"]:
+        assert o.get("website") or o.get("listing"), o["id"]  # where the list came from
+        assert any(o["id"] in t["organisers"] for t in d["trails"]), o["id"]  # every organiser runs a listed trail
     for t in d["trails"]:
         assert t["organisers"] and set(t["organisers"]) <= orgs, t["id"]
         assert t["sources"], t["id"]

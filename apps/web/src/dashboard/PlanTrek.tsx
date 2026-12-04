@@ -12,11 +12,18 @@ interface Trail {
   season: string; protected_area: string | null; access_note: string; points: TrailPoint[]; sources: string[];
   route: { route_id: string; name: string } | null; map_pack: MapPackInfo;
 }
-interface Catalogue { checked: string; about: string; organisers: { id: string; name: string; website: string }[]; trails: Trail[] }
+interface Organiser { id: string; name: string; based_in: string; kind: string; website: string | null; listing?: string }
+interface Catalogue { checked: string; about: string; organisers: Organiser[]; trails: Trail[] }
 type Msg = { ok: boolean; text: string } | null;
 
 const POINT_KIND: Record<string, string> = { trailhead: 'Start', high_point: 'Highest point', camp: 'Camp' };
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Groups items for <optgroup>s, keeping first-seen order of the groups and sorting items by name. */
+function groupBy<T extends { name: string }>(items: T[], key: (t: T) => string): [string, T[]][] {
+  const m = new Map<string, T[]>();
+  for (const t of [...items].sort((a, b) => a.name.localeCompare(b.name))) m.set(key(t), [...(m.get(key(t)) ?? []), t]);
+  return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
 const host = (u: string) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return u; } };
 
 /** Kilometres from the linked route to the nearest of the trail's known points: a route far away is probably not
@@ -63,6 +70,7 @@ export function PlanTrekCard({ siteId, onDone }: { siteId: string; onDone: () =>
   const trails = useMemo(() => (cat.data?.trails ?? []).filter((t) => !org || t.organisers.includes(org)), [cat.data, org]);
   const trail = trails.find((t) => t.id === trailId) ?? null;
   const orgName = Object.fromEntries(organisers.map((o) => [o.id, o.name]));
+  const chosen = organisers.find((o) => o.id === org);
   const pack = trail?.map_pack;
   const busy = pack?.status.state === 'requested' || pack?.status.state === 'building';
   const gap = trail ? routeGapKm(trail, siteMap.data) : null;
@@ -101,13 +109,17 @@ export function PlanTrekCard({ siteId, onDone }: { siteId: string; onDone: () =>
           <label className="field-label">Organiser
             <select className="select" aria-label="Organiser" value={org} onChange={(e) => { setOrg(e.target.value); setTrailId(''); }} required>
               <option value="">Choose the organiser</option>
-              {organisers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              {groupBy(organisers, (o) => `Based in ${o.based_in}`).map(([g, os]) => (
+                <optgroup key={g} label={g}>{os.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>
+              ))}
             </select>
           </label>
           <label className="field-label">Trail
             <select className="select" aria-label="Trail" value={trailId} onChange={(e) => pickTrail(e.target.value)} required disabled={!org}>
               <option value="">{org ? 'Choose the trail' : 'Choose the organiser first'}</option>
-              {trails.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.state})</option>)}
+              {groupBy(trails, (t) => t.state).map(([g, ts]) => (
+                <optgroup key={g} label={g}>{ts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
+              ))}
             </select>
           </label>
           <TextField id="plan-size" label="Group size (people, including guides)" inputMode="numeric" value={size} onChange={(e) => setSize(e.target.value.replace(/\D/g, ''))} required />
@@ -126,6 +138,7 @@ export function PlanTrekCard({ siteId, onDone }: { siteId: string; onDone: () =>
             <dl className="kv">
               <dt>Where</dt><dd>{trail.area}, {trail.state}</dd>
               <dt>Organisers</dt><dd>{trail.organisers.map((o) => orgName[o]).join(', ')}</dd>
+              {chosen && <><dt>About {chosen.name}</dt><dd>{chosen.kind}, based in {chosen.based_in}. <a href={(chosen.website ?? chosen.listing)!} target="_blank" rel="noreferrer">{host((chosen.website ?? chosen.listing)!)}</a>{!chosen.website && ' (public event page; no website found)'}</dd></>}
               <dt>Usual length</dt><dd>{trail.days} day{trail.days === 1 ? '' : 's'}{trail.max_altitude_m ? `, up to ${trail.max_altitude_m.toLocaleString('en-IN')} m` : ''}</dd>
               <dt>Season</dt><dd>{trail.season}</dd>
               <dt>Permits</dt><dd>{trail.access_note}</dd>
