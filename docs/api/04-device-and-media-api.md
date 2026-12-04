@@ -64,3 +64,14 @@ Devices are bound at check-in through the App API (`/checkin/batch` → `device_
 - Metadata: `patrol_id`, `kind` (`video|video_360_osv|image|srt|flight_log`), `captured_at` (optional; read from the file if missing).
 - Sidecar matching: an `.SRT` with the same base name as a video is attached as its telemetry (TRD T-DRN-3).
 - Status through `GET /app/v1/uploads/{id}` and WS `video.status`.
+
+## 4.3 As built (QA pass, December 2026)
+
+- HTTP ingest and the `generic-json` adapter are built (`/api/v1/devices/generic-json/readings`, `/health`). Gateways
+  authenticate with a token from Setup → Checkpoint phones and tracker gateways (kind `gateway`), sent as
+  `Authorization: Bearer <token>`. Up to 1 MB and 1000 readings per request. Readings more than 5 minutes ahead or
+  2 days old are rejected. Duplicates by `(external_id, t)` are dropped.
+- Unbound readings are kept 24 h in `tracking.unbound_reading` on the station only (never synced), then deleted by the
+  worker.
+- **MQTT is not built.** It needs the broker and the gateway chosen in O2; the HTTP path covers the generic adapter
+  until then. A vendor adapter is one parse function added to `ADAPTERS` in `api/devices.py`.

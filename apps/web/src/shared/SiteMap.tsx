@@ -41,8 +41,8 @@ export function SiteMap({ map, height = 360 }: { map: MapDto; height?: number })
   const label = (s: string) => <title>{s}</title>;
 
   return (
-    <figure className="sitemap" style={{ maxHeight: height }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Site map: trail, zones, groups and drone sightings">
+    <figure className="sitemap">
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: height }} role="img" aria-label="Site map: trail, zones, groups and drone sightings">
         <defs>
           <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" stroke="var(--status-alert)" strokeWidth="2" opacity="0.5" />

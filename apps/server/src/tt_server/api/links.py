@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .. import links
 from ..auth.principal import Principal
 from ..auth.security import token_hash
+from ..config import get_settings
 from ..db import get_session
 from ..models.operations import LinkMessage
 from ..models.platform import DeviceEnrolment
@@ -31,10 +32,18 @@ def _out(db: Session, m: LinkMessage) -> dict:
 def messages(site_id: uuid.UUID, direction: str | None = None, limit: int = 50, db: Session = Depends(get_session),
              _: Principal = Depends(require("dashboard.view"))):
     """Recent messages: at the base, what arrived from camps; at a camp, what is queued and sent."""
+    if not _this_site(site_id):
+        return []  # link messages belong to the station's own site; other sites have none here
     q = select(LinkMessage).order_by(LinkMessage.created_at.desc()).limit(min(limit, 200))
     if direction in ("in", "out"):
         q = q.where(LinkMessage.direction == direction)
     return [_out(db, m) for m in db.scalars(q).all()]
+
+
+def _this_site(site_id: uuid.UUID) -> bool:
+    """Link messages are kept per node, and a field station or camp kit serves one site (D14)."""
+    own = get_settings().site_id
+    return own is None or str(own) == str(site_id)
 
 
 class TextIn(BaseModel):
@@ -61,7 +70,7 @@ def mark_sent(site_id: uuid.UUID, message_id: uuid.UUID, db: Session = Depends(g
               _: Principal = Depends(require("alert.handle"))):
     """At a camp with a manual messenger: the operator has sent the text shown."""
     m = db.get(LinkMessage, message_id)
-    if m is None or m.direction != "out":
+    if m is None or m.direction != "out" or not _this_site(site_id):
         raise problem(404, "not_found", "Message not found")
     m.sent_at = m.sent_at or datetime.now(UTC)
     db.commit()

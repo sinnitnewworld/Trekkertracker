@@ -9,6 +9,7 @@ import { ScanForm } from './Scan';
 import { RollCallForm } from './RollCall';
 import { TurnBackForm } from './TurnBack';
 import { SplitMergeForm } from './Split';
+import { ReplaceForm } from './Replace';
 import type { DayPack, Notice } from './types';
 import { REJECT } from './types';
 
@@ -84,6 +85,7 @@ const TABS = [
   { id: 'checkout', label: 'Check out' },
   { id: 'turnback', label: 'Turn back' },
   { id: 'split', label: 'Split or join' },
+  { id: 'replace', label: 'New wristband' },
 ] as const;
 
 export function CheckpointApp() {
@@ -194,6 +196,7 @@ export function CheckpointApp() {
           {tab === 'checkout' && <ScanForm pack={pack} add={add} mode="checkout" />}
           {tab === 'turnback' && <TurnBackForm siteId={activeSite} pack={pack} onDone={loadPack} />}
           {tab === 'split' && <SplitMergeForm siteId={activeSite} pack={pack} onDone={loadPack} />}
+          {tab === 'replace' && <ReplaceForm pack={pack} add={add} />}
         </>
       )}
 

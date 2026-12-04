@@ -1,0 +1,91 @@
+"""QA security review (Dec 2026): cross-site ids, login and step-up throttling, booking API rate limit."""
+import uuid
+
+from tt_server.config import get_settings
+from tt_server.models.operations import LinkMessage
+
+from .conftest import build_published_site, login_as, point, totp_now
+from .test_booking_checkin import partner_key
+from .test_r4 import PNG
+
+
+def test_ids_from_another_site_cannot_be_taken_over(client, make, db):
+    a, b = make.site("Site A"), make.site("Site B")
+    login_as(client, make, "site_lead", a)
+    cfg_a = build_published_site(client, a.id)
+    route_a = cfg_a["routes"][0]
+    point_a, cp_a = route_a["points"][0]["id"], route_a["checkpoints"][0]["id"]
+
+    login_as(client, make, "site_lead", b)
+    build_published_site(client, b.id)
+    base = f"/app/v1/sites/{b.id}/config"
+    draft = client.post(f"{base}/drafts").json()["draft_id"]
+    draft_route = client.get(f"{base}/drafts/{draft}").json()["routes"][0]["id"]
+    # Site B's lead reuses site A's point and checkpoint ids: refused, and site A's config is unchanged.
+    r = client.put(f"{base}/drafts/{draft}/routes/{draft_route}/points/{point_a}",
+                   json={"kind": "entry", "label": "Hijacked", "geometry": point(75.0, 13.0)})
+    assert r.status_code in (404, 409), r.text
+    r = client.put(f"{base}/drafts/{draft}/routes/{draft_route}/checkpoints/{cp_a}",
+                   json={"seq": 1, "label": "Hijacked", "geometry": point(75.0, 13.0), "expected_offset_min": 1,
+                         "tolerance_min": 1})
+    assert r.status_code in (404, 409), r.text
+
+    # Zone reference pictures: a zone of site A through site B's URL is not found.
+    zone_a = cfg_a["zones"][0]["id"]
+    assert client.post(f"/app/v1/sites/{b.id}/zones/{zone_a}/references", content=PNG).status_code == 404
+
+
+def test_link_messages_belong_to_the_stations_own_site(client, make, db, monkeypatch):
+    a, b = make.site("Site A"), make.site("Site B")
+    m = LinkMessage(msg_id=uuid.uuid4().hex[:16], direction="out", channel="satellite", priority=5, kind="status",
+                    from_node="camp-x", body={}, text="TT1 S camp-x")
+    db.add(m)
+    db.commit()
+    monkeypatch.setenv("TT_SITE_ID", str(a.id))
+    get_settings.cache_clear()
+    try:
+        login_as(client, make, "operator", b)
+        assert client.post(f"/app/v1/sites/{b.id}/links/messages/{m.id}/sent").status_code == 404
+        assert client.get(f"/app/v1/sites/{b.id}/links/messages").json() == []
+    finally:
+        monkeypatch.delenv("TT_SITE_ID")
+        get_settings.cache_clear()
+
+
+def test_wrong_logins_and_codes_are_throttled(client, make, db):
+    u, secret = make.user()
+    make.grant(u, "operator", "site", make.site())
+    n = get_settings().login_max_failures
+    for _ in range(n):
+        r = client.post("/app/v1/session/login", json={"username": u.username, "password": "wrong", "totp": "000000"})
+        assert r.status_code == 401
+    # Even the right password and code now wait, so guessing can't continue.
+    r = client.post("/app/v1/session/login", json={"username": u.username, "password": "correct horse",
+                                                   "totp": totp_now(secret)})
+    assert r.status_code == 429 and r.json()["code"] == "too_many_attempts"
+
+    v, secret_v = make.user()
+    make.grant(v, "site_lead", "site", make.site())
+    assert client.post("/app/v1/session/login", json={"username": v.username, "password": "correct horse",
+                                                      "totp": totp_now(secret_v)}).status_code == 200
+    for _ in range(n):
+        assert client.post("/app/v1/session/stepup", json={"totp": "000000"}).status_code == 401
+    assert client.post("/app/v1/session/stepup", json={"totp": totp_now(secret_v)}).status_code == 429
+
+
+def test_booking_api_is_rate_limited_per_key(client, make, db, monkeypatch):
+    site = make.site()
+    _, h = partner_key(make, db, site)
+    monkeypatch.setenv("TT_API_KEY_PER_MINUTE", "3")
+    get_settings.cache_clear()
+    try:
+        codes = [client.get("/api/v1/sites", headers=h).status_code for _ in range(5)]
+        assert codes[:3] == [200, 200, 200] and codes[3] == 429
+        r = client.get("/api/v1/sites", headers=h)
+        assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 1
+        # Another partner's key has its own allowance.
+        _, other = partner_key(make, db, site, name="Hill Walkers")
+        assert client.get("/api/v1/sites", headers=other).status_code == 200
+    finally:
+        monkeypatch.delenv("TT_API_KEY_PER_MINUTE")
+        get_settings.cache_clear()

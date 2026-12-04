@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     site_id: str | None = None
     # Session lifetime for dashboard logins (one shift, doc 11 §11.4).
     session_hours: int = 12
+    # Wrong logins or step-up codes allowed per username in 15 minutes before it waits (brute-force guard).
+    login_max_failures: int = 8
+    # Logs: "json" (one JSON object per line, T-OPS-6) or "text". /metrics needs this token from other machines.
+    log_format: str = "json"
+    metrics_token: str | None = None
+    # Booking API requests per minute per API key (T-REG-3, E-BK-6). Over it: 429 with Retry-After.
+    api_key_per_minute: int = 120
+    # Mark the session cookie Secure. Turn on wherever the app is served over HTTPS (T-SEC-4); off only for plain
+    # HTTP on a test machine.
+    cookie_secure: bool = False
     # Step-up window for sensitive actions (T-ROLE-4).
     stepup_minutes: int = 10
     # Guide PIN lock-out (T-ROLE-5).

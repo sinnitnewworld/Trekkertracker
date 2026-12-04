@@ -70,6 +70,15 @@ class CheckInScan(Strict):
     scanned_at: datetime
 
 
+class DeviceBindingIn(Strict):
+    """A wearable carried by a trekker or the group (T-DEV-2). Codes only, nothing personal."""
+    id: uuid.UUID
+    adapter: str = Field("generic-json", max_length=40)
+    external_id: str = Field(min_length=1, max_length=80)
+    trekker_id: uuid.UUID | None = None
+    group_id: uuid.UUID | None = None
+
+
 class CheckinBatch(Strict):
     onsite_registrations: list[NewRegistration] = []
     provisional_registrations: list[NewRegistration] = []
@@ -77,6 +86,7 @@ class CheckinBatch(Strict):
     trekkers: list[TrekkerIn] = []
     credentials: list[CredentialIn] = []
     scans: list[CheckInScan] = []
+    device_bindings: list[DeviceBindingIn] = []
     override_token: str | None = None
 
 
@@ -281,8 +291,53 @@ def checkin_batch(site_id: uuid.UUID, body: CheckinBatch, db: Session = Depends(
         emit(db, ev)
         accepted.append(str(s.id))
 
+    from fastapi import HTTPException  # noqa: PLC0415
+
+    from .devices import bind_device  # noqa: PLC0415
+
+    for b in body.device_bindings:
+        try:
+            with db.begin_nested():
+                bind_device(db, p, site_id, b.adapter, b.external_id, b.trekker_id, b.group_id, b.id)
+            accepted.append(str(b.id))
+        except HTTPException as e:
+            reject(b.id, e.detail.get("code", "error") if isinstance(e.detail, dict) else "error")
+
     db.commit()
     return {"accepted": accepted, "rejected": rejected, "assigned_group_codes": codes}
+
+
+# ------------------------------------------------------------------ replacement wristband (E-ID-3)
+
+
+class ReplaceIn(Strict):
+    id: uuid.UUID
+    short_code: str = Field(min_length=2, max_length=16)
+    kind: Literal["qr", "nfc"] = "qr"
+    token: str = Field(min_length=16, max_length=64)
+
+
+@router.post("/credentials/replace")
+def replace_credential(site_id: uuid.UUID, body: ReplaceIn, db: Session = Depends(get_session),
+                       p: Principal = Depends(CHECKIN)):
+    """A lost or damaged wristband: the guide finds the person by short code, gives a new band, the old one stops
+    working. Safe to send again (offline outbox)."""
+    if db.get(Credential, body.id):
+        return {"replaced": True, "short_code": body.short_code}
+    tk = db.scalars(select(Trekker).where(Trekker.site_id == site_id, Trekker.short_code == body.short_code)).first()
+    if tk is None or tk.status == "checked_out":
+        raise problem(404, "not_found", "No one on the trail with that code")
+    if not _company_ok(p, site_id, db.get(Registration, db.get(TrekGroup, tk.group_id).registration_id)):
+        raise problem(403, "forbidden", "Not your company's group")
+    if db.scalars(select(Credential).where(Credential.token == body.token)).first():
+        raise problem(409, "token_in_use", "That wristband is already in use")
+    now = datetime.now(UTC)
+    old = update_where(db, Credential, Credential.trekker_id == tk.id, Credential.revoked_at.is_(None), revoked_at=now)
+    db.add(Credential(id=body.id, trekker_id=tk.id, kind=body.kind, token=body.token))
+    audit.record(db, action="credential.replace", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="trekker", entity_id=str(tk.id))
+    db.commit()
+    return {"replaced": True, "short_code": tk.short_code, "revoked": len(old)}
 
 
 # ------------------------------------------------------------------ scans on the trail and at camps
@@ -389,6 +444,9 @@ def checkout_batch(site_id: uuid.UUID, body: CheckoutBatch, db: Session = Depend
                               .where(TrekGroup.registration_id == reg.id, Trekker.status != "checked_out")) or 0
         if remaining == 0:
             reg.status = "checked_out"
+            # Group wearables come back when the last person of the booking is out.
+            groups = select(TrekGroup.id).where(TrekGroup.registration_id == reg.id)
+            update_where(db, Device, Device.bound_group_id.in_(groups), Device.unbound_at.is_(None), unbound_at=now)
         accepted.append(str(s.id))
     db.commit()
     return {"accepted": accepted, "rejected": rejected}

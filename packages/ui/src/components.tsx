@@ -264,7 +264,8 @@ export interface SystemBannerProps {
 
 /** One line at the top of every screen: is the system fully working, and is data synced. */
 export function SystemBanner({ level, reasons = [], sync, className }: SystemBannerProps) {
-  const m = LEVEL[level];
+  // Level 0 with something to look at (e.g. disk filling up) is not "all working": say so, in amber, not red.
+  const m = level === 'L0' && reasons.length > 0 ? { title: 'Working. Something needs a look', tone: 'warning' as Tone, icon: 'warning' as IconName } : LEVEL[level];
   return (
     <div className={cx('tt-banner', `tt-banner--${m.tone}`, className)} role="status">
       <Icon name={m.icon} size={18} />
@@ -314,13 +315,20 @@ export interface AppShellProps {
  * Tablet (640–1023px): icon rail. Phone (<640px): bottom tab bar with up to 5 items.
  */
 export function AppShell({ product = 'Trekker Tracker', site, nav, activeId, onNavigate, banner, actions, children, className }: AppShellProps) {
+  // Phones show 5 tabs: with more pages, the first 4 and "More", which opens the rest.
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const overflow = nav.length > 5;
+  const extraIds = new Set(overflow ? nav.slice(4).map((n) => n.id) : []);
+  const extraActive = extraIds.has(activeId);
+  const extraCount = nav.filter((n) => extraIds.has(n.id)).reduce((a, n) => a + (n.count ?? 0), 0);
   const item = (n: NavItem) => (
-    <li key={n.id}>
+    <li key={n.id} className={extraIds.has(n.id) ? 'tt-nav__extra' : undefined}>
       <a
         href={`#${n.id}`}
         className={cx('tt-nav__item', n.id === activeId && 'is-active')}
         aria-current={n.id === activeId ? 'page' : undefined}
         onClick={(e) => {
+          setMoreOpen(false);
           if (onNavigate) {
             e.preventDefault();
             onNavigate(n.id);
@@ -342,8 +350,20 @@ export function AppShell({ product = 'Trekker Tracker', site, nav, activeId, onN
         </div>
         {actions && <div className="tt-topbar__actions">{actions}</div>}
       </header>
-      <nav className="tt-nav" aria-label="Main">
-        <ul>{nav.map(item)}</ul>
+      <nav className={cx('tt-nav', overflow && 'has-more', moreOpen && 'is-more-open')} aria-label="Main">
+        <ul id="tt-nav-list">
+          {nav.map(item)}
+          {overflow && (
+            <li className="tt-nav__more">
+              <button type="button" className={cx('tt-nav__item', extraActive && 'is-active')} aria-expanded={moreOpen}
+                aria-controls="tt-nav-list" onClick={() => setMoreOpen(!moreOpen)}>
+                <Icon name="menu" size={20} />
+                <span className="tt-nav__label">More</span>
+                {extraCount ? <span className="tt-nav__count text-small">{extraCount}</span> : null}
+              </button>
+            </li>
+          )}
+        </ul>
       </nav>
       <main className="tt-main">
         {banner && <div className="tt-main__banner">{banner}</div>}

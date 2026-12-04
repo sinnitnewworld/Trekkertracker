@@ -227,3 +227,26 @@ def test_tracker_app_shares_group_gps_until_checkout(client, make, db):
         {"id": str(uuid.uuid4()), "credential_token": creds[0]["token"], "point_id": exit_id,
          "scanned_at": datetime.now(UTC).isoformat()}]})
     assert client.post("/app/v1/tracker/fixes", json={"fixes": []}, headers=th).status_code == 401
+
+
+def test_lost_wristband_is_replaced_and_the_old_one_stops(client, make, db):  # E-ID-3
+    site, cfg, _ = setup(client, make, db)
+    _, h = partner_key(make, db, site)
+    reg = book(client, site, cfg, h, count=1).json()
+    login_as(client, make, "guide", site)
+    _, _, trekkers, creds = _checkin(client, site, cfg, reg["registration_id"], 1)
+    from tt_server.models.people import Trekker
+    code = db.get(Trekker, uuid.UUID(trekkers[0]["id"])).short_code
+    new = secrets.token_urlsafe(16)
+    body = {"id": str(uuid.uuid4()), "short_code": code, "token": new}
+    r = client.post(f"/app/v1/sites/{site.id}/credentials/replace", json=body)
+    assert r.status_code == 200 and r.json()["revoked"] == 1
+    assert client.post(f"/app/v1/sites/{site.id}/credentials/replace", json=body).status_code == 200  # retry
+    cp = cfg["routes"][0]["checkpoints"][0]["id"]
+    scan = lambda tok: {"scans": [{"id": str(uuid.uuid4()), "credential_token": tok, "checkpoint_id": cp,  # noqa: E731
+                                   "scanned_at": datetime.now(UTC).isoformat()}]}
+    assert client.post(f"/app/v1/sites/{site.id}/checkpoint/batch", json=scan(creds[0]["token"])
+                       ).json()["rejected"][0]["code"] == "credential_expired"
+    assert len(client.post(f"/app/v1/sites/{site.id}/checkpoint/batch", json=scan(new)).json()["accepted"]) == 1
+    assert client.post(f"/app/v1/sites/{site.id}/credentials/replace",
+                       json={**body, "id": str(uuid.uuid4()), "short_code": "T-999"}).status_code == 404

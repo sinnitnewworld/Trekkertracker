@@ -78,7 +78,7 @@ function Company({ onLogout }: { onLogout: () => void }) {
         {regs.data && regs.data.length === 0 ? (
           <EmptyState title="No bookings on this day" text="Bookings you send through the booking API appear here." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Booking</th><th>Status</th><th className="num">Booked</th><th className="num">Checked in</th><th className="num">Staff</th><th className="num">Finished</th></tr></thead>
               <tbody>
@@ -108,7 +108,7 @@ function Company({ onLogout }: { onLogout: () => void }) {
         {notices.data && notices.data.length === 0 ? (
           <EmptyState icon="check" title="None" text="You are told here and by webhook only after the site's operator escalates an incident involving your group." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Incident</th><th>Booking</th><th>Group</th><th>Zone</th><th>Status</th><th>Opened</th></tr></thead>
               <tbody>

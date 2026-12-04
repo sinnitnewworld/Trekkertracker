@@ -42,3 +42,18 @@ def test_cli_account_site_link_and_api_key(database, db, capsys):
     cli.main(["issue-api-key", "--account-id", acct])
     out = capsys.readouterr().out
     assert re.search(r"API key \(shown once\): tt_[0-9a-f]{8}_\S+", out)
+
+
+def test_benchmark_reports_fps_and_latency(tmp_path, capsys):
+    import json
+    import subprocess
+
+    from tt_server.cli import main
+
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x2a6b2a:s=320x180:d=2:r=10",
+                    "-pix_fmt", "yuv420p", str(clip)], check=True)
+    main(["benchmark", "--video", str(clip), "--fps", "5"])
+    out = json.loads(capsys.readouterr().out)
+    assert out["detector"] == "test-marker" and out["frames"] == 10
+    assert out["analysed_fps"] > 0 and out["latency_ms_p95"] >= out["latency_ms_p50"]

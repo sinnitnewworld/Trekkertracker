@@ -141,7 +141,7 @@ async def add_reference(site_id: uuid.UUID, zone_id: uuid.UUID, request: Request
     """Uploads a picture of the zone in normal conditions (PNG or JPEG body). Operators compare it with the live view
     when the trail may be blocked; an automatic comparison needs a change-detection model (not chosen yet)."""
     zone = db.get(Zone, zone_id)
-    if zone is None:
+    if zone is None or zone.site_id != site_id:
         raise problem(404, "not_found", "Zone not found")
     data = await request.body()
     if len(data) > MAX_IMAGE:

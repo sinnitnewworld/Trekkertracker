@@ -51,7 +51,7 @@ class RouteIn(Strict):
 
 class ImportIn(Strict):
     name: str = Field(max_length=120)
-    format: Literal["geojson", "gpx"]
+    format: Literal["geojson", "gpx", "kml"]
     data: dict | str
     corridor_width_m: float = Field(25, gt=0, le=500)
 
@@ -313,14 +313,36 @@ def _gpx_to_linestring(text: str) -> dict:
     return {"type": "LineString", "coordinates": pts}
 
 
+def _kml_to_linestring(text_: str) -> dict:
+    """The first LineString (or gx:Track) in a KML file, as from Google Earth or most GPS apps."""
+    try:
+        root = ET.fromstring(text_)
+    except ET.ParseError:
+        raise problem(422, "invalid_geometry", "Not a valid KML file") from None
+    for el in root.iter():
+        tag = re.sub(r"^\{.*\}", "", el.tag)
+        if tag == "LineString":
+            coords = next((c.text for c in el.iter() if re.sub(r"^\{.*\}", "", c.tag) == "coordinates"), "") or ""
+            pts = [[float(v) for v in t.split(",")[:2]] for t in coords.split() if t.count(",") >= 1]
+            if len(pts) >= 2:
+                return {"type": "LineString", "coordinates": pts}
+    pts = [[float(v) for v in (el.text or "").split()[:2]] for el in root.iter()
+           if re.sub(r"^\{.*\}", "", el.tag) == "coord" and len((el.text or "").split()) >= 2]
+    if len(pts) >= 2:
+        return {"type": "LineString", "coordinates": pts}
+    raise problem(422, "invalid_geometry", "The KML file has no line (path) with at least two points")
+
+
 @router.post("/drafts/{draft_id}/routes/import", status_code=201)
 def import_route(site_id: uuid.UUID, draft_id: uuid.UUID, body: ImportIn, db: Session = Depends(get_session),
                  _=Depends(require("config.edit"))):
     d = _draft(db, site_id, draft_id)
-    if body.format == "gpx":
+    if isinstance(body.data, str) and len(body.data) > 5_000_000:
+        raise problem(413, "too_large", "The file is too large", "Route files up to 5 MB")
+    if body.format in ("gpx", "kml"):
         if not isinstance(body.data, str):
-            raise problem(422, "invalid_geometry", "GPX data must be the file's text")
-        geom = _gpx_to_linestring(body.data)
+            raise problem(422, "invalid_geometry", "GPX or KML data must be the file's text")
+        geom = _gpx_to_linestring(body.data) if body.format == "gpx" else _kml_to_linestring(body.data)
     else:
         data = body.data if isinstance(body.data, dict) else {}
         if data.get("type") == "FeatureCollection":
@@ -358,7 +380,10 @@ def put_point(site_id: uuid.UUID, draft_id: uuid.UUID, route_id: uuid.UUID, poin
     _route_in_draft(db, d, route_id)
     if body.kind == "camp" and body.area is None:
         raise problem(422, "validation_failed", "A camp needs an area polygon")
-    pt = db.get(RoutePoint, point_id) or RoutePoint(id=point_id, route_id=route_id)
+    pt = db.get(RoutePoint, point_id)
+    if pt is not None and pt.route_id != route_id:  # an id from another route (or site) is never taken over
+        raise problem(409, "conflict", "That point id belongs to another route")
+    pt = pt or RoutePoint(id=point_id, route_id=route_id)
     pt.kind, pt.label, pt.geom = body.kind, body.label, _geo(body.geometry, "Point")
     pt.area = _geo(body.area, "Polygon") if body.area else None
     db.add(pt)
@@ -371,7 +396,10 @@ def put_checkpoint(site_id: uuid.UUID, draft_id: uuid.UUID, route_id: uuid.UUID,
                    body: CheckpointIn, db: Session = Depends(get_session), _=Depends(require("config.edit"))):
     d = _draft(db, site_id, draft_id)
     _route_in_draft(db, d, route_id)
-    c = db.get(Checkpoint, cp_id) or Checkpoint(id=cp_id, route_id=route_id)
+    c = db.get(Checkpoint, cp_id)
+    if c is not None and c.route_id != route_id:
+        raise problem(409, "conflict", "That checkpoint id belongs to another route")
+    c = c or Checkpoint(id=cp_id, route_id=route_id)
     c.seq, c.label, c.geom = body.seq, body.label, _geo(body.geometry, "Point")
     c.expected_offset_min, c.tolerance_min = body.expected_offset_min, body.tolerance_min
     db.add(c)

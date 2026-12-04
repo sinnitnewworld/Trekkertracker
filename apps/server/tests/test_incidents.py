@@ -106,6 +106,10 @@ def test_sms_goes_only_to_roster_and_agency_handover_is_recorded(client, make, d
     h = client.post(f"/app/v1/sites/{site.id}/incidents/{inc['id']}/handovers",
                     json={"agency_id": str(agency.id), "channel": "radio"})
     assert h.status_code == 201 and h.json()["handovers"][0]["channel"] == "radio"
+    # E-ALT-3: a queued SMS can be cancelled; once sent it can't.
+    url = f"/app/v1/sites/{site.id}/incidents/{inc['id']}/notifications/{n.id}/cancel"
+    assert client.post(url).json()["notifications"][-1]["status"] == "cancelled"
+    assert client.post(url).status_code == 409
 
 
 def test_dismiss_needs_reason_and_condition_returns_after_15_min(client, make, db):

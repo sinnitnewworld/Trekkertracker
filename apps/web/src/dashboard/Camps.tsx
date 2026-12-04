@@ -100,7 +100,7 @@ function Itinerary({ siteId, trekId, title, canShift }: { siteId: string; trekId
         {open && <ShiftForm siteId={siteId} data={st.data} onDone={() => { setOpen(false); void st.reload(); }} onCancel={() => setOpen(false)} />}
         {st.data.groups.length === 0 && <p className="muted">No groups checked in yet.</p>}
         {st.data.groups.map((g) => (
-          <div key={g.group_id} className="table-wrap">
+          <div key={g.group_id} className="table-wrap" tabIndex={0}>
             <table className="table">
               <caption className="text-body-strong">{g.code}</caption>
               <thead><tr><th>Stage</th><th className="hide-phone">Leave</th><th className="hide-phone">Arrive by</th><th>Roll call</th><th>State</th></tr></thead>

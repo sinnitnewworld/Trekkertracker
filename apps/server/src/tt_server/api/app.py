@@ -4,23 +4,30 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import get_settings
-from . import aerial, authority, booking, camps, checkin, company, breakglass, config, detections, exports, imports, groups, incidents, links, media, operations, partner, reports, session, site_settings, sync, tracker, trail, treks, views
+from . import admin, aerial, authority, booking, camps, checkin, company, breakglass, config, detections, devices, exports, imports, groups, incidents, links, media, operations, partner, reports, session, site_settings, status, sync, tracker, trail, treks, views
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Trekker Tracker", version=__version__)
+    from ..observability import instrument  # noqa: PLC0415
+
+    instrument(app)
 
     @app.exception_handler(HTTPException)
     async def problem_handler(request: Request, exc: HTTPException):
         d = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "title": str(exc.detail)}
         body = {"type": f"https://docs.trekkertracker.example/errors/{d.get('code')}", "status": exc.status_code, **d}
-        return JSONResponse(body, status_code=exc.status_code, media_type="application/problem+json")
+        return JSONResponse(body, status_code=exc.status_code, media_type="application/problem+json",
+                            headers=getattr(exc, "headers", None))
 
     @app.get("/health")
     def health():
         return {"status": "ok", "role": get_settings().role, "version": __version__}
 
     app.include_router(session.router)
+    app.include_router(status.router)
+    app.include_router(devices.gateway_router)
+    app.include_router(devices.app_router)
     app.include_router(config.router)
     app.include_router(treks.router)
     app.include_router(checkin.router)
@@ -42,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(detections.router)
     app.include_router(imports.router)
     app.include_router(breakglass.router)
+    app.include_router(admin.router)
     app.include_router(links.router)
     app.include_router(links.gateway_router)
     app.include_router(sync.app_router)

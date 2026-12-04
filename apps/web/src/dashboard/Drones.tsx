@@ -31,7 +31,7 @@ export function DronesPage({ siteId, canEdit }: { siteId: string; canEdit: boole
         {patrols.data?.map((p) => <PatrolCard key={p.id} siteId={siteId} patrol={p} />)}
         <Card span="third" title="Next zones to check" loading={!queue.data} flush>
           {queue.data && queue.data.length === 0 ? <EmptyState icon="check" title="Nothing to check" text="No zone can be checked by drone right now." /> : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Zone</th><th>Status</th><th className="num">Expected</th></tr></thead>
                 <tbody>
@@ -45,7 +45,7 @@ export function DronesPage({ siteId, canEdit }: { siteId: string; canEdit: boole
         </Card>
         <Card span="wide" title="Drones at this site" loading={!drones.data} flush>
           {drones.data && drones.data.length === 0 ? <EmptyState icon="drone" title="No drones yet" text={canEdit ? 'Add one below.' : 'The site lead adds drones.'} /> : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Drone</th><th>Positions</th><th>Registration</th><th>Weather limits</th></tr></thead>
                 <tbody>

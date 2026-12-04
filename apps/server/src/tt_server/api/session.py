@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -12,6 +12,7 @@ from ..auth.principal import Principal
 from ..auth.security import new_token, token_hash, valid_pin, verify_secret, verify_totp
 from ..config import get_settings
 from ..db import get_session
+from ..models.operations import AuditEvent
 from ..models.platform import AuthSession, DeviceEnrolment, PinAttempt, User
 from .deps import COOKIE, current_principal, current_session, problem
 
@@ -54,8 +55,26 @@ def _usable(user: User | None) -> bool:
     return user is not None and user.disabled_at is None and user.locked_local_at is None
 
 
+THROTTLE_WINDOW = timedelta(minutes=15)
+
+
+def _throttled(db: Session, action: str, actor_id: str) -> None:
+    """Too many wrong passwords or codes for one username: wait (the audit log is the counter)."""
+    n = db.scalar(select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == action, AuditEvent.actor_id == actor_id,
+        AuditEvent.at > datetime.now(UTC) - THROTTLE_WINDOW))
+    if n >= get_settings().login_max_failures:
+        raise problem(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts",
+                      "Too many wrong tries. Wait 15 minutes, then try again.")
+
+
+def _set_cookie(response: Response, token: str) -> None:
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=get_settings().cookie_secure)
+
+
 @router.post("/login", response_model=MeOut)
 def login(body: LoginIn, response: Response, db: Session = Depends(get_session)):
+    _throttled(db, "login.failed", body.username[:64])
     user = db.scalars(select(User).where(User.username == body.username)).first()
     if not _usable(user) or not verify_secret(user.password_hash, body.password) or not verify_totp(
         user.totp_secret, body.totp
@@ -66,7 +85,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_session))
     token = _open_session(db, user, "password_totp", None, get_settings().session_hours)
     audit.record(db, action="login", actor_kind="user", actor_id=str(user.id))
     db.commit()
-    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=False)
+    _set_cookie(response, token)
     return _me(db, user)
 
 
@@ -98,14 +117,17 @@ def pin_login(body: PinIn, response: Response, db: Session = Depends(get_session
     audit.record(db, action="login.pin", actor_kind="user", actor_id=str(user.id), entity="device",
                  entity_id=str(device.id))
     db.commit()
-    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=False)
+    _set_cookie(response, token)
     return _me(db, user)
 
 
 @router.post("/stepup", status_code=204)
 def step_up(body: StepUpIn, sess: AuthSession = Depends(current_session), db: Session = Depends(get_session)):
     user = db.get(User, sess.user_id)
+    _throttled(db, "stepup.failed", str(user.id))
     if not verify_totp(user.totp_secret, body.totp):
+        audit.record(db, action="stepup.failed", actor_kind="user", actor_id=str(user.id))
+        db.commit()
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong code")
     sess.last_stepup_at = datetime.now(UTC)
     audit.record(db, action="stepup", actor_kind="user", actor_id=str(user.id))

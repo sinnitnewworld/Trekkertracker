@@ -51,7 +51,18 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--site-id", required=True)
     d.add_argument("--kind", choices=["checkpoint", "replica", "field_station", "camp_kit", "gateway"], required=True)
     d.add_argument("--label", required=True)
+    b = sub.add_parser("benchmark", help="How fast a model analyses video on this machine (T-OPS-3)")
+    b.add_argument("--video", required=True)
+    b.add_argument("--detector", default="test-marker")
+    b.add_argument("--fps", type=float, default=5.0)
+    b.add_argument("--batch", type=int, default=4)
+    b.add_argument("--frames", type=int, default=0, help="Stop after this many frames (0: whole file)")
     a = ap.parse_args(argv)
+    if a.cmd == "benchmark":  # needs no database
+        from .bench import main as bench  # noqa: PLC0415
+
+        bench(a.video, a.detector, a.fps, a.batch, a.frames)
+        return
     engine()
     db = next(get_session())
     if a.cmd == "create-site":

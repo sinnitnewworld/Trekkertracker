@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from . import links, retention, weather, webhooks
 from .api.partner import send_daily_reports
+from .api.devices import purge_unbound
+from .api.status import worker_beat
 from .config import get_settings
 from .db import get_session
 from .models.operations import VideoSource
@@ -44,6 +46,8 @@ def run_once(db: Session, now: datetime | None = None, site_ids: list[uuid.UUID]
         sms = deliver_queued(db, sid, now)
         db.commit()
         out[str(sid)] = {"alerts": len(alerts), "pages": len(pages), **sms}
+        out[str(sid)]["unbound_purged"] = purge_unbound(db, now)
+        db.commit()
         if _daily_done.get(sid) != now.date():
             out[str(sid)]["retention"] = retention.run(db, sid, now)
             if get_settings().role == "cloud":
@@ -62,13 +66,16 @@ _daily_done: dict = {}
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    from .observability import setup_logging  # noqa: PLC0415
+
+    setup_logging(get_settings().log_format)
     every = get_settings().worker_interval_s
     log.info("worker started, every %s s", every)
     while True:
         db = next(get_session())
         try:
             log.info("%s", run_once(db))
+            worker_beat()
             if process_queued(db):
                 log.info("analysed an upload")
         except Exception:  # keep running; the next pass retries

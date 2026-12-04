@@ -27,6 +27,7 @@ export default defineConfig({
         pilot: resolve(__dirname, 'pilot.html'),
         company: resolve(__dirname, 'company.html'),
         authority: resolve(__dirname, 'authority.html'),
+        admin: resolve(__dirname, 'admin.html'),
       },
     },
   },

@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+import threading
+import time
 import uuid
 from datetime import date, datetime
 
@@ -13,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..auth.security import token_hash
+from ..config import get_settings
 from ..db import get_session
 from ..models.people import Registration, Trek, TrekGroup
 from ..models.platform import ApiKey, IdempotencyRecord, OperatorSite, Site
@@ -53,6 +56,30 @@ class Partner:
         self.account_id = key.operator_account_id
 
 
+class _Buckets:
+    """Token bucket per API key, in this process (T-REG-3). A partner flooding the API gets 429 and Retry-After."""
+
+    def __init__(self) -> None:
+        self.state: dict[str, tuple[float, float]] = {}
+        self.lock = threading.Lock()
+
+    def take(self, key: str, per_minute: int) -> float:
+        """0 if allowed, else the seconds to wait."""
+        now = time.monotonic()
+        rate = per_minute / 60
+        with self.lock:
+            tokens, at = self.state.get(key, (float(per_minute), now))
+            tokens = min(float(per_minute), tokens + (now - at) * rate)
+            if tokens >= 1:
+                self.state[key] = (tokens - 1, now)
+                return 0.0
+            self.state[key] = (tokens, now)
+            return (1 - tokens) / rate
+
+
+BUCKETS = _Buckets()
+
+
 def partner(authorization: str = Header(""), db: Session = Depends(get_session)) -> Partner:
     token = authorization.removeprefix("Bearer ").strip()
     m = re.match(r"^tt_([a-z0-9]{8})_", token)
@@ -61,6 +88,11 @@ def partner(authorization: str = Header(""), db: Session = Depends(get_session))
     key = db.scalars(select(ApiKey).where(ApiKey.prefix == m.group(1), ApiKey.revoked_at.is_(None))).first()
     if key is None or key.key_hash != token_hash(token):
         raise problem(401, "unauthenticated", "Unknown or revoked API key")
+    wait = BUCKETS.take(key.prefix, get_settings().api_key_per_minute)
+    if wait:
+        raise problem(429, "rate_limited", "Too many requests for this API key",
+                      f"Send at most {get_settings().api_key_per_minute} requests a minute.",
+                      headers={"Retry-After": str(max(1, round(wait)))})
     return Partner(key)
 
 

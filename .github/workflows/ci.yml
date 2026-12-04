@@ -88,3 +88,25 @@ jobs:
         with:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
+
+  dependencies:
+    # T-SEC-7: known vulnerabilities in the packages we ship. Fails on high or critical findings.
+    # Container image scanning is added with the Docker Compose install (T-OPS-1), which has no images yet.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.11.32"
+      - name: Python packages (pip-audit, OSV and PyPI advisories)
+        working-directory: apps/server
+        run: |
+          uv export --frozen --format requirements-txt --no-hashes --no-emit-project -o "$RUNNER_TEMP/req.txt"
+          uvx pip-audit==2.7.3 -r "$RUNNER_TEMP/req.txt" --disable-pip --no-deps
+      - name: Web packages (npm audit)
+        run: |
+          (cd packages/ui && npm audit --omit=dev --audit-level=high)
+          (cd apps/web && npm audit --omit=dev --audit-level=high)

@@ -240,6 +240,13 @@ def readiness(site_id: uuid.UUID, trek_id: uuid.UUID, db: Session = Depends(get_
             names if "backup" in duties else f"{names}. No backup to page for unacknowledged alerts.")
     ag = db.scalar(select(func.count()).select_from(SiteAgency).where(SiteAgency.site_id == site_id)) or 0
     add("agencies", "Outside agencies listed", "ok" if ag else "warn", f"{ag} listed" if ag else "None to hand over to")
+    rp = site.retention_policy or {}
+    missing_ret = [k for k in ("routine_evidence_days", "incident_evidence_days", "raw_video_days", "position_fix_days")
+                   if k not in rp]
+    add("retention", "How long data is kept", "fail" if missing_ret else "ok",
+        "Not set for this site. The platform admin sets it (Admin → Sites) before the site goes live."
+        if missing_ret else f"Evidence {rp['routine_evidence_days']} days, incidents {rp['incident_evidence_days']} days, "
+        f"positions {rp['position_fix_days']} days")
     add("clock", "Clock checked", "ok" if clock_ok(site, now) else "fail",
         f"Offset {site.settings.get('clock_offset_s')} s ({site.settings.get('clock_source')})"
         if clock_ok(site, now) and (site.settings or {}).get("clock_checked_at") else "Check the clock before the trek starts")
@@ -259,6 +266,13 @@ def readiness(site_id: uuid.UUID, trek_id: uuid.UUID, db: Session = Depends(get_
         add("drones", "Drones ready to fly", "ok" if valid else "warn",
             ", ".join(d.label for d in valid) if valid else "No drone with a valid registration. GPS and scan checks only.")
     s = get_settings()
+    from .status import status as system_status  # noqa: PLC0415
+
+    beat = next((c for c in system_status(db, site_id, now)["checks"] if c["key"] == "worker"), None)
+    if beat:
+        add("worker", "Background checks running", "ok" if beat["state"] == "ok" else "fail",
+            beat["detail"] if beat["state"] == "ok" else f"{beat['detail']}. Without them no missed-checkpoint or "
+            "overdue alert fires.")
     if s.detector == "test-marker":
         add("model", "AI person counting", "warn", "Only the test detector is loaded (finds red marker boards, not "
             "people). The person model is chosen after the footage benchmark. Drone video can still be watched.")

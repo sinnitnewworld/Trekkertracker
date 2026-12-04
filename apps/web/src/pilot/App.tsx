@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Skeleton, TextField } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { hhmm, usePoll, useStored } from '../shared/hooks';
+import { StatusBanner } from '../shared/StatusBanner';
 import { Login } from '../shared/Login';
 import type { DroneDto, Instruction, Me, NoFly, PatrolDto, PatrolStart, SiteRef, UploadDto } from '../shared/types';
 import { NO_DRONE_REASON } from '../shared/types';
@@ -42,6 +43,7 @@ function Pilot({ site, onLogout }: { site: SiteRef; onLogout: () => void }) {
         </div>
         <Button variant="ghost" onClick={onLogout}>Log out</Button>
       </header>
+      <StatusBanner siteId={site.id} />
       {noFly.data?.active && (
         <div className="attention" role="alert">
           <strong>No flying: {NO_DRONE_REASON[noFly.data.active.reason]}.</strong> Land now and wait for the control room.
@@ -205,7 +207,7 @@ function Forecast({ siteId, droneId }: { siteId: string; droneId?: string }) {
         {mine && <><dt>{mine.label}</dt><dd>{mine.problems === null ? '–' : mine.problems.length === 0 ? 'Within its limits' : <span className="is-error">{mine.problems.join('; ')}</span>}</dd></>}
       </dl>
       {next.length > 0 && (
-        <div className="table-wrap"><table className="table">
+        <div className="table-wrap" tabIndex={0}><table className="table">
           <caption className="text-small muted">Next hours</caption>
           <thead><tr><th>Time</th><th>Rain</th><th className="num">Wind m/s</th><th className="num">°C</th></tr></thead>
           <tbody>{next.map((h) => (

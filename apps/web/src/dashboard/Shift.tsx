@@ -43,10 +43,34 @@ export function ShiftPage({ siteId }: { siteId: string }) {
           {section('Checkpoint phones not heard from in 30 min', h.devices_not_heard.map((d) => `${d.label}${d.last_seen_at ? `, last ${hhmm(d.last_seen_at)}` : ', never'}`), 'None')}
           {section('Messages not sent yet', h.messages_not_sent.map((m) => `SMS ${m.status}, ${m.attempts} tries`), 'None')}
           <Card span="half" title="Drone flying">{h.no_fly ? <Badge tone="neutral">No flying: {h.no_fly.reason.replace('_', ' ')}</Badge> : <Badge tone="ok" icon="check">Allowed</Badge>}</Card>
+          <div className="tt-span-full"><HealthCard siteId={siteId} /></div>
         </DashboardGrid>
       )}
       {msg && <p className={`notice ${msg.ok ? 'is-ok' : 'is-error'}`} role="status">{msg.text}</p>}
       {h && <div><Button variant="primary" onClick={take}>I have reviewed this: take over the shift</Button></div>}
     </div>
+  );
+}
+
+const HEALTH: Record<string, { tone: 'ok' | 'warning' | 'alert'; icon: 'check' | 'warning' | 'failed'; word: string }> = {
+  ok: { tone: 'ok', icon: 'check', word: 'Working' },
+  warn: { tone: 'warning', icon: 'warning', word: 'Check' },
+  fail: { tone: 'alert', icon: 'failed', word: 'Not working' },
+};
+
+/** Station health for the handover (T-OPS-4): background checks, disk, AI hardware, media server, drones, cloud. */
+function HealthCard({ siteId }: { siteId: string }) {
+  const st = usePoll<{ checks: { key: string; label: string; state: 'ok' | 'warn' | 'fail'; detail: string | null }[] }>(siteUrl(siteId, '/status'), 30000);
+  return (
+    <Card title="Station health" loading={!st.data}>
+      <ul className="list">
+        {st.data?.checks.map((c) => (
+          <li key={c.key} className="row-between">
+            <span><span className="text-body">{c.label}</span>{c.detail && <span className="muted text-small"> · {c.detail}</span>}</span>
+            <Badge tone={HEALTH[c.state].tone} icon={HEALTH[c.state].icon}>{HEALTH[c.state].word}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

@@ -60,7 +60,7 @@ function Authority({ site, approver, onLogout }: { site: SiteRef; me: Me; approv
         <MetricCard label="Drone flying" value={d ? (d.no_fly.active ? 'Stopped' : 'Allowed') : '–'} loading={!d} caption={d?.no_fly.active ? `Reason: ${d.no_fly.reason}` : undefined} />
       </div>
       <Card title="People by zone" flush loading={!d}>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table"><thead><tr><th>Zone</th><th className="num">People</th></tr></thead>
             <tbody>{d?.zones.map((z) => <tr key={z.zone}><td>{z.zone}</td><td className="num">{z.people}</td></tr>)}</tbody></table>
         </div>
@@ -68,7 +68,7 @@ function Authority({ site, approver, onLogout }: { site: SiteRef; me: Me; approv
       </Card>
       <Card title="Incidents (last 30 days)" flush>
         {incs.data?.length === 0 ? <EmptyState icon="check" title="No incidents" /> : (
-          <div className="table-wrap"><table className="table">
+          <div className="table-wrap" tabIndex={0}><table className="table">
             <thead><tr><th>Incident</th><th>What</th><th className="hide-phone">Zone</th><th>Status</th><th>Opened</th></tr></thead>
             <tbody>{incs.data?.map((i) => <tr key={i.code}><td className="nowrap">{i.code}</td><td>{i.what}</td><td className="hide-phone">{i.zone ?? '–'}</td>
               <td><Badge tone={i.resolved_at ? 'ok' : 'alert'}>{STATUS[i.status] ?? i.status}</Badge></td><td className="nowrap">{when(i.opened_at)}</td></tr>)}</tbody>
@@ -77,14 +77,14 @@ function Authority({ site, approver, onLogout }: { site: SiteRef; me: Me; approv
       </Card>
       <Card title="Hazards, wildlife and restricted areas (7 days)" flush>
         {evs.data?.length === 0 ? <EmptyState icon="check" title="Nothing reported" /> : (
-          <div className="table-wrap"><table className="table">
+          <div className="table-wrap" tabIndex={0}><table className="table">
             <thead><tr><th>Kind</th><th>What</th><th className="hide-phone">Zone</th><th>Seen</th></tr></thead>
             <tbody>{evs.data?.map((e, i) => <tr key={i}><td>{e.kind}</td><td>{e.what}</td><td className="hide-phone">{e.zone ?? '–'}</td><td className="nowrap">{when(e.first_seen)}</td></tr>)}</tbody>
           </table></div>
         )}
       </Card>
       <Card title="Last 7 days: people checked in and out" flush loading={!rep.data}>
-        <div className="table-wrap"><table className="table">
+        <div className="table-wrap" tabIndex={0}><table className="table">
           <thead><tr><th>Day</th><th className="num">In</th><th className="num">Out</th><th className="num">Incidents</th><th className="num hide-phone">Hazards</th></tr></thead>
           <tbody>{rep.data?.days.map((x) => <tr key={x.date}><td className="nowrap">{new Date(`${x.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</td><td className="num">{x.checked_in}</td><td className="num">{x.checked_out}</td><td className="num">{x.incidents}</td><td className="num hide-phone">{x.hazard_events}</td></tr>)}</tbody>
         </table></div>

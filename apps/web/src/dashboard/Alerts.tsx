@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCard, type AlertSummary, Button, Card, EmptyState } from '@trekker-tracker/ui';
+import { AlertCard, type AlertSummary, Button, Card, EmptyState, Icon } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { minutesSince, usePoll } from '../shared/hooks';
 import type { AlertDto, IncidentDto } from '../shared/types';
@@ -86,6 +86,15 @@ function DetectionFeedback({ siteId, alertId }: { siteId: string; alertId: strin
   );
 }
 
+/** E-ALT-1: from this many open alerts, a storm banner shows the count and what they are. */
+const STORM = 5;
+function stormSummary(alerts: AlertDto[]): string {
+  const by = new Map<string, number>();
+  alerts.forEach((a) => by.set(RULE_LABEL[a.rule] ?? a.title, (by.get(RULE_LABEL[a.rule] ?? a.title) ?? 0) + 1));
+  const crit = alerts.filter((a) => a.severity === 'critical').length;
+  return `${crit} critical. ${[...by.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => `${n} × ${k.toLowerCase()}`).join(', ')}`;
+}
+
 export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (n: number) => void; go: (to: string) => void }) {
   const list = usePoll<AlertDto[]>(siteUrl(siteId, '/alerts'));
   const [dismissing, setDismissing] = useState<string | null>(null);
@@ -123,6 +132,15 @@ export function AlertsPage({ siteId, onCount, go }: { siteId: string; onCount: (
         <h1 className="text-title">Alerts</h1>
         <Updated at={list.updatedAt} error={list.error} />
       </div>
+      {alerts.length >= STORM && (
+        <div className="attention" role="status">
+          <Icon name="alert" size={20} />
+          <div>
+            <p className="text-body-strong">{alerts.length} open alerts at once</p>
+            <p className="text-small">{stormSummary(alerts)}. Most urgent first, then oldest. Nothing is dismissed by itself: call in the backup from the duty list if you need a second pair of hands.</p>
+          </div>
+        </div>
+      )}
       {message && <p className={`notice ${message.ok ? 'is-ok' : 'is-error'}`} role="status">{message.text}</p>}
       {!list.data && <Card loading loadingHeight={160} />}
       {list.data && alerts.length === 0 && (

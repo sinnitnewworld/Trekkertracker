@@ -289,3 +289,16 @@ All under `/app/v1/sites/{site_id}` unless the path starts with `/app/v1/` direc
 | POST | `/break-glass/{id}/end` | the requester, or `breakglass.grant` | Ends access early |
 
 While break-glass access is active the engineer has `dashboard.view`, `video.view`, `evidence.view`, `report.view` and `audit.view` at that site only, and every request that relies on it writes a `breakglass.access` audit event.
+
+## 2.21 Added in the QA pass (December 2026)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/sites/{id}/status` | `dashboard` or `pilot` | The status banner (T-OPS-4): `level` L0–L3 from the station (L4 when background checks stopped or the disk is full; the screen itself shows L4 when it can't reach the station), `reasons`, `checks` (background checks, disk, AI hardware, media server, drones, cloud link, clock) and `sync` |
+| POST | `/sites/{id}/treks` | `config.edit` | Now also on the Treks page: schedule a trek on a published route |
+| POST | `/sites/{id}/config/drafts/{draft}/routes/import` | `config.edit` | Now also takes `format: "kml"` (first LineString or gx:Track). Files up to 5 MB. Used by the Map page. |
+| POST | `/sites/{id}/credentials/replace` | `checkin` | E-ID-3: new wristband for the person with `short_code`; the old one stops working. Idempotent by `id`. |
+| POST | `/sites/{id}/incidents/{inc}/notifications/{n}/cancel` | `incident.manage` | E-ALT-3: cancel an SMS still waiting for signal. 409 `already_sent` once it has gone. |
+| POST | `/sites/{id}/wearables/bind` · `/wearables/{d}/unbind` | `checkin` | Bind a GPS tracker to a trekker or a group (also in `/checkin/batch` as `device_bindings[]`). Unbound at check-out. |
+| GET | `/sites/{id}/wearables` | `dashboard` | T-DEV-4: bound trackers with last heard and battery (codes only), and trackers heard but not bound |
+| GET | `/metrics` | station itself or `TT_METRICS_TOKEN` | Prometheus text (T-OPS-6): requests by route template and status, request time, degradation level and sync queue per site |

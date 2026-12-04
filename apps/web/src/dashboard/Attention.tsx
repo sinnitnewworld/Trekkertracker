@@ -40,7 +40,7 @@ function useBeep() {
  * minute, and a note once the backup has been paged. Acknowledging the alert stops all of it.
  */
 export function AttentionBanner({ siteId, go }: { siteId: string; go: (to: string) => void }) {
-  const { data } = usePoll<AttentionItem[]>(siteUrl(siteId, '/attention'), 5000);
+  const { data } = usePoll<AttentionItem[]>(siteUrl(siteId, '/attention'), 2000); // 2 s: part of the 5 s detection-to-operator budget (T-ALT-2)
   const { beep, allowed } = useBeep();
   const items = data ?? [];
   const urgent = items.filter((i) => i.stage !== 'sound');

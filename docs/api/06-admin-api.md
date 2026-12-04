@@ -48,3 +48,29 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | **Privacy** | POST | `/erasure-requests` | Log a deletion request with time, place, description (E-REG-2) |
 | | POST | `/erasure-requests/{id}/execute` | Delete or redact the located evidence. Respects incident holds. Audited. |
 | **Audit** | GET | `/audit?site_id=&from=&to=&actor=` | Read the audit log, with chain verification status |
+
+## 6.x As built (QA pass, December 2026)
+
+The admin screens (`admin.html`) and the site lead's Setup page use these endpoints. They sit under the App API
+(`/app/v1`) on both the cloud and the field station, rather than a separate `/admin/v1`. Every write is audited, and
+every write marked ⚠️ asks for a fresh authenticator code (step-up, T-ROLE-4).
+
+| Who | Method | Path | Purpose |
+|---|---|---|---|
+| Platform admin | GET/POST ⚠️ | `/app/v1/admin/sites` | List / create a site (name, UTM EPSG). Each site lists what still stops it going live (`missing`). |
+| | PATCH ⚠️ | `/app/v1/admin/sites/{id}` | Name, permission to fly (`area_permission_ref`, `area_permission_valid_until`), power setup |
+| | PUT ⚠️ | `/app/v1/admin/sites/{id}/retention` | Routine, incident, raw video, position fix and minors' evidence days. Incident days must be at least routine days. No defaults (O5). |
+| | POST ⚠️ | `/app/v1/admin/sites/{id}/activate` | 409 `not_ready` until retention and a valid permission to fly are set (T-PRV-2, T-SITE-12) |
+| | GET/POST ⚠️ | `/app/v1/admin/users` | People. Create returns the login **once**: temporary password, authenticator key, `otpauth` link and a QR picture (`qr_image`, SVG data URI). |
+| | POST ⚠️ | `/app/v1/admin/users/{id}/reset` · `/pin` · `/disable` · `/enable` | New password and authenticator key (ends their sessions) · new 6-digit checkpoint PIN (shown once) · disable (ends sessions, removes roles; not yourself) · enable |
+| | POST ⚠️ / DELETE ⚠️ | `/app/v1/admin/users/{id}/roles` · `/app/v1/admin/roles/{id}` | Give or remove a role. Scope checked against doc 11; break-glass is never given here. |
+| | GET/POST ⚠️ | `/app/v1/admin/companies` · `/{id}/sites` | Trekking companies and the sites they book at |
+| | POST ⚠️ / DELETE ⚠️ | `/app/v1/admin/companies/{id}/api-keys` · `/app/v1/admin/api-keys/{id}` | Booking API key (shown once) · revoke |
+| Site lead | GET/POST ⚠️ | `/app/v1/sites/{id}/devices` | Checkpoint phones, read-only copies and GPS tracker gateways. The setup token is shown once. |
+| | POST ⚠️ | `/app/v1/sites/{id}/devices/{device}/revoke` | Lost or broken (E-ID-5): its sessions end too |
+| | GET/PUT ⚠️/DELETE ⚠️ | `/app/v1/sites/{id}/agencies/{agency}` | Outside agencies (forest, police, fire, medical, rescue, other) with radio channel and phone (D59). Operators can read them. |
+| | GET/POST ⚠️ | `/app/v1/sites/{id}/roster` · `/roster/{entry}/end` | Who is on duty (ground team, backup, pilot, control room). Only people with a role at the site. |
+
+Not built yet from the table above: field station enrolment codes and fleet view (done with `tt-admin enrol-device`
+for now), authority accounts, drone and pilot registration screens (drones are edited on the Drones page; pilots
+with `tt-admin`), model publishing and erasure.

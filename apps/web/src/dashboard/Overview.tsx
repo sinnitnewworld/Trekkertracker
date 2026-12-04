@@ -60,7 +60,7 @@ export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to:
           {d && d.groups.length === 0 ? (
             <EmptyState icon="users" title="No groups checked in yet" text="Groups appear here once a guide checks them in." />
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table">
                 <thead><tr><th>Group</th><th>Trek</th><th>Company</th><th className="num">On trail</th><th className="num">Out</th><th className="num">People</th><th /></tr></thead>
                 <tbody>

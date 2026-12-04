@@ -185,6 +185,22 @@ class PositionFix(Base):
     received_at: Mapped[datetime] = created()
 
 
+class UnboundReading(Base):
+    """A wearable reading from a device not bound to anyone: kept 24 h so a late binding can be checked, then
+    deleted (T-DEV-2, E-DEV-2). Never becomes a position of a trekker."""
+    __tablename__ = "unbound_reading"
+    __table_args__ = (UniqueConstraint("site_id", "adapter", "external_id", "t"), {"schema": "tracking"})
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    adapter: Mapped[str] = mapped_column(String(40))
+    external_id: Mapped[str] = mapped_column(String(80))
+    t: Mapped[datetime] = ts(nullable=False)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    battery_pct: Mapped[float | None] = mapped_column(Float)
+    received_at: Mapped[datetime] = created()
+
+
 class TrackerSession(Base):
     """Tracker App session for one group, started by scanning a wristband; ends at check-out (T-TRK-1)."""
     __tablename__ = "tracker_session"

@@ -43,7 +43,7 @@ export function ReportsPage({ siteId, roles }: { siteId: string; roles: Set<stri
                 <Num label="Incidents" v={d.incidents} /><Num label="Billable trekkers" v={d.billable_trekkers} sub="Treks closed this day" />
               </div>
               {d.trek_summaries.length === 0 ? <EmptyState title="No treks on this day" /> : (
-                <div className="table-wrap"><table className="table">
+                <div className="table-wrap" tabIndex={0}><table className="table">
                   <thead><tr><th>Trek</th><th>Status</th><th className="num">Trekkers</th><th className="num">Staff</th><th className="num">Out</th><th className="num">Alerts</th><th className="num">Incidents</th></tr></thead>
                   <tbody>{d.trek_summaries.map((t, i) => <tr key={i}><td>{t.route} {t.start_time}</td><td>{TREK_STATUS[t.status] ?? t.status}</td><td className="num">{t.trekkers}</td><td className="num">{t.staff}</td><td className="num">{t.checked_out}</td><td className="num">{t.alerts}</td><td className="num">{t.incidents}</td></tr>)}</tbody>
                 </table></div>

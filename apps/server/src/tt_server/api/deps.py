@@ -16,9 +16,10 @@ from ..models.platform import AuthSession, DeviceEnrolment, User
 COOKIE = "tt_session"
 
 
-def problem(status_code: int, code: str, title: str, detail: str | None = None) -> HTTPException:
+def problem(status_code: int, code: str, title: str, detail: str | None = None,
+            headers: dict[str, str] | None = None) -> HTTPException:
     """RFC 9457-style error body (API README §2.2)."""
-    return HTTPException(status_code, detail={"code": code, "title": title, "detail": detail})
+    return HTTPException(status_code, detail={"code": code, "title": title, "detail": detail}, headers=headers)
 
 
 def current_session(request: Request, db: Session = Depends(get_session)) -> AuthSession:

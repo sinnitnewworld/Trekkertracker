@@ -16,7 +16,7 @@ type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p className={`notice ${m.ok ? 'is-ok' : 'is-error'}`} role="status">{m.text}</p> : null);
 const nice = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-/** Site lead's setup: support access, booking imports, permit portal, wildlife, zone pictures, detection feedback. */
+/** Site lead's setup: support access, duty roster, checkpoint phones, outside agencies, booking imports, permit portal, wildlife, zone pictures, detection feedback. */
 export function SetupPage({ siteId }: { siteId: string }) {
   const companies = usePoll<Company[]>(siteUrl(siteId, '/companies'), 600000);
   const [company, setCompany] = useState('');
@@ -41,6 +41,9 @@ export function SetupPage({ siteId }: { siteId: string }) {
         <div className="tt-span-half"><WildlifeCard siteId={siteId} /></div>
         <div className="tt-span-half"><FeedbackCard siteId={siteId} /></div>
         <div className="tt-span-full"><ZonePicturesCard siteId={siteId} /></div>
+        <div className="tt-span-half"><RosterCard siteId={siteId} /></div>
+        <div className="tt-span-half"><DevicesCard siteId={siteId} /></div>
+        <div className="tt-span-full"><AgenciesCard siteId={siteId} /></div>
       </DashboardGrid>
     </div>
   );
@@ -189,7 +192,7 @@ function FeedbackCard({ siteId }: { siteId: string }) {
         <div className="stack">
           <p className="muted text-small">When operators mark drone detections right or wrong, it shows how well each model does here. The CSV is the evaluation set for checking a new model before it is used (no personal data in it).</p>
           {l.data.total === 0 ? <EmptyState title="No feedback yet" text="Use Right or Wrong on drone alerts." /> : (
-            <div className="table-wrap"><table className="table">
+            <div className="table-wrap" tabIndex={0}><table className="table">
               <thead><tr><th className="hide-phone">Model</th><th>Detected</th><th className="num">Right</th><th className="num">Wrong</th><th className="num">Right&nbsp;share</th></tr></thead>
               <tbody>{l.data.by_model_and_class.map((r) => (
                 <tr key={`${r.model}-${r.class}`}><td className="hide-phone">{r.model === 'unknown' ? 'Not recorded' : r.model}</td><td>{RULE_LABEL[r.class] ?? nice(r.class)}</td><td className="num">{r.correct}</td><td className="num">{r.incorrect}</td>
@@ -255,6 +258,161 @@ function ZonePicturesCard({ siteId }: { siteId: string }) {
             </form>
           </>
         )}
+        {prompt}
+        <Note m={msg} />
+      </div>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ people on duty, phones, outside agencies
+
+interface Duty { id: string; user_id: string; name: string; duty: string; phone: string | null; since: string }
+const DUTY: Record<string, string> = { ground_team: 'Ground team', backup: 'Backup (paged for missed alerts)', pilot: 'Pilot', control_room: 'Control room' };
+
+/** Who is on duty now (D32: the backup is paged when an alert isn't acknowledged in time). */
+function RosterCard({ siteId }: { siteId: string }) {
+  const roster = usePoll<{ on_duty: Duty[]; staff: { id: string; name: string }[] }>(siteUrl(siteId, '/roster'), 60000);
+  const [user, setUser] = useState('');
+  const [duty, setDuty] = useState('ground_team');
+  const [phone, setPhone] = useState('');
+  const [msg, setMsg] = useState<Msg>(null);
+  const { run, prompt } = useStepUp();
+  async function act(fn: () => Promise<unknown>, ok: string | null) {
+    setMsg(null);
+    try { await run(fn); if (ok) setMsg({ ok: true, text: ok }); await roster.reload(); } catch (x) { const t = errorText(x); if (t) setMsg({ ok: false, text: t }); }
+  }
+  return (
+    <Card title="On duty now" loading={!roster.data}>
+      <div className="stack">
+        {roster.data?.on_duty.length === 0 && <p className="muted">No one is on the duty list. Unacknowledged alerts can't page a backup until someone is.</p>}
+        <ul className="list">
+          {roster.data?.on_duty.map((d) => (
+            <li key={d.id} className="row-between">
+              <span><strong>{d.name}</strong> <span className="muted text-small">{DUTY[d.duty] ?? nice(d.duty)}{d.phone ? ` · ${d.phone}` : ''} · since {when(d.since)}</span></span>
+              <Button size="sm" variant="ghost" onClick={() => act(() => api(siteUrl(siteId, `/roster/${d.id}/end`), { method: 'POST' }), null)}>Off duty</Button>
+            </li>
+          ))}
+        </ul>
+        <form className="stack panel" aria-label="Put someone on duty" onSubmit={(e) => { e.preventDefault(); void act(() => api(siteUrl(siteId, '/roster'), { method: 'POST', json: { user_id: user, duty, phone: phone || null } }), 'On duty.'); }}>
+          <div className="grid-2">
+            <label className="field-label">Person
+              <select className="select" aria-label="Person" value={user} onChange={(e) => setUser(e.target.value)} required>
+                <option value="">Choose</option>
+                {roster.data?.staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <label className="field-label">Duty
+              <select className="select" aria-label="Duty" value={duty} onChange={(e) => setDuty(e.target.value)}>
+                {Object.entries(DUTY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          </div>
+          <TextField id="duty-phone" label="Phone for SMS (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98450 00000" />
+          <div><Button type="submit" disabled={!user}>Put on duty</Button></div>
+        </form>
+        {prompt}
+        <Note m={msg} />
+      </div>
+    </Card>
+  );
+}
+
+interface Device { id: string; kind: string; label: string; created_at: string; last_seen_at: string | null; revoked_at: string | null }
+
+/** Checkpoint phones (T-EDGE-6). A lost phone is revoked here and can't log anyone in (E-ID-5). */
+function DevicesCard({ siteId }: { siteId: string }) {
+  const list = usePoll<Device[]>(siteUrl(siteId, '/devices'), 60000);
+  const [label, setLabel] = useState('');
+  const [kind, setKind] = useState<'checkpoint' | 'gateway'>('checkpoint');
+  const [token, setToken] = useState<{ label: string; token: string; kind: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const { run, prompt } = useStepUp();
+  async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
+    setMsg(null);
+    try { const r = await run(fn); await list.reload(); return r; } catch (x) { const t = errorText(x); if (t) setMsg({ ok: false, text: t }); return undefined; }
+  }
+  return (
+    <Card title="Checkpoint phones and tracker gateways" loading={!list.data}>
+      <div className="stack">
+        {token && (
+          <div className="stack panel once" role="region" aria-label="Phone setup code">
+            <p className="text-body-strong">Setup code for {token.label}</p>
+            <p className="text-small">{token.kind === 'gateway' ? "Put it in the gateway's settings as: Authorization: Bearer <code>, posting to /api/v1/devices/generic-json/readings." : "Enter it once on the phone's Checkpoint page."} Shown only now.</p>
+            <p className="big-code text-data break">{token.token}</p>
+            <div><Button onClick={() => setToken(null)}>Done</Button></div>
+          </div>
+        )}
+        {list.data?.length === 0 && <p className="muted">No phones set up yet.</p>}
+        <ul className="list">
+          {list.data?.map((d) => (
+            <li key={d.id} className="row-between">
+              <span><strong>{d.label}</strong> <span className="muted text-small">{d.kind === 'replica' ? 'Read-only copy' : d.kind === 'gateway' ? 'Tracker gateway' : 'Checkpoint'} · {d.revoked_at ? `revoked ${when(d.revoked_at)}` : d.last_seen_at ? `last seen ${when(d.last_seen_at)}` : 'not used yet'}</span></span>
+              {d.revoked_at ? <Badge tone="neutral">Revoked</Badge> : <Button size="sm" variant="ghost" onClick={() => act(() => api(siteUrl(siteId, `/devices/${d.id}/revoke`), { method: 'POST' }))}>Revoke (lost or broken)</Button>}
+            </li>
+          ))}
+        </ul>
+        <form className="code-row" onSubmit={async (e) => { e.preventDefault(); const r = await act(() => api<Device & { token: string }>(siteUrl(siteId, '/devices'), { method: 'POST', json: { kind, label } })); if (r) { setToken({ label: r.label, token: r.token, kind }); setLabel(''); } }}>
+          <label className="field-label">Kind
+            <select className="select" aria-label="Kind of device" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+              <option value="checkpoint">Checkpoint phone</option><option value="gateway">GPS tracker gateway</option>
+            </select>
+          </label>
+          <TextField id="device-label" label="Name" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Gate phone 2" />
+          <Button type="submit" disabled={label.trim().length < 2}>Set up</Button>
+        </form>
+        {prompt}
+        <Note m={msg} />
+      </div>
+    </Card>
+  );
+}
+
+interface Agency { id: string; name: string; role: string; radio_channel: string | null; phone: string | null; notes: string | null }
+const AGENCY: Record<string, string> = { forest: 'Forest department', police: 'Police', fire: 'Fire service', medical: 'Medical', rescue: 'Rescue', other: 'Other' };
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(16)}-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`);
+
+/** Outside agencies incidents are handed over to (D59), with their radio channel and phone. */
+function AgenciesCard({ siteId }: { siteId: string }) {
+  const list = usePoll<Agency[]>(siteUrl(siteId, '/agencies'), 300000);
+  const blank = { id: '', name: '', role: 'forest', radio_channel: '', phone: '', notes: '' };
+  const [f, setF] = useState(blank);
+  const [msg, setMsg] = useState<Msg>(null);
+  const { run, prompt } = useStepUp();
+  async function act(fn: () => Promise<unknown>, ok: string) {
+    setMsg(null);
+    try { await run(fn); setMsg({ ok: true, text: ok }); setF(blank); await list.reload(); } catch (x) { const t = errorText(x); if (t) setMsg({ ok: false, text: t }); }
+  }
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <Card title="Outside agencies" loading={!list.data}>
+      <div className="stack">
+        <p className="muted text-small">Who takes over an incident we can't handle ourselves. Shown on the incident page when handing over.</p>
+        <div className="table-wrap" tabIndex={0}><table className="table">
+          <thead><tr><th>Agency</th><th>Kind</th><th>Radio</th><th>Phone</th><th>Action</th></tr></thead>
+          <tbody>
+            {list.data?.length === 0 && <tr><td colSpan={5} className="muted">None yet</td></tr>}
+            {list.data?.map((a) => (
+              <tr key={a.id}><td>{a.name}{a.notes ? <div className="muted text-small">{a.notes}</div> : null}</td><td>{AGENCY[a.role] ?? nice(a.role)}</td><td>{a.radio_channel ?? '—'}</td><td className="nowrap">{a.phone ?? '—'}</td>
+                <td className="nowrap"><Button size="sm" variant="ghost" onClick={() => setF({ id: a.id, name: a.name, role: a.role, radio_channel: a.radio_channel ?? '', phone: a.phone ?? '', notes: a.notes ?? '' })}>Edit</Button>
+                  <Button size="sm" variant="ghost" onClick={() => act(() => api(siteUrl(siteId, `/agencies/${a.id}`), { method: 'DELETE' }), 'Removed.')}>Remove</Button></td></tr>
+            ))}
+          </tbody>
+        </table></div>
+        <form className="stack panel" aria-label={f.id ? 'Change agency' : 'Add an agency'} onSubmit={(e) => { e.preventDefault(); void act(() => api(siteUrl(siteId, `/agencies/${f.id || newId()}`), { method: 'PUT', json: { name: f.name, role: f.role, radio_channel: f.radio_channel || null, phone: f.phone || null, notes: f.notes || null } }), 'Saved.'); }}>
+          <div className="grid-2">
+            <TextField id="ag-name" label="Name" value={f.name} onChange={set('name')} placeholder="e.g. Subramanya range office" required minLength={2} />
+            <label className="field-label">Kind
+              <select className="select" aria-label="Kind of agency" value={f.role} onChange={set('role')}>
+                {Object.entries(AGENCY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <TextField id="ag-radio" label="Radio channel" value={f.radio_channel} onChange={set('radio_channel')} placeholder="e.g. Ch 4" />
+            <TextField id="ag-phone" label="Phone" type="tel" value={f.phone} onChange={set('phone')} placeholder="+91 8257 000000" />
+          </div>
+          <TextField id="ag-notes" label="Notes (optional)" value={f.notes} onChange={set('notes')} />
+          <div className="row"><Button type="submit" disabled={f.name.trim().length < 2}>{f.id ? 'Save changes' : 'Add agency'}</Button>{f.id && <Button variant="ghost" onClick={() => setF(blank)}>Cancel</Button>}</div>
+        </form>
         {prompt}
         <Note m={msg} />
       </div>

@@ -11,6 +11,8 @@ import { CampsPage } from './Camps';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
 import { ReportsPage } from './Reports';
 import { SetupPage } from './Setup';
+import { MapSetupPage } from './MapSetup';
+import { StatusBanner } from '../shared/StatusBanner';
 import { ShiftPage } from './Shift';
 import { BreakGlassBanner, SupportPage } from './Support';
 import { SyncStatusChip } from './Sync';
@@ -101,9 +103,9 @@ export function App() {
         { id: 'drones', label: 'Drones', icon: 'drone' },
         { id: 'shift', label: 'Shift', icon: 'timer' },
         { id: 'reports', label: 'Reports', icon: 'report' },
-        ...(isLead ? [{ id: 'setup', label: 'Setup', icon: 'settings' as const }] : []),
+        ...(isLead ? [{ id: 'map', label: 'Map', icon: 'map' as const }, { id: 'setup', label: 'Setup', icon: 'settings' as const }] : []),
       ]}
-      banner={<div className="stack"><BreakGlassBanner siteId={site.id} isLead={isLead} go={go} /><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
+      banner={<div className="stack"><StatusBanner siteId={site.id} /><BreakGlassBanner siteId={site.id} isLead={isLead} go={go} /><AttentionBanner siteId={site.id} go={go} /><MyPages siteId={site.id} go={go} /></div>}
       actions={
         <div className="row">
           <SyncStatusChip siteId={site.id} />
@@ -115,12 +117,13 @@ export function App() {
       {page === 'alerts' && <AlertsPage siteId={site.id} onCount={setAlertCount} go={go} />}
       {page === 'incidents' && !arg && <IncidentsPage siteId={site.id} go={go} />}
       {page === 'incidents' && arg && <IncidentPage siteId={site.id} incidentId={arg} go={go} />}
-      {page === 'treks' && <TreksPage siteId={site.id} />}
+      {page === 'treks' && <TreksPage siteId={site.id} canSchedule={isLead} />}
       {page === 'camps' && <CampsPage siteId={site.id} canShift={me.roles.some((r) => (r.site_id === site.id && ['site_lead', 'operator'].includes(r.role)) || r.scope_type === 'platform')} />}
       {page === 'shift' && <ShiftPage siteId={site.id} />}
       {page === 'reports' && <ReportsPage siteId={site.id} roles={new Set(me.roles.filter((r) => r.site_id === site.id || r.scope_type === 'platform').map((r) => r.role))} />}
       {page === 'drones' && <DronesPage siteId={site.id} canEdit={me.roles.some((r) => (r.site_id === site.id && r.role === 'site_lead') || r.scope_type === 'platform')} />}
       {page === 'setup' && isLead && <SetupPage siteId={site.id} />}
+      {page === 'map' && isLead && <MapSetupPage siteId={site.id} />}
       {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}
     </AppShell>
   );

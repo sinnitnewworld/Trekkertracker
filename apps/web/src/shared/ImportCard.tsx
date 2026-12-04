@@ -66,7 +66,7 @@ export function ImportCard({ title, intro, url, ready = true, children, template
             {report.ignored_columns.length > 0 && (
               <p className="muted text-small">Not read and not stored: {report.ignored_columns.join(', ')}.</p>
             )}
-            <div className="table-wrap"><table className="table">
+            <div className="table-wrap" tabIndex={0}><table className="table">
               <thead><tr><th className="num">Line</th><th>Booking</th><th>Result</th><th>Problem</th></tr></thead>
               <tbody>{report.results.map((r) => (
                 <tr key={r.line}><td className="num">{r.line}</td><td>{r.booking_ref || '–'}</td>

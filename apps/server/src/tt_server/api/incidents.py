@@ -232,6 +232,23 @@ def queue_sms(site_id: uuid.UUID, inc_id: uuid.UUID, body: SmsIn, db: Session = 
     return {"queued": queued}
 
 
+@router.post("/incidents/{inc_id}/notifications/{n_id}/cancel")
+def cancel_sms(site_id: uuid.UUID, inc_id: uuid.UUID, n_id: uuid.UUID, db: Session = Depends(get_session),
+               p: Principal = Depends(require("incident.manage"))):
+    """E-ALT-3: an SMS still waiting can be cancelled (e.g. escalated by mistake). One already sent can't."""
+    inc = _incident(db, site_id, inc_id)
+    n = db.get(Notification, n_id)
+    if n is None or n.incident_id != inc.id or n.channel != "sms":
+        raise problem(404, "not_found", "Message not found")
+    if n.status != "queued":
+        raise problem(409, "already_sent", "This message has already gone out (or failed) and can't be cancelled")
+    n.status = "cancelled"
+    audit.record(db, action="incident.sms_cancelled", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="incident", entity_id=str(inc.id), payload={"notification_id": str(n.id)})
+    db.commit()
+    return _incident_out(db, inc)
+
+
 @router.get("/incidents/{inc_id}/handover")
 def get_handover(site_id: uuid.UUID, inc_id: uuid.UUID, db: Session = Depends(get_session),
                  _: Principal = Depends(require("incident.manage"))):

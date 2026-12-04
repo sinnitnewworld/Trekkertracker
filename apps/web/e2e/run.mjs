@@ -4,7 +4,7 @@
  * Uses the machine's Playwright (no project install). Exits non-zero on the first failed step.
  */
 import { createHmac } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,37 @@ async function pick(page, label, re) {
   await select.selectOption(value);
 }
 
+
+// ---------------------------------------------------------------- accessibility and design-system audit
+// Every screenshot also runs axe (WCAG 2.1 A/AA) in light and dark mode, and on touch screens checks that every
+// control is at least 44 px (design system: control-touch). Findings are collected and checked at the end.
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const findings = [];
+async function audit(page, where) {
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(100);
+    if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: axeSource });
+    const res = await page.evaluate(async () => {
+      const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+      return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')), count: v.nodes.length }));
+    });
+    for (const v of res) findings.push({ where, scheme, ...v });
+  }
+  await page.emulateMedia({ colorScheme: null });
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  if (touch) {
+    const small = await page.evaluate(() => [...document.querySelectorAll('button, a.tt-btn, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, [role=tab]')]
+      .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.height < 43.5; })
+      .map((e) => `${e.tagName.toLowerCase()} "${(e.textContent || e.getAttribute('aria-label') || e.getAttribute('type') || '').trim().slice(0, 30)}" ${Math.round(e.getBoundingClientRect().height)}px`));
+    for (const x of [...new Set(small)]) findings.push({ where, scheme: 'touch', id: 'touch-target', impact: 'serious', help: 'Touch target under 44 px', nodes: [x], count: 1 });
+  }
+}
+async function snap(page, path) {
+  await audit(page, path.split('/').pop());
+  await page.screenshot({ path, fullPage: true });
+}
+
 let step = 0;
 async function check(name, fn) {
   step += 1;
@@ -44,7 +75,7 @@ async function check(name, fn) {
   } catch (e) {
     console.log(`not ok ${step} - ${name}\n  ${String(e.message).split('\n').slice(0, 6).join('\n  ')}`);
     process.exitCode = 1;
-    for (const ctx of browser.contexts()) for (const [i, pg] of ctx.pages().entries()) await pg.screenshot({ path: `${shots}/failure-${step}-${i}.png`, fullPage: true }).catch(() => {});
+    for (const ctx of browser.contexts()) for (const [i, pg] of ctx.pages().entries()) await snap(pg, `${shots}/failure-${step}-${i}.png`).catch(() => {});
     throw e;
   }
 }
@@ -92,7 +123,7 @@ try {
     await d.getByText(/G-1 is \d+ m off the trail/).first().waitFor();
     await d.getByText('Updated').first().waitFor();
     await d.getByText('Cloud link not set up').waitFor();  // T-SYNC-8: this test station has no cloud configured
-    await d.screenshot({ path: `${shots}/dashboard-overview-desktop.png`, fullPage: true });
+    await snap(d, `${shots}/dashboard-overview-desktop.png`);
   });
 
   await check('dashboard: unacknowledged alerts show a banner', async () => {
@@ -126,7 +157,7 @@ try {
   await check('incident: radio script names the landmark and coordinates; read out marks the team told', async () => {
     await d.getByText(/Stream crossing/).first().waitFor();
     await d.getByText(/13\.\d{5}/).first().waitFor();
-    await d.screenshot({ path: `${shots}/dashboard-incident-desktop.png`, fullPage: true });
+    await snap(d, `${shots}/dashboard-incident-desktop.png`);
     await d.getByRole('button', { name: 'I have read this out' }).click();
     await d.getByText('Marked as read out').waitFor();
   });
@@ -182,7 +213,12 @@ try {
     await d.getByRole('heading', { name: 'Shift handover' }).waitFor();
     await d.getByRole('button', { name: /take over the shift/ }).click();
     await d.getByText('You are now the operator on shift.').waitFor();
-    await d.screenshot({ path: `${shots}/dashboard-shift-desktop.png`, fullPage: true });
+    // T-OPS-4: the status banner tops every screen, and the station health is part of the handover.
+    await d.locator('.tt-banner').first().waitFor();
+    const health = d.locator('.tt-card', { hasText: 'Station health' });
+    await health.getByText('Background checks').waitFor();
+    await health.getByText('Disk space').waitFor();
+    await snap(d, `${shots}/dashboard-shift-desktop.png`);
   });
 
   await check('treks: close is blocked while people are on the trail, and says who', async () => {
@@ -219,7 +255,7 @@ try {
 
   await check('checkpoint: check in 5 trekkers and 1 guide with new wristband codes', async () => {
     await cp.getByRole('button', { name: 'Fill empty with new codes' }).click();
-    await cp.screenshot({ path: `${shots}/checkpoint-checkin-phone.png`, fullPage: true });
+    await snap(cp, `${shots}/checkpoint-checkin-phone.png`);
     await cp.getByRole('button', { name: 'Check in 6 people' }).click();
     await cp.getByText(/Saved: 5 trekkers and 1 staff/).waitFor();
     await cp.getByText(/Check-in BK-102.*: done, group G-2/).waitFor();
@@ -234,7 +270,7 @@ try {
     await cp.getByLabel('Wristband or person code').fill(demo.wristbands[0]);
     await cp.getByRole('button', { name: 'Record scan' }).click();
     await cp.getByText('1 waiting to send').waitFor();
-    await cp.screenshot({ path: `${shots}/checkpoint-offline-phone.png`, fullPage: true });
+    await snap(cp, `${shots}/checkpoint-offline-phone.png`);
     await phone.setOffline(false); // the phone sends by itself when the connection returns (or with "Send now")
     await cp.getByText('Everything sent').waitFor();
     await cp.getByText(/Scan at 1\. Stream crossing: done/).waitFor();
@@ -257,7 +293,7 @@ try {
     const done = cp.getByText(/2 people are now group (G-\d+)\./);
     await done.waitFor();
     const code = (await done.textContent()).match(/group (G-\d+)/)[1];
-    await cp.screenshot({ path: `${shots}/checkpoint-split-phone.png`, fullPage: true });
+    await snap(cp, `${shots}/checkpoint-split-phone.png`);
     await cp.getByRole('radio', { name: 'Groups are joining' }).check();
     await pick(cp, 'Group', new RegExp(`^${code}\\b`));
     await pick(cp, 'Joining', /G-2/);
@@ -273,7 +309,7 @@ try {
     await pick(cp, 'Group', /Hill Walkers/);
     await cp.getByLabel('All present').check();
     await cp.getByRole('checkbox').nth(2).uncheck();
-    await cp.screenshot({ path: `${shots}/checkpoint-rollcall-phone.png`, fullPage: true });
+    await snap(cp, `${shots}/checkpoint-rollcall-phone.png`);
     await cp.getByRole('button', { name: 'Record 4 of 5 arrived' }).click();
     await cp.getByText(/4 of 5 recorded\. 1 missing/).waitFor();
     await cp.getByText(/Roll call: G-1 arrived at Camp 2 \(4 of 5\): done/).waitFor();
@@ -286,7 +322,7 @@ try {
     await d.getByText(/min ago by radio/).waitFor();
     await d.getByRole('cell', { name: '4 of 5' }).waitFor();
     await d.getByText(/by satellite/).first().waitFor();
-    await d.screenshot({ path: `${shots}/dashboard-camps-desktop.png`, fullPage: true });
+    await snap(d, `${shots}/dashboard-camps-desktop.png`);
   });
 
   await check('dashboard: a weather hold moves the remaining stages, with the reason', async () => {
@@ -381,7 +417,7 @@ try {
     await pl.getByText('Start a patrol').waitFor();
     await fillStart('12');
     await pl.getByRole('alert').filter({ hasText: 'Wind 12 m/s is above the 8 m/s limit' }).waitFor();
-    await pl.screenshot({ path: `${shots}/pilot-start-blocked-phone.png`, fullPage: true });
+    await snap(pl, `${shots}/pilot-start-blocked-phone.png`);
   });
 
   await check('pilot: the site forecast and how many zones this battery covers show before take-off', async () => {
@@ -391,7 +427,7 @@ try {
     const plan = pl.locator('.tt-card', { hasText: 'This flight' });
     await plan.getByText(/About \d+ min/).waitFor();
     if (await plan.locator('.plan-list li').count() < 1) throw new Error('no zones in the flight plan');
-    await pl.screenshot({ path: `${shots}/pilot-forecast-plan-phone.png`, fullPage: true });
+    await snap(pl, `${shots}/pilot-forecast-plan-phone.png`);
   });
 
   await check('pilot: start the patrol and get the next zone to check', async () => {
@@ -405,7 +441,7 @@ try {
     const server = fileURLToPath(new URL('../../server', import.meta.url));
     vision = spawn('uv', ['run', 'tt-vision', 'capture', '--source', src], { cwd: server, env: process.env, stdio: 'ignore', detached: true });
     await pl.getByText('Video arriving').waitFor({ timeout: 30000 });
-    await pl.screenshot({ path: `${shots}/pilot-instruction-phone.png`, fullPage: true });
+    await snap(pl, `${shots}/pilot-instruction-phone.png`);
   });
 
   await check('pilot: start scan, finish it, and the zone is counted', async () => {
@@ -431,7 +467,7 @@ try {
     await d.getByRole('heading', { name: 'Drones', exact: true }).waitFor();
     await d.getByText(/[1-9] (person|people) in view/).waitFor({ timeout: 20000 });
     await d.getByText('Picture not playing here; AI boxes still shown').waitFor();
-    await d.screenshot({ path: `${shots}/dashboard-drones-desktop.png`, fullPage: true });
+    await snap(d, `${shots}/dashboard-drones-desktop.png`);
   });
 
   await check('dashboard: the map shows the trail, zones, groups and drone sightings', async () => {
@@ -464,7 +500,7 @@ try {
     await p.getByText('Evidence exports').waitFor();
     await p.getByText('Who pays for walk-in bookings').waitFor();
     await p.getByText('Billable trekkers').waitFor();
-    await p.screenshot({ path: `${shots}/dashboard-reports-desktop.png`, fullPage: true });
+    await snap(p, `${shots}/dashboard-reports-desktop.png`);
     await ctx.close();
   });
 
@@ -484,7 +520,7 @@ try {
     await p.getByRole('heading', { name: /Trek Co/ }).waitFor();
     await p.getByText('Bookings', { exact: true }).waitFor();
     if (await p.getByText(/Hill Walkers/).count()) throw new Error('another company\'s booking is visible');
-    await p.screenshot({ path: `${shots}/company-desktop.png`, fullPage: true });
+    await snap(p, `${shots}/company-desktop.png`);
     await ctx.close();
   });
 
@@ -498,7 +534,7 @@ try {
       await p.getByText(/^Last 7 days/).waitFor();
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
-      await p.screenshot({ path: `${shots}/authority-${name}.png`, fullPage: true });
+      await snap(p, `${shots}/authority-${name}.png`);
       await ctx.close();
     }
   });
@@ -568,7 +604,7 @@ try {
     const fb = lead.locator('.tt-card', { hasText: 'Detection feedback' });
     await fb.getByRole('cell', { name: 'Trail may be blocked' }).waitFor();
     await fb.getByRole('cell', { name: '100 %' }).waitFor();
-    await lead.screenshot({ path: `${shots}/dashboard-setup-desktop.png`, fullPage: true });
+    await snap(lead, `${shots}/dashboard-setup-desktop.png`);
   });
 
   await check('support: the engineer sees only the request page until let in, then a read-only dashboard', async () => {
@@ -578,7 +614,7 @@ try {
     await p.getByRole('heading', { name: 'Support access' }).waitFor();
     const mine = p.locator('.tt-card', { hasText: 'Your requests' });
     await mine.getByText(/Open until/).waitFor();
-    await p.screenshot({ path: `${shots}/support-request-desktop.png`, fullPage: true });
+    await snap(p, `${shots}/support-request-desktop.png`);
     await mine.getByRole('button', { name: 'Open site' }).click();
     await p.getByRole('heading', { name: /^Today/ }).waitFor();
     await p.getByText('Support access is on.').waitFor();
@@ -602,8 +638,121 @@ try {
     await p.getByText('Ended', { exact: true }).first().waitFor();
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) throw new Error(`phone: page is ${overflow}px wider than the screen`);
-    await p.screenshot({ path: `${shots}/dashboard-setup-phone.png`, fullPage: true });
+    await snap(p, `${shots}/dashboard-setup-phone.png`);
     await ctx.close();
+  });
+
+
+  await check('setup: the site lead puts someone on duty, adds a tracker gateway and an outside agency', async () => {
+    await lead.goto('/#/setup');
+    const roster = lead.locator('.tt-card', { hasText: 'On duty now' });
+    await pick(lead, 'Person', /Pilot/);
+    await pick(lead, 'Duty', /Pilot/);
+    await roster.getByRole('button', { name: 'Put on duty' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await roster.getByText('On duty.').waitFor();
+    const dev = lead.locator('.tt-card', { hasText: 'Checkpoint phones and tracker gateways' });
+    await pick(lead, 'Kind of device', /GPS tracker gateway/);
+    await dev.getByLabel('Name').fill('LoRa gateway');
+    await dev.getByRole('button', { name: 'Set up' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await dev.getByText('Setup code for LoRa gateway').waitFor();
+    await dev.getByRole('button', { name: 'Done' }).click();
+    await dev.getByText('Tracker gateway · not used yet').waitFor();
+    const ag = lead.locator('.tt-card', { hasText: 'Outside agencies' });
+    await ag.getByLabel('Name').fill('Subramanya range office');
+    await pick(lead, 'Kind of agency', /Forest department/);
+    await ag.getByLabel('Radio channel').fill('Ch 4');
+    await ag.getByRole('button', { name: 'Add agency' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await ag.getByRole('cell', { name: 'Subramanya range office' }).waitFor();
+  });
+
+  await check('treks: the site lead schedules a trek for tomorrow', async () => {
+    await lead.goto('/#/treks');
+    const card = lead.locator('.tt-card', { hasText: 'Schedule a trek' });
+    await pick(lead, 'Route', /Ridge trail/);
+    await card.getByLabel('Start time (24-hour)').fill('06:45');
+    await card.getByRole('button', { name: 'Schedule trek' }).click();
+    await card.getByText(/Scheduled: Ridge trail/).waitFor();
+    await card.getByRole('cell', { name: '06:45' }).waitFor();
+  });
+
+  await check('map: the site lead imports a route, splits zones, adds points and a checkpoint, and publishes', async () => {
+    lead.once('dialog', (dlg) => dlg.accept());
+    await lead.goto('/#/map');
+    await lead.getByRole('heading', { name: 'Map and routes' }).waitFor();
+    await lead.getByRole('button', { name: 'Edit the map' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await lead.getByText(/Draft started|Opened the draft/).waitFor();
+    const gpx = '<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>' +
+      '<trkpt lat="13.160" lon="75.700"/><trkpt lat="13.1605" lon="75.712"/><trkpt lat="13.160" lon="75.724"/></trkseg></trk></gpx>';
+    const add = lead.locator('.tt-card', { hasText: 'Add a route' });
+    await add.getByLabel('Route name').fill('Waterfall loop');
+    await add.getByLabel('Track file (GPX, KML or GeoJSON)').setInputFiles({ name: 'waterfall.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });
+    await add.getByRole('button', { name: 'Import route' }).click();
+    await lead.getByText('Route imported.').waitFor();
+    // Publishing too early lists what is missing, in plain words.
+    await lead.getByRole('button', { name: 'Check and publish' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await lead.getByText('Route Waterfall loop: Add at least one entry point').waitFor();
+    const route = lead.getByRole('region', { name: 'Waterfall loop' });
+    await route.getByRole('button', { name: 'Split into zones' }).click();
+    await lead.getByText('Zones made along the route.').waitFor();
+    for (const [kind, name] of [[/^Entry$/, 'Waterfall gate'], [/^Exit$/, 'Waterfall exit']]) {
+      const form = route.getByRole('form', { name: 'Add a point on Waterfall loop' });
+      const sel = form.getByLabel('Kind of point', { exact: true });
+      await sel.selectOption(await sel.locator('option', { hasText: kind }).first().getAttribute('value'));
+      await form.getByLabel('Name').fill(name);
+      await form.getByRole('button', { name: 'Add point' }).click();
+      await route.getByText(name).waitFor();
+    }
+    const cp = route.getByRole('form', { name: 'Add a checkpoint on Waterfall loop' });
+    await cp.getByLabel('Name').fill('Falls viewpoint');
+    await cp.getByLabel('Expected, minutes after start').fill('45');
+    await cp.getByRole('button', { name: 'Add checkpoint' }).click();
+    await route.getByText('1. Falls viewpoint').waitFor();
+    await snap(lead, `${shots}/dashboard-map-editor-desktop.png`);
+    await lead.getByRole('button', { name: 'Check and publish' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await lead.getByText(/Version \d+ is published/).waitFor();
+  });
+
+  await check('admin: the platform admin adds a person, gives a role, and sees the login once', async () => {
+    const ctx = await context({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await loginPage(p, '/admin.html', 'platform_admin');
+    await p.getByRole('heading', { name: 'Sites' }).waitFor();
+    await p.getByText(/Live since|Not live yet/).first().waitFor();
+    await snap(p, `${shots}/admin-sites-desktop.png`);
+    await p.getByRole('link', { name: 'People' }).click();
+    const add = p.locator('.tt-card', { hasText: 'Add a person' });
+    await add.getByLabel('Name shown to colleagues').fill('Ravi (operator)');
+    await add.getByLabel('Username').fill('ravi.op');
+    await add.getByRole('button', { name: 'Add and make a login' }).click();
+    await stepUpIfAsked(p, 'platform_admin');
+    const once = p.getByRole('region', { name: 'Login for Ravi (operator)' });
+    await once.getByRole('img', { name: 'Authenticator code for ravi.op' }).waitFor();
+    await once.getByText('Temporary password').waitFor();
+    await snap(p, `${shots}/admin-new-login-desktop.png`);
+    await once.getByRole('button', { name: 'Done' }).click();
+    const row = p.locator('li.person', { hasText: 'ravi.op' });
+    await row.getByRole('button', { name: 'Give a role' }).click();
+    await pick(p, 'Role', /^Operator$/);
+    await pick(p, 'Site for the role', /Demo site/);
+    await row.getByRole('button', { name: 'Give role' }).click();
+    await row.getByText(/Operator · Demo site/).waitFor();
+    await p.getByRole('link', { name: 'Companies' }).click();
+    await p.getByRole('heading', { name: 'Trekking companies' }).waitFor();
+    await ctx.close();
+    const ph = await context({ ...devices['Pixel 7'] });
+    const q = await ph.newPage();
+    await loginPage(q, '/admin.html', 'platform_admin');
+    await q.getByText(/Live since|Not live yet/).first().waitFor();
+    const overflow = await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) throw new Error(`admin phone: page is ${overflow}px wider than the screen`);
+    await snap(q, `${shots}/admin-sites-phone.png`);
+    await ph.close();
   });
 
   // ---------------------------------------------------------------- responsive screenshots
@@ -615,15 +764,21 @@ try {
       await p.getByText('Groups today').waitFor();
       let overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
-      await p.screenshot({ path: `${shots}/dashboard-overview-${name}.png`, fullPage: true });
+      await snap(p, `${shots}/dashboard-overview-${name}.png`);
       await p.goto('/#/camps');
       await p.getByText('Messages from camps').waitFor();
       await p.getByRole('cell', { name: '4 of 5' }).waitFor();
       overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) throw new Error(`${name}: page is ${overflow}px wider than the screen`);
-      await p.screenshot({ path: `${shots}/dashboard-camps-${name}.png`, fullPage: true });
+      await snap(p, `${shots}/dashboard-camps-${name}.png`);
       await ctx.close();
     }
+  });
+
+  await check('accessibility and design system: no WCAG AA violations, touch targets 44 px', async () => {
+    writeFileSync(`${shots}/audit.json`, JSON.stringify(findings, null, 2));
+    const bad = findings.filter((f) => ['serious', 'critical'].includes(f.impact));
+    if (bad.length) throw new Error(bad.map((f) => `${f.where} [${f.scheme}] ${f.id}: ${f.help} (${f.count}) ${f.nodes.join(' | ')}`).join('\n'));
   });
 
   await check('no script errors on any page', async () => {

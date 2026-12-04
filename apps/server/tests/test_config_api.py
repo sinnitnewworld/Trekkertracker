@@ -119,6 +119,22 @@ def test_gpx_import(client, make):
     assert len(d["routes"][0]["geometry"]["coordinates"]) == 3
 
 
+def test_kml_import(client, make):
+    site = make.site()
+    login_as(client, make, "site_lead", site)
+    base = f"/app/v1/sites/{site.id}/config"
+    draft = client.post(f"{base}/drafts").json()["draft_id"]
+    kml = ('<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>Trail</name><LineString>'
+           '<coordinates>75.70,13.2,900 75.715,13.2005,950\n 75.73,13.2,1000</coordinates>'
+           '</LineString></Placemark></Document></kml>')
+    r = client.post(f"{base}/drafts/{draft}/routes/import", json={"name": "From KML", "format": "kml", "data": kml})
+    assert r.status_code == 201, r.text
+    d = client.get(f"{base}/drafts/{draft}").json()
+    assert d["routes"][0]["geometry"]["coordinates"][1] == [75.715, 13.2005]
+    bad = client.post(f"{base}/drafts/{draft}/routes/import", json={"name": "x", "format": "kml", "data": "<kml/>"})
+    assert bad.status_code == 422
+
+
 def test_operator_can_draft_but_not_publish(client, make):  # doc 11: config.publish is site lead only
     site = make.site()
     login_as(client, make, "operator", site)

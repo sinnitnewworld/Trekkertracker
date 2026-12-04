@@ -28,6 +28,7 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
   const entries = trek?.points.filter((p) => p.kind === 'entry') ?? [];
   const [entry, setEntry] = useState('');
   const [codes, setCodes] = useState<string[]>([]);
+  const [tracker, setTracker] = useState('');
   const [sup, setSup] = useState({ username: '', pin: '', token: '', error: '' });
   const [done, setDone] = useState<string | null>(null);
 
@@ -53,7 +54,7 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
       <Card>
         <div className="stack">
           <p className="notice is-ok" role="status">{done}</p>
-          <Button variant="primary" block onClick={() => { setDone(null); setBooking(''); setCodes([]); setLabel(''); setSup({ username: '', pin: '', token: '', error: '' }); }}>Check in another group</Button>
+          <Button variant="primary" block onClick={() => { setDone(null); setBooking(''); setCodes([]); setTracker(''); setLabel(''); setSup({ username: '', pin: '', token: '', error: '' }); }}>Check in another group</Button>
         </div>
       </Card>
     );
@@ -84,6 +85,7 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
       trekkers: people.map((p, i) => ({ id: ids[i], group_id: groupId, role: p.role })),
       credentials: codes.map((c, i) => ({ id: uuid(), trekker_id: ids[i], kind: 'qr', token: c })),
       scans: ids.map((id) => ({ id: uuid(), trekker_id: id, point_id: entry, credential_kind: 'qr', scanned_at: now })),
+      device_bindings: tracker.trim() ? [{ id: uuid(), external_id: tracker.trim(), group_id: groupId }] : [],
       override_token: sup.token || null,
     }, `Check-in ${reg?.booking_ref ?? (booking === WALK_IN ? 'walk-in' : 'provisional')}, ${trekkers} trekkers + ${guides + porters} staff`);
     setDone(`Saved: ${trekkers} trekkers and ${guides + porters} staff. The group code appears under Recent once it's sent.`);
@@ -163,6 +165,12 @@ export function CheckInForm({ siteId, pack, add }: { siteId: string; pack: DayPa
             ))}
             {dupes.length > 0 && <p className="notice is-error">The same wristband is used twice.</p>}
           </div>
+        </Card>
+      )}
+
+      {booking && (
+        <Card title="GPS tracker (if the group carries one)">
+          <CodeField id="tracker-device" label="Tracker device id" hint="Scan the code on the tracker, or type its id. Leave empty if none." value={tracker} onChange={setTracker} />
         </Card>
       )}
 

@@ -60,6 +60,14 @@ def seed(suffix: str = "") -> dict:
         db.add(RoleAssignment(user_id=u.id, role=role, scope_type="site", scope_id=site.id))
         users[role] = u
         out["users"][role] = {"username": u.username, "totp_secret": secret}
+    # Our head office: sets up sites, people and companies (Admin page).
+    secret = pyotp.random_base32()
+    admin = User(username=f"demo-platform-admin{suffix}", kind="staff", display_name="Platform Admin",
+                 password_hash=hash_secret(PASSWORD), totp_secret=secret)
+    db.add(admin)
+    db.flush()
+    db.add(RoleAssignment(user_id=admin.id, role="platform_admin", scope_type="platform"))
+    out["users"]["platform_admin"] = {"username": admin.username, "totp_secret": secret}
     now = datetime.now(UTC)
     db.add(DutyRoster(site_id=site.id, user_id=users["operator"].id, duty="ground_team", phone="+910000000001",
                       starts_at=now))
@@ -72,6 +80,9 @@ def seed(suffix: str = "") -> dict:
                      "area_permission": {"ref": "DEMO-AREA-PERMISSION", "valid_until": (now + timedelta(days=365))
                                          .isoformat()},
                      "base": {"lat": 13.200, "lon": 75.700}, "approved_relay_apps": []}
+    # Demo values: a real site's retention is a contract decision (T-PRV-2).
+    site.retention_policy = {"routine_evidence_days": 30, "incident_evidence_days": 365, "raw_video_days": 7,
+                             "position_fix_days": 30, "min_evidence_days": 7}
     db.add(Drone(site_id=site.id, label="Atom 2", model="Potensic Atom 2", capability_profile=profile_for(
         "Potensic Atom 2")))
     db.add(Drone(site_id=site.id, label="Avata 360", model="DJI Avata 360", capability_profile=profile_for(

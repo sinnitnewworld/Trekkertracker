@@ -29,7 +29,7 @@ export function IncidentsPage({ siteId, go }: { siteId: string; go: (to: string)
         {list.data?.length === 0 ? (
           <EmptyState icon="check" title="No incidents" text="An incident starts when an operator escalates an alert." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead><tr><th>Incident</th><th>What happened</th><th>Status</th><th>Opened</th><th /></tr></thead>
               <tbody>
@@ -156,6 +156,12 @@ export function IncidentPage({ siteId, incidentId, go }: { siteId: string; incid
                 ))}
                 <div><Button type="submit" disabled={sms.length === 0} loading={busy}>Queue SMS</Button></div>
               </form>
+              {i.notifications.some((n) => n.channel === 'sms' && n.status === 'queued') && (
+                <div className="notice stack" role="status">
+                  <p>{i.notifications.filter((n) => n.channel === 'sms' && n.status === 'queued').length} SMS waiting for signal. Escalated by mistake? Cancel them; messages already sent can't be recalled.</p>
+                  <div><Button loading={busy} onClick={async () => { for (const n of i.notifications.filter((x) => x.channel === 'sms' && x.status === 'queued')) await post(`/notifications/${n.id}/cancel`, undefined, 'Waiting SMS cancelled.'); }}>Cancel waiting SMS</Button></div>
+                </div>
+              )}
               <form className="stack" onSubmit={(e) => { e.preventDefault(); void post('/handovers', { agency_id: agency, channel }, 'Handover recorded.'); }}>
                 <span className="field-label">Hand over to an outside agency</span>
                 {contacts.data.agencies.length === 0 ? <p className="muted">No agencies in this site's contacts.</p> : (

@@ -285,8 +285,8 @@ def test_permit_portal_export_is_read_through_the_saved_mapping(client, make, db
     assert reg.operator_account_id == walkin.id and reg.participant_count == 3
     # Nothing from the ignored columns is stored anywhere.
     from sqlalchemy import text
-    hit = db.scalar(text("SELECT count(*) FROM sync.outbox WHERE payload::text LIKE '%Asha%' "
-                         "OR payload::text LIKE '%9876543210%'"))
+    hit = db.scalar(text("SELECT count(*) FROM sync.outbox WHERE payload::text LIKE '%Asha Rao%' "
+                         "OR payload::text LIKE '%9876543210%' OR payload::text LIKE '%XXXX1234%'"))
     assert hit == 0
 
 

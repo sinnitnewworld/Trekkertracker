@@ -18,7 +18,8 @@ from . import hlc
 # Node-local tables: sessions, PIN lockouts, idempotency records, device tokens, upload progress, and webhooks
 # (sent from the cloud only; their signing secrets never go to a field station).
 LOCAL = {"platform.auth_session", "platform.pin_attempt", "platform.idempotency_record", "platform.device_enrolment",
-         "platform.webhook_delivery", "platform.webhook_subscription", "perception.upload"}
+         "platform.webhook_delivery", "platform.webhook_subscription", "perception.upload",
+         "tracking.unbound_reading"}  # unbound wearable readings stay on the station 24 h (T-DEV-2)
 _ORDER = {f"{t.schema}.{t.name}": i for i, t in enumerate(Base.metadata.sorted_tables)}
 _NOT_SITE_PARENTS = {"platform.user", "platform.operator_account", "platform.authority_account"}
 
