@@ -4,7 +4,7 @@ Every requirement ID in the PRD, the TRD and the edge-case architecture, with wh
 
 Evidence names the automated test file (`apps/server/tests/…`) or the browser test (`e2e`, in `apps/web/e2e/run.mjs`) that proves it. *Built and tested* means an automated test exercises it; it does not mean it has been tried with real drones, radios or footage.
 
-Where the build differed from a requirement and you accepted the difference, the requirement was amended by a decision (PRD D67–D72, architecture ADR-012 and ADR-024–028) and is judged against the amended text.
+Where the build differed from a requirement and you accepted the difference, the requirement was amended by a decision (PRD D67–D73, architecture ADR-012 and ADR-024–028) and is judged against the amended text.
 
 ## Summary
 
@@ -371,7 +371,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-UI-3 | The map draws route, corridor, zones coloured by status, checkpoints, areas, groups and sightings; MapLibre over the offline pack, SVG when there is none (as D69, D72) | Built and tested | MapLibre map over the offline pack with hill shading and contours; SVG map without a pack (e2e: detailed map and plain map) |
 | T-UI-4 | Video arrives over WebRTC from the media server. The overlay is drawn on a canvas and matched to the video by  | Built; needs hardware or footage to prove | WebRTC with canvas overlay (e2e with test feed); latency on real feed not measured |
 | T-UI-5 | Map editor: draw or import GPX/KML/GeoJSON routes; auto-split zones by length; checkpoints; restricted polygon | Partly built | Map page: import GPX/KML/GeoJSON, auto-split, points, checkpoints, areas from files, publish. No drawing; no per-segment width on screen |
-| T-UI-6 | **Offline pack builder** on the field station: OpenStreetMap base map and Copernicus GLO-30 terrain for the site's area (as D72) | Built and tested | Cut-out by range requests, terrain tiles, manifest, build requests, failed build keeps the old pack (test_map_pack). Protomaps download to be tried on the station |
+| T-UI-6 | **Offline pack builder** on the field station: OpenStreetMap base map and Copernicus GLO-30 terrain for the site's area (as D72) | Built and tested | Cut-out by range requests, terrain tiles, manifest, build requests, failed build keeps the old pack (test_map_pack). Protomaps download to be tried on the station. Trail packs for the catalogue (D73): test_map_pack, e2e |
 | T-UI-7 | Works on a laptop screen (≥ 1366×768) and a tablet (≥ 1024 px wide, touch) (F-UI-10). | Built and tested | Laptop and tablet layouts (e2e) |
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS | Partly built | CSV and printable page; no server PDF |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | Partly built | Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode |

@@ -23,8 +23,8 @@
 
 | Suite | Result |
 |---|---|
-| Server (pytest, real Postgres + PostGIS) | **171 pass** |
-| Browser (Playwright, fresh demo database, axe on every screen) | **54 checks pass** |
+| Server (pytest, real Postgres + PostGIS) | **173 pass** |
+| Browser (Playwright, fresh demo database, axe on every screen) | **55 checks pass** |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
 | Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
 
@@ -71,6 +71,12 @@ Built: the pack maker on the station, the detailed map with hill shading and con
 | Detailed map (demo terrain, made up) | Plain map (no pack) | Offline map card |
 |---|---|---|
 | ![Detailed map](../releases/screens/dashboard-map.png) | ![Plain map](../releases/screens/dashboard-map-plain.png) | ![Map pack card](../releases/screens/dashboard-map-pack-desktop.png) |
+
+## 4b. Plan a trek from the trail list (added after the QA pass, D73)
+
+Built: a catalogue of 11 trails run by four organisers, a **Plan a trek from the trail list** form on the Treks page (organiser, trail, group size, start date and time), the trail's facts and sources, its offline map, linking the trail to a route on the site's map, and a warning when that route is more than 5 km from the trail's known points. Tested in test_map_pack and the browser suite (e2e: plan from the trail list). **Drone permission is not checked for any trail.** Four trails have no reliable points yet and need a GPX track. The demo's trail map (Kudremukh) uses made-up terrain; make real packs on the station (UAT A15).
+
+![Plan a trek](../releases/screens/dashboard-plan-trek-desktop.png)
 
 ## 5. Your acceptance testing
 

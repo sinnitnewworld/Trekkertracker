@@ -43,7 +43,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
 | GET | `/treks?date=` | `ops` | Treks for a local date, with counts |
-| POST | `/treks` | `ops` | Create a trek (when the site allows treks without bookings) |
+| POST | `/treks` | `ops` | Create a trek (when the site allows treks without bookings). **D73:** optional `plan: {organiser_id, trail_id, group_size}`; `422 unknown_trail` if the organiser doesn't list the trail |
 | GET | `/treks/{id}` | `ops` | Trek, registrations, groups, current counts |
 | GET | `/treks/{id}/readiness` | `ops` | Checklist (TRD T-SYNC-7): registrations present, config version, offline pack, DEM, model valid, clock offset ≤ 60 s (D35), permissions valid, no-fly state, devices enrolled, disk. Each item `ok|warn|fail` + reason. |
 | POST | `/treks/{id}/start` | `ops` | Starts the trek. `423 trek_start_blocked` with the failing items if readiness fails. If there's no reference time: `{manual_time_confirmed: true}` (audited). |

@@ -8,6 +8,8 @@
 
 > **QA pass, 4 December:** a full check against the PRD, TRD, scenarios, architecture, design system, accessibility and security, with fixes. See [docs/qa/qa-report.md](../qa/qa-report.md), the [traceability matrix](../qa/traceability.md) of all 333 requirements, and the [acceptance testing checklist](../qa/uat-checklist.md).
 >
+> **Plan a trek from the trail list, 4 December (D73):** the Treks page now lists 11 trails that Indiahikes, Trek The Himalayas, Bikat Adventures and BMC Adventures run. Pick the organiser, the trail, the group size and the start date and time; the trail's facts and its offline map load beside the form. Drone permission is marked not checked for every trail. See [qa-report.md §4b](../qa/qa-report.md).
+>
 > **Offline map pack, 4 December (D72, closes TQ5):** each site can now have an offline map made once on the field station while it is online: an OpenStreetMap base map cut to the site's area, and Copernicus terrain for hill shading, contour lines and placing drone sightings on the ground. Make it on the Map page (**Make the offline map**) or with `tt-admin map-pack --site-id …`. The demo has made-up terrain, labelled as such. See [qa-report.md §4a](../qa/qa-report.md).
 
 ## What is new
