@@ -67,6 +67,7 @@ a { color: var(--brand); }
 .lg-obs { background: var(--status-warning); }
 .lg-restricted { border-radius: 2px; border: 1.5px solid var(--status-alert); background: repeating-linear-gradient(45deg, transparent 0 3px, var(--status-alert) 3px 4px); opacity: .8; }
 .lg-target { border: 2px solid var(--ink); }
+.lg-contour { height: 2px; border-radius: 0; background: var(--ink-muted); opacity: .7; }
 .qr { width: 180px; height: 180px; image-rendering: pixelated; background: #fff; border-radius: var(--radius-sm); }
 .instruction { border: 2px solid var(--brand); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-3); }
 .instruction-zone { font-size: 28px; font-weight: 700; line-height: 1.15; }
@@ -147,3 +148,9 @@ a { color: var(--brand); }
 .person-actions { flex-basis: 100%; justify-content: flex-start; }  /* always on its own line, the same for every person */
 .range { flex: 1 1 auto; min-width: 0; accent-color: var(--brand); min-height: var(--control-touch); }
 .along-num { width: 7.5rem; flex: none; }
+.terrain-map { width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden; background: var(--map-ground); }
+.terrain-map.is-loading { background: var(--surface-sunken); }
+.terrain-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.terrain-map .maplibregl-ctrl-attrib { font-size: 11px; }
+.map-tip .maplibregl-popup-content { font: 13px/1.4 var(--font-sans); color: var(--ink); background: var(--surface); padding: 6px 10px; box-shadow: var(--shadow-overlay); }
+.map-tip .maplibregl-popup-tip { display: none; }

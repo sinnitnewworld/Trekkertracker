@@ -7,7 +7,7 @@ import { Updated } from '../shared/Updated';
 import { alertAction, alertSummary } from './Alerts';
 import { AlertCard } from '@trekker-tracker/ui';
 import { NoFlyCard, ZonesCard } from './Zones';
-import { SiteMap } from '../shared/SiteMap';
+import { StationMap } from '../shared/StationMap';
 import type { MapDto } from '../shared/types';
 
 export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to: string) => void; onCount: (n: number) => void }) {
@@ -94,7 +94,7 @@ function MapCard({ siteId }: { siteId: string }) {
   const m = usePoll<MapDto>(siteUrl(siteId, '/map'), 10000);
   return (
     <Card span="full" title="Map" loading={!m.data}>
-      {m.data && <SiteMap map={m.data} height={520} />}
+      {m.data && <StationMap siteId={siteId} map={m.data} height={520} />}
     </Card>
   );
 }

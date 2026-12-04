@@ -470,13 +470,29 @@ try {
     await snap(d, `${shots}/dashboard-drones-desktop.png`);
   });
 
-  await check('dashboard: the map shows the trail, zones, groups and drone sightings', async () => {
+  await check('dashboard: the detailed map (sample terrain pack) shows the trail, zones and drone sightings', async () => {
     await d.goto('/#/overview');
     const fig = d.locator('figure.sitemap');
-    await fig.waitFor();
+    const tm = fig.locator('.terrain-map[data-ready="true"]');
+    await tm.waitFor({ timeout: 20000 });
+    await fig.getByText(/Sample terrain: made-up hills/).waitFor();
+    await fig.getByText('Contour line (every 20 m)').waitFor();
+    await d.waitForFunction(() => /[1-9]\d* sightings/.test(document.querySelector('.terrain-map')?.dataset.counts ?? ''), null, { timeout: 20000 });
+    if (!/^[1-9]\d* zones/.test(await tm.getAttribute('data-counts'))) throw new Error('no zones on the map');
+    await d.waitForTimeout(1500); // let tiles and contours draw before the picture
+    await fig.screenshot({ path: `${shots}/dashboard-map.png` });
+  });
+
+  await check('dashboard: without a map pack, the plain map is drawn from the site geometry', async () => {
+    const p = d;
+    await p.route('**/map-pack', (r) => r.fulfill({ json: { status: { state: 'none' }, manifest: null, base: null } }));
+    await p.reload();
+    const fig = p.locator('figure.sitemap');
+    await fig.locator('svg').waitFor({ timeout: 20000 });
     if (await fig.locator('path').count() < 5) throw new Error('map has too few shapes');
     await fig.locator('circle title', { hasText: /^Drone saw: person/ }).first().waitFor({ state: 'attached', timeout: 20000 });
-    await fig.screenshot({ path: `${shots}/dashboard-map.png` });
+    await fig.screenshot({ path: `${shots}/dashboard-map-plain.png` });
+    await p.unroute('**/map-pack');
   });
 
   await check('pilot: end the patrol after landing', async () => {
@@ -716,6 +732,19 @@ try {
     await lead.getByRole('button', { name: 'Check and publish' }).click();
     await stepUpIfAsked(lead, 'site_lead');
     await lead.getByText(/Version \d+ is published/).waitFor();
+  });
+
+  await check('map: the site lead sees the offline map card and asks for a real pack', async () => {
+    const card = lead.locator('.tt-card', { has: lead.getByRole('heading', { name: 'Offline map' }) });
+    await card.getByText('Sample terrain (demo data, not real)').waitFor({ timeout: 15000 });
+    await card.getByText(/MB on this station/).waitFor();
+    await lead.locator('.terrain-map[data-ready="true"]').waitFor({ timeout: 20000 });
+    await card.getByRole('button', { name: 'Make the offline map' }).click();
+    await stepUpIfAsked(lead, 'site_lead');
+    await card.getByText(/Asked for the map pack/).waitFor();
+    await card.getByText(/Making the map pack/).waitFor();
+    await lead.waitForTimeout(1000);
+    await snap(lead, `${shots}/dashboard-map-pack-desktop.png`);
   });
 
   await check('admin: the platform admin adds a person, gives a role, and sees the login once', async () => {

@@ -190,6 +190,9 @@ def seed(suffix: str = "") -> dict:
     out["users"]["support_engineer"] = _r4(db, site, suffix, users["operator"].id)
     evaluate(db, site.id, datetime.now(UTC))
     db.commit()
+    # Made-up terrain so the detailed map works with no internet; labelled "sample" on every screen (D72).
+    from . import maps  # noqa: PLC0415
+    maps.build_sample(db, site.id)
     db.close()
     return out
 

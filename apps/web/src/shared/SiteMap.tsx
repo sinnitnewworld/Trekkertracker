@@ -137,19 +137,27 @@ export function SiteMap({ map, height = 360 }: { map: MapDto; height?: number })
         </g>
         <text x={W - 24} y="30" textAnchor="middle" className="sitemap-label">N ↑</text>
       </svg>
-      <figcaption className="sitemap-legend">
-        <span><i className="lg lg-route" />Trail</span>
-        <span><i className="lg lg-band" style={{ background: 'var(--status-ok)' }} />Zone clear</span>
-        <span><i className="lg lg-band" style={{ background: 'var(--status-warning)' }} />Fewer seen or check overdue</span>
-        <span><i className="lg lg-band" style={{ background: 'var(--status-alert)' }} />Alert</span>
-        <span><i className="lg lg-band" style={{ background: 'var(--status-neutral)' }} />No drone check</span>
-        <span><i className="lg lg-band" style={{ background: 'var(--border-strong)', opacity: 0.35 }} />Not checked yet</span>
-        <span><i className="lg lg-group" />Group (GPS)</span>
-        <span><i className="lg lg-cp" />Checkpoint</span>
-        <span><i className="lg lg-obs" />Drone sighting (dashed ring: approximate)</span>
-        <span><i className="lg lg-restricted" />Restricted area</span>
-        <span><i className="lg lg-target" />Drone check point</span>
-      </figcaption>
+      <MapLegend />
     </figure>
+  );
+}
+
+/** What the map's colours and marks mean; shared by the plain and the detailed map. */
+export function MapLegend({ terrain = false }: { terrain?: boolean }) {
+  return (
+    <figcaption className="sitemap-legend">
+      <span><i className="lg lg-route" />Trail</span>
+      <span><i className="lg lg-band" style={{ background: 'var(--status-ok)' }} />Zone clear</span>
+      <span><i className="lg lg-band" style={{ background: 'var(--status-warning)' }} />Fewer seen or check overdue</span>
+      <span><i className="lg lg-band" style={{ background: 'var(--status-alert)' }} />Alert</span>
+      <span><i className="lg lg-band" style={{ background: 'var(--status-neutral)' }} />No drone check</span>
+      <span><i className="lg lg-band" style={{ background: 'var(--border-strong)', opacity: 0.35 }} />Not checked yet</span>
+      <span><i className="lg lg-group" />Group (GPS)</span>
+      <span><i className="lg lg-cp" />Checkpoint</span>
+      <span><i className="lg lg-obs" />Drone sighting (dashed ring: approximate)</span>
+      <span><i className="lg lg-restricted" />Restricted area</span>
+      <span><i className="lg lg-target" />Drone check point</span>
+      {terrain && <span><i className="lg lg-contour" />Contour line (every 20 m)</span>}
+    </figcaption>
   );
 }

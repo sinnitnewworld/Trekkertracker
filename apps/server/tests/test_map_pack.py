@@ -123,6 +123,9 @@ def test_pack_build_serve_and_readiness(client, make, db, tmp_path):
     terr = client.get(f"{base}/tiles/terrain/12/{maps.lonlat_to_tile(75.715, 13.2, 12)[0]}/"
                       f"{maps.lonlat_to_tile(75.715, 13.2, 12)[1]}")
     assert terr.status_code == 200 and terr.headers["content-type"] == "image/png"
+    x0, y0 = maps.lonlat_to_tile(bbox[0], bbox[3], 12)  # just outside the area: drawn from the elevation file
+    assert client.get(f"{base}/tiles/terrain/12/{x0 - 1}/{y0 - 1}").headers["content-type"] == "image/png"
+    assert client.get(f"{base}/tiles/terrain/12/{x0 - 40}/{y0}").status_code == 204  # far away: nothing
     assert client.get(f"{base}/tiles/other/1/0/0").status_code == 404
     assert client.get(f"{base}/fonts/Noto Sans Regular/0-255.pbf").content == b""  # not packed: empty, map still draws
     assert client.get(f"{base}/fonts/..%2F..%2Fetc/0-255.pbf").content in (b"", b'{"detail":"Not Found"}')

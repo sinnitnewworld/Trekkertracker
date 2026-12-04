@@ -44,7 +44,7 @@ ASSETS = "https://raw.githubusercontent.com/protomaps/basemaps-assets/main"
 FONTS = ("Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic")
 # Latin, Latin extended, general punctuation and symbols, Devanagari, Bengali, Gujarati, Tamil/Telugu, Kannada/Malayalam.
 GLYPH_RANGES = (0, 256, 512, 768, 2304, 2560, 2816, 3072, 3328, 8192, 8448)
-SPRITES = ("light.json", "light.png", "light@2x.json", "light@2x.png")
+SPRITES = tuple(f"{flavour}{size}.{ext}" for flavour in ("light", "dark") for size in ("", "@2x") for ext in ("json", "png"))
 BASE_MINZOOM, BASE_MAXZOOM = 9, 15  # zoom 9 shows ~200 km: no country borders
 TERRAIN_MINZOOM, TERRAIN_MAXZOOM = 8, 12  # 30 m data: zoom 12 is ~35 m per pixel
 MAX_TILES = 60_000
@@ -429,7 +429,8 @@ def build(db, site_id, *, basemap_url: str | None = None, basemap: bool = True, 
             dem = Dem.load(work / "dem.tif")
             files["terrain"] = terrain_tiles(dem, bbox, work / "terrain.pmtiles", progress=step)
             sources.append({"layer": "terrain", "source": "sample (demo data, not real)" if sample else
-                            "Copernicus DEM GLO-30 (AWS open data)", "licence": "Copernicus DEM licence"})
+                            "Copernicus DEM GLO-30 (AWS open data)",
+                            "licence": "made up, no licence needed" if sample else "Copernicus DEM licence"})
             if not sample:
                 credits.append(ATTRIBUTION_DEM)
         if assets and basemap:
@@ -534,6 +535,10 @@ def tile(site_id, layer: str, z: int, x: int, y: int) -> tuple[bytes, str, str |
     if z < h["min_zoom"] or z > h["max_zoom"]:
         return None
     data = r.get(z, x, y)
+    if not data and layer == "terrain":
+        # Just outside the area: contour lines need the neighbouring tiles, so draw one from the elevation file
+        # (edge heights carried outwards) instead of leaving a gap.
+        data = _edge_terrain(site_id, z, x, y)
     if not data:
         return None
     ctype = {TileType.MVT: "application/vnd.mapbox-vector-tile", TileType.PNG: "image/png",
@@ -545,10 +550,35 @@ def tile(site_id, layer: str, z: int, x: int, y: int) -> tuple[bytes, str, str |
 _dems: dict[str, tuple[float, Dem]] = {}
 
 
-def dem_for(site_id) -> Dem | None:
+@functools.lru_cache(maxsize=256)
+def _edge_tile(path: str, mtime: float, z: int, x: int, y: int) -> bytes:
+    import numpy as np  # noqa: PLC0415
+    dem = dem_for_path(pathlib.Path(path))
+    n = 2 ** z
+    px = (np.arange(256) + 0.5) / 256
+    lons = (x + px) / n * 360 - 180
+    lats = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + px) / n))))
+    return terrarium_png(dem.sample(*np.meshgrid(lons, lats), clamp=True))
+
+
+def _edge_terrain(site_id, z: int, x: int, y: int) -> bytes | None:
     p = pack_dir(site_id) / "dem.tif"
     if not p.exists():
         return None
+    w, s, e, n = (manifest(site_id) or {}).get("bbox", (0, 0, 0, 0))
+    tw, ts, te, tn = tile_bounds(z, x, y)
+    margin = (tn - ts) * 2  # only next to the area, not anywhere in the world
+    if te < w - margin or tw > e + margin or tn < s - margin or ts > n + margin:
+        return None
+    return _edge_tile(str(p), p.stat().st_mtime, z, x, y)
+
+
+def dem_for(site_id) -> Dem | None:
+    p = pack_dir(site_id) / "dem.tif"
+    return dem_for_path(p) if p.exists() else None
+
+
+def dem_for_path(p: pathlib.Path) -> Dem:
     m = p.stat().st_mtime
     hit = _dems.get(str(p))
     if hit is None or hit[0] != m:

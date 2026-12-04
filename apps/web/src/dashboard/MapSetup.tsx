@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, DashboardGrid, EmptyState, TextField } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl, uuid } from '../shared/api';
-import { SiteMap } from '../shared/SiteMap';
+import { StationMap } from '../shared/StationMap';
+import { usePoll } from '../shared/hooks';
+import { when } from '../shared/when';
 import { errorText, useStepUp } from '../shared/StepUp';
-import type { MapDto } from '../shared/types';
+import type { MapDto, MapPackInfo } from '../shared/types';
 
 type XY = [number, number];
 type Geo = { type: string; coordinates: unknown };
@@ -141,11 +143,12 @@ export function MapSetupPage({ siteId }: { siteId: string }) {
             <div className="row wrap"><Button variant="ghost" onClick={discard}>Discard draft</Button><Button variant="primary" onClick={publish}>Check and publish</Button></div>
           ) : <Button variant="primary" onClick={startDraft}>Edit the map</Button>}>
           <div className="stack">
-            <SiteMap map={toMap(shown)} height={360} />
+            <StationMap siteId={siteId} map={toMap(shown)} height={420} />
             <p className="muted text-small">{shown.routes.length} route{shown.routes.length === 1 ? '' : 's'}, {shown.zones.length} zones, {shown.areas.length} marked areas. {draft ? 'Publishing checks that every route has an entry and an exit, its zones cover it, and checkpoints are on it.' : 'Changes are made in a draft; the trail keeps this version until the draft is published.'}</p>
           </div>
         </Card>
       )}
+      {published && !draft && <MapPackCard siteId={siteId} />}
       {draft && (
         <DashboardGrid>
           {draft.routes.map((r) => (
@@ -156,6 +159,49 @@ export function MapSetupPage({ siteId }: { siteId: string }) {
         </DashboardGrid>
       )}
     </div>
+  );
+}
+
+const mb = (b: number) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
+
+/** The offline map pack (D72): made once while the station is online, then used with no internet. */
+function MapPackCard({ siteId }: { siteId: string }) {
+  const info = usePoll<MapPackInfo>(siteUrl(siteId, '/map-pack'), 5000);
+  const [msg, setMsg] = useState<Msg>(null);
+  const { run, prompt } = useStepUp();
+  const st = info.data?.status;
+  const man = info.data?.manifest;
+  const busy = st?.state === 'requested' || st?.state === 'building';
+  async function make() {
+    setMsg(null);
+    try {
+      await run(() => api(siteUrl(siteId, '/map-pack/build'), { method: 'POST', json: {} }));
+      setMsg({ ok: true, text: 'Asked for the map pack. The background process makes it; this takes a few minutes. Keep the station online until it is done.' });
+      await info.reload();
+    } catch (x) { const t = errorText(x); if (t) setMsg({ ok: false, text: t }); }
+  }
+  return (
+    <Card title="Offline map" loading={!info.data}
+      actions={<Button variant={man && !man.sample ? 'secondary' : 'primary'} onClick={make} disabled={busy}>{man && !man.sample ? 'Make it again' : 'Make the offline map'}</Button>}>
+      <div className="stack">
+        <Note m={msg} />
+        {prompt}
+        {busy && <p className="notice" role="status">Making the map pack. {st?.step ?? 'Waiting for the background process'}.</p>}
+        {st?.state === 'failed' && <p className="notice is-error" role="alert">The last try didn't work: {st.error}. The map you had before is kept.</p>}
+        {man ? (
+          <dl className="kv">
+            <dt>Contents</dt><dd>{[man.has_basemap && 'base map (roads, rivers, villages, names)', man.has_terrain && 'terrain (hill shading, contour lines, ground heights for placing sightings)'].filter(Boolean).join('; ')}</dd>
+            <dt>Made</dt><dd>{when(man.created_at)}</dd>
+            <dt>Size</dt><dd>{mb(man.size_bytes)} on this station</dd>
+            <dt>From</dt><dd>{man.sample ? 'Sample terrain (demo data, not real)' : man.sources.map((x) => x.source).join('; ')}</dd>
+            <dt>Credit shown on the map</dt><dd>{man.attribution}</dd>
+          </dl>
+        ) : (
+          <p>No offline map yet. The map above shows your routes and zones on a plain background. Make the offline map once, while the station has internet, to add roads, rivers, villages, hill shading and contour lines. It covers your routes and zones plus 3 km around them, and needs no internet after that.</p>
+        )}
+        {man?.sample && <p className="muted text-small">This site has made-up demo terrain. Making the offline map replaces it with the real ground.</p>}
+      </div>
+    </Card>
   );
 }
 

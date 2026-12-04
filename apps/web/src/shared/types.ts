@@ -118,3 +118,19 @@ export interface MapDto {
   observations: { id: string; class: string; conf: number; lon: number; lat: number; geo_quality: string; error_radius_m: number | null; placement: string | null; t: string }[];
   patrols: { patrol_id: string; lon: number; lat: number; status: string }[];
 }
+
+export interface MapPackManifest {
+  site_id: string;
+  created_at: string;
+  bbox: [number, number, number, number];
+  files: { basemap?: { tiles: number; minzoom: number; maxzoom: number }; terrain?: { tiles: number; minzoom: number; maxzoom: number } };
+  sources: { layer: string; source: string; licence: string }[];
+  attribution: string;
+  sample: boolean;
+  has_basemap: boolean;
+  has_terrain: boolean;
+  size_bytes: number;
+}
+export interface MapPackStatus { state: 'none' | 'requested' | 'building' | 'ready' | 'failed'; step?: string | null; error?: string | null; updated_at?: string }
+export interface MapPackInfo { status: MapPackStatus; manifest: MapPackManifest | null; base: string | null }
+export type MapPack = { manifest: MapPackManifest; base: string };
