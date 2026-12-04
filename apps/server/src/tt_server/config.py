@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     model_dir: str = ""
     release_build: bool = False
     # Live analysis rate and size (T-VID-2). Frames are dropped, never queued, when the station can't keep up.
-    live_fps: float = 5.0
+    live_fps: float = 1.0  # a laptop processor (D74); 5 with an NVIDIA GPU
     analysis_width: int = 960
     analysis_height: int = 540
     min_person_conf: float = 0.4

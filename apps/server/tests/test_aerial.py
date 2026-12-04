@@ -405,8 +405,11 @@ def test_uploaded_video_with_srt_is_analysed_with_telemetry(client, make, db, tm
 
 
 @pytest.mark.skipif(not FFMPEG, reason="ffmpeg not installed")
-def test_live_boxes_within_one_second_of_frame_arrival(client, make, db):
-    """Acceptance for step 7 on this machine: analysis keeps up with a 5 fps live feed (frames dropped, not queued)."""
+def test_live_boxes_within_one_second_of_frame_arrival(client, make, db, monkeypatch):
+    """Acceptance for step 7 on this machine: analysis keeps up with a 5 fps live feed (frames dropped, not queued).
+    5 fps is the GPU station's rate; a laptop processor runs at 1 (D74)."""
+    from tt_server.config import get_settings
+    monkeypatch.setattr(get_settings(), "live_fps", 5.0)
     site, cfg, atom = flyable_site(client, make, db)
     r = start(client, site, atom, video="capture",
               capture_input="lavfi:color=c=0x2a6b2a:s=1280x720:r=30,drawbox=x=600:y=300:w=40:h=60:color=red:t=fill")

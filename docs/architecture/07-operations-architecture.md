@@ -24,9 +24,9 @@ flowchart LR
 
 ## 7.2 Field station provisioning
 
-> **As built (ADR-030):** steps 1–2 are `deploy/field-station/install.sh` (see its README): it checks for disk encryption, installs Docker from Ubuntu's packages, builds the station image from the copied source (a signed bundle comes with T-OPS-2), sets up HTTPS with the station's own certificate authority, start at boot and a daily local backup. Step 3 (enrolment from the cloud) uses the existing one-time code and token; the client certificate is still to do (T-SEC-3).
+> **As built (ADR-030):** steps 1–2 are `deploy/field-station/install.sh` (see its README): it checks for disk encryption, installs Docker from Ubuntu's packages, builds the station image from the copied source (a signed bundle comes with T-OPS-2), sets up HTTPS with the station's own certificate authority, start at boot and a daily local backup. **Since ADR-031** the same station also installs on a Mac (`install-mac.sh`) or Windows (`install-windows.ps1`) with Docker Desktop, and on Debian or other Linux, and downloads the person-detection model (`trekker-station model install`). Step 3 (enrolment from the cloud) uses the existing one-time code and token; the client certificate is still to do (T-SEC-3).
 
-1. Install Ubuntu LTS with full-disk encryption on the hardware chosen for O3.
+1. Install Linux, macOS or Windows with full-disk encryption (LUKS, FileVault or BitLocker) on any standard laptop or desktop (ADR-031).
 2. Run the installer: it installs Docker and drivers, detects GPU/TensorRT, and pulls the bundle.
 3. **Enrol** with a one-time code from the cloud admin. The station receives its node certificate, `site_id`, config, offline pack, models and staff credentials.
 4. Run the benchmark (TRD T-OPS-3) and the pre-trek readiness check.

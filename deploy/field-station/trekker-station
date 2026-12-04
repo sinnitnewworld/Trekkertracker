@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Day-to-day commands for an installed field station (TRD T-OPS-1). Installed as /usr/local/bin/trekker-station.
+# Day-to-day commands for an installed field station (TRD T-OPS-1), on Linux and macOS (Windows: trekker-station.ps1).
+# Installed as /usr/local/bin/trekker-station (Linux) or ~/TrekkerStation/bin/trekker-station (Mac).
 #   trekker-station status | logs [service] | start | stop | restart
+#   trekker-station model [list | install <id>]                person-detection model (D74; internet once)
 #   trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
 #   trekker-station demo                                       load the demo site, print the demo logins
 #   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
@@ -10,16 +12,28 @@
 #   trekker-station uninstall [--purge]
 set -euo pipefail
 
-TT_HOME="${TT_HOME:-/opt/trekker-station}"
-TT_ENV="${TT_ENV:-/etc/trekker-station/station.env}"
-TT_BACKUPS="${TT_BACKUPS:-/var/lib/trekker-station/backups}"
+OS="$(uname -s)"
+if [ "$OS" = Darwin ]; then
+  # Docker Desktop on a Mac runs as the signed-in user: no sudo, everything under the home folder.
+  TT_HOME="${TT_HOME:-$HOME/TrekkerStation}"
+  TT_ENV="${TT_ENV:-$TT_HOME/station.env}"
+  TT_BACKUPS="${TT_BACKUPS:-$TT_HOME/backups}"
+else
+  TT_HOME="${TT_HOME:-/opt/trekker-station}"
+  TT_ENV="${TT_ENV:-/etc/trekker-station/station.env}"
+  TT_BACKUPS="${TT_BACKUPS:-/var/lib/trekker-station/backups}"
+fi
 TT_KEEP_BACKUPS="${TT_KEEP_BACKUPS:-14}"
 here="$TT_HOME/src/deploy/field-station"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'trekker-station: %s\n' "$*" >&2; exit 1; }
-need_root() { [ "$(id -u)" -eq 0 ] || die "run this with sudo"; }
+need_root() { [ "$OS" = Darwin ] || [ "$(id -u)" -eq 0 ] || die "run this with sudo"; }
 setting() { sed -n "s/^$1=//p" "$TT_ENV" | tail -1; }
+set_setting() {  # set_setting NAME VALUE: replace or add one line in the settings file
+  local tmp="$TT_ENV.tmp"
+  { grep -v "^$1=" "$TT_ENV" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp" && chmod 600 "$tmp" && mv "$tmp" "$TT_ENV"
+}
 
 dc() {
   local files=(-f "$here/compose.yaml")
@@ -40,7 +54,7 @@ backup() {
   dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings -czf - . > "$TT_BACKUPS/files-$stamp.tar.gz"
   # Keep the newest TT_KEEP_BACKUPS of each.
   for kind in tt files; do
-    ls -1t "$TT_BACKUPS"/"$kind"-* 2>/dev/null | tail -n +"$((TT_KEEP_BACKUPS + 1))" | xargs -r rm -f
+    ls -1t "$TT_BACKUPS"/"$kind"-* 2>/dev/null | tail -n +"$((TT_KEEP_BACKUPS + 1))" | while read -r old; do rm -f "$old"; done
   done
   say "Backup made: $TT_BACKUPS/tt-$stamp.dump and files-$stamp.tar.gz"
 }
@@ -57,6 +71,20 @@ case "$cmd" in
   stop) need_root; dc stop ;;
   restart) need_root; dc restart "$@" ;;
   admin) dc exec app tt-admin "$@" ;;
+  model)
+    case "${1:-list}" in
+      list) dc exec -T app tt-admin model list; say ""; say "In use now: $(setting TT_DETECTOR || true)" ;;
+      install)
+        need_root
+        id="${2:-dfine-s}"
+        dc exec -T app tt-admin model install "$id" || die "the model wasn't installed (it needs internet once)"
+        set_setting TT_DETECTOR "$id"
+        dc up -d
+        say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+        ;;
+      *) die "usage: trekker-station model [list | install <id>]" ;;
+    esac
+    ;;
   first-admin)
     [ $# -ge 2 ] || die 'usage: trekker-station first-admin <username> "<Display name>"'
     dc exec app tt-admin create-user --username "$1" --kind staff --display-name "$2"
@@ -107,19 +135,32 @@ case "$cmd" in
     ;;
   uninstall)
     need_root
-    systemctl disable --now trekker-station.service trekker-station-backup.timer 2>/dev/null || true
+    if [ "$OS" = Darwin ]; then
+      for a in start backup awake; do
+        launchctl unload "$HOME/Library/LaunchAgents/org.trekkertracker.station.$a.plist" 2>/dev/null || true
+        rm -f "$HOME/Library/LaunchAgents/org.trekkertracker.station.$a.plist"
+      done
+    else
+      systemctl disable --now trekker-station.service trekker-station-backup.timer 2>/dev/null || true
+    fi
     if [ "${1:-}" = "--purge" ]; then
       dc down --volumes
-      rm -rf "$TT_HOME" /etc/trekker-station
+      if [ "$OS" = Darwin ]; then
+        find "$TT_HOME" -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} +
+      else
+        rm -rf "$TT_HOME" /etc/trekker-station
+      fi
       say "Removed, with all data. Backups remain in $TT_BACKUPS."
     else
       dc down
       say "Stopped and removed the containers. Data is kept; run with --purge to delete it."
     fi
-    rm -f /etc/systemd/system/trekker-station.service /etc/systemd/system/trekker-station-backup.{service,timer} \
-      /usr/local/bin/trekker-station
-    systemctl daemon-reload
+    if [ "$OS" != Darwin ]; then
+      rm -f /etc/systemd/system/trekker-station.service /etc/systemd/system/trekker-station-backup.{service,timer} \
+        /usr/local/bin/trekker-station
+      systemctl daemon-reload
+    fi
     ;;
-  help|-h|--help) sed -n '2,12p' "$0" ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  help|-h|--help) sed -n '2,14p' "$0" ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac

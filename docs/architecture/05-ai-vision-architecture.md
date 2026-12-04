@@ -73,6 +73,14 @@ flowchart LR
 | Licence gate | Release builds fail unless every active model's licence is on the approved list: Apache-2.0, MIT, BSD (D39, TRD T-AI-2). Training data licences are checked too. |
 | Per-hardware results | Eval reports include fps and latency for each hardware profile (input to O3) |
 
+**As built (D74).** The station's manifest is `models/registry.json` in its data folder, written by `tt-admin model install` (the cloud registry, signing and evaluation gate above are still to build). Each entry has `format`: `yolo` (one output) or `detr` (`logits` and `pred_boxes`, as D-FINE and RT-DETR export them). A `detr` entry can set `tiles` (columns × rows) and `overlap`: the frame is cut into overlapping tiles, each tile is resized to the model's input, and finds where tiles overlap are merged. `class_index` maps each class to the model's own output (COCO's person is 0). The pilot default is **D-FINE small** (Apache-2.0, 42 MB), 3 × 2 tiles with 20% overlap on a 1280 × 720 frame, pinned by Hugging Face revision and sha256:
+
+```json
+{"id": "dfine-s", "version": "f69c4ca9", "file": "dfine-s-f69c4ca9.onnx", "input_size": 640,
+ "classes": ["person"], "class_index": {"person": 0}, "licence": "Apache-2.0", "sha256": "b9e2e766…",
+ "format": "detr", "tiles": [3, 2], "overlap": 0.2}
+```
+
 ---
 
 ## 5.3 Evaluation architecture
@@ -106,8 +114,19 @@ The error radius combines GPS error, altitude error, angle uncertainty times ran
 
 | Profile | Expected live capability | Fallback |
 |---|---|---|
-| GPU laptop (NVIDIA) | 1–2 RGB streams at ≥ 5 fps + thermal | — |
+| GPU laptop or desktop (NVIDIA; Linux, or Windows with WSL 2) | 1–2 RGB streams at ≥ 5 fps + thermal (ONNX Runtime GPU build, `TT_ACCEL=cuda`) | — |
 | Edge AI box | 1 RGB stream at ≥ 5 fps (TensorRT) | Lower input size |
-| CPU-only laptop | Live at low fps (measured, no target) | Lean on periodic analysis of uploads |
+| Any laptop or desktop, processor only (Linux, macOS, Windows) | **1 stream at 1 fps** with D-FINE small and 6 tiles (D74) | D-FINE small with 2 tiles (about 2.9 fps, finds about half as many); periodic analysis of uploads |
 
-These are planning expectations only. The benchmark command (TRD T-OPS-3) produces the real numbers.
+Measured on 4 Dec 2026 on a 4-thread cloud processor, against D-FINE extra-large with 6 tiles as the reference (sample race video, first minute, 20 frames):
+
+| Model and tiles | Analysed fps | Share of the reference's finds |
+|---|---|---|
+| D-FINE extra-large, 6 tiles | 0.14 | 100% |
+| D-FINE medium, 6 tiles | 0.6 | 83% |
+| **D-FINE small, 6 tiles** | **1.0** | **78%** |
+| D-FINE small, 2 tiles | 2.9 | 50% |
+| D-FINE small, whole frame | 6.1 | 29% |
+| D-FINE nano | 2.3–13 | under 3% |
+
+Docker Desktop on a Mac can't use the Mac's graphics chip, so a Mac station runs on its processor. The benchmark command (TRD T-OPS-3) gives each machine's real numbers.

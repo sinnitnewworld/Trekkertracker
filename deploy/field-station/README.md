@@ -1,6 +1,6 @@
 # Field station installer
 
-Installs everything a trail's control room needs on one laptop or mini PC (TRD T-OPS-1): the screens, the server, the background process, the media server for drone video, the database, and HTTPS on the site Wi-Fi with the station's own certificate.
+Installs everything a trail's control room needs on one ordinary laptop or desktop, on Linux, macOS or Windows (TRD T-OPS-1, D74): the screens, the server, the background process, the media server for drone video, the database, and HTTPS on the site Wi-Fi with the station's own certificate.
 
 ## A. Try it on your laptop (Mac, Windows or Linux)
 
@@ -22,36 +22,65 @@ For trying the software, not for a real site: the passwords in `try.env` are pub
 
 Stop it with `docker compose --env-file try.env stop`; start again with `... up -d`. Remove everything, including the demo data, with `docker compose --env-file try.env down --volumes`.
 
-Phones on the same Wi-Fi can open `https://<laptop-address>:8443` only after trusting the certificate (see C below), and only on Linux; Docker Desktop on Mac and Windows may block other devices, so test phones with a real install (B).
+Phones on the same Wi-Fi can open `https://<laptop-address>:8443` only after trusting the certificate (see C below). This try-out setup is for one machine; for phones, use a real install (B), which opens the station's ports on Mac and Windows too.
 
-## B. Install a real station (Ubuntu 22.04 or 24.04 LTS)
+## B. Install a real station
 
-1. Install Ubuntu LTS and choose **Encrypt the new Ubuntu installation** (TRD T-SEC-5). The installer refuses an unencrypted disk unless you add `--allow-unencrypted` on a test machine.
-2. Give the station a fixed address in the site router (for example 192.168.1.10).
-3. Copy this repository onto it and run:
+Any standard laptop or desktop works (D74). A 4-core processor, 8 GB of memory and 30 GB free disk is enough; 16 GB of memory is better. An NVIDIA graphics card makes person detection about 5 times faster but isn't needed. Pick the steps for the machine's system; afterwards everything works the same.
+
+Before any of them: give the station a fixed address in the site router (for example 192.168.1.10), and set the machine to power on after a power cut where it allows it (BIOS: **Restore on AC power loss** → **Power on**; Mac: System Settings → Energy → **Start up automatically after a power failure**).
+
+### B1. Linux (Ubuntu 22.04 / 24.04, Debian 12; other Linux with Docker and systemd)
+
+1. Install Linux with disk encryption (Ubuntu: **Encrypt the new Ubuntu installation**; TRD T-SEC-5). The installer refuses an unencrypted disk unless you add `--allow-unencrypted` on a test machine.
+2. Copy this repository onto it and run:
    ```
    sudo deploy/field-station/install.sh
    ```
-   Add `--demo` to load the demo site, `--ip 192.168.1.10` if it picks the wrong address, `--dry-run` to see what it would do.
-4. Create the first platform admin, who then adds sites, people and roles on the admin screen:
+   Add `--demo` to load the demo site, `--ip 192.168.1.10` if it picks the wrong address, `--no-model` to skip the person-detection download, `--dry-run` to see what it would do.
+3. Create the first platform admin, who then adds sites, people and roles on the admin screen:
    ```
    sudo trekker-station first-admin ravi "Ravi Kumar"
    ```
-5. In the BIOS, set **Restore on AC power loss** to **Power on**.
+
+### B2. Mac (Intel or Apple silicon, macOS 13 or later)
+
+1. Turn on **FileVault** (System Settings → Privacy & Security → FileVault). The installer refuses a Mac without it unless you add `--allow-unencrypted` on a test machine.
+2. Install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/), start it, and in its Settings → Resources give it at least 4 CPUs and 6 GB of memory (8 GB if the Mac has 16 GB or more). Turn on **Start Docker Desktop when you sign in**.
+3. Copy this repository onto the Mac, open **Terminal** in it and run (as yourself, not with sudo):
+   ```
+   deploy/field-station/install-mac.sh
+   ```
+   Same options as Linux: `--demo`, `--ip`, `--no-model`, `--dry-run`. Everything goes in `~/TrekkerStation`; the command is `~/TrekkerStation/bin/trekker-station`.
+4. Create the first admin: `~/TrekkerStation/bin/trekker-station first-admin ravi "Ravi Kumar"`
+5. macOS asks once whether Docker may accept incoming connections: choose **Allow**, or phones can't reach the station.
+
+The station starts when you sign in, so set the Mac to sign in by itself after a restart only if it is kept somewhere safe; otherwise sign in after a power cut. It keeps the Mac awake while the station runs; keep it on the charger.
+
+### B3. Windows (10 or 11)
+
+1. Turn on **BitLocker** or **Device encryption** (Settings → Privacy & security). The installer refuses an unencrypted drive unless you add `-AllowUnencrypted` on a test machine.
+2. Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/) with the WSL 2 option, start it, and turn on **Start Docker Desktop when you sign in**.
+3. Copy this repository onto the computer, open **PowerShell as Administrator** in it and run:
+   ```
+   powershell -ExecutionPolicy Bypass -File deploy\field-station\install-windows.ps1
+   ```
+   Options: `-Demo`, `-Ip 192.168.1.10`, `-NoModel`, `-DryRun`. Everything goes in `C:\TrekkerStation`; the command is `C:\TrekkerStation\bin\trekker-station.ps1`. It opens the station's ports in Windows Firewall for private networks, so mark the site Wi-Fi as **Private** in Windows.
+4. Create the first admin: `C:\TrekkerStation\bin\trekker-station.ps1 first-admin ravi "Ravi Kumar"`
 
 What the installer sets up:
 
 | | |
 |---|---|
-| Software | Copied to `/opt/trekker-station`, built into one image, run with Docker Compose |
-| Passwords | `/etc/trekker-station/station.env`, made at random, readable by root only; kept when you run the installer again |
+| Software | Copied to `/opt/trekker-station` (Mac: `~/TrekkerStation`, Windows: `C:\TrekkerStation`), built into one image, run with Docker Compose |
+| Passwords | `station.env` (Linux: `/etc/trekker-station`), made at random, readable only by the administrator; kept when you run the installer again |
 | HTTPS | The station's own certificate authority; phones install its certificate once (C) |
-| Start-up | At boot, and by itself after a crash or power cut |
-| Backups | Every day at 02:30 to `/var/lib/trekker-station/backups` (database and evidence; the newest 14). Copy them off the machine regularly |
-| Video | Drone video in on RTMP 1935, RTSP 8554, SRT 8890/udp; live video to the dashboard on 8189/udp. The firewall (ufw) is opened for these if it is on |
-| GPU | Used when an NVIDIA GPU and the NVIDIA container toolkit are present; otherwise the CPU |
+| Start-up | Linux: at boot. Mac and Windows: when you sign in, once Docker Desktop is up. Each part restarts by itself after a crash |
+| Backups | Every day at 02:30 to the `backups` folder (Linux: `/var/lib/trekker-station/backups`) (database and evidence; the newest 14). Copy them off the machine regularly |
+| Video | Drone video in on RTMP 1935, RTSP 8554, SRT 8890/udp; live video to the dashboard on 8189/udp. The firewall (ufw on Linux, Windows Firewall) is opened for these |
+| Person detection | D-FINE small, downloaded once and checked (below). 1 frame a second on the processor; 5 with an NVIDIA GPU (Linux with the NVIDIA container toolkit, or Windows) |
 
-Day to day:
+Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/trekker-station`; on Windows `C:\TrekkerStation\bin\trekker-station.ps1` in an Administrator PowerShell):
 
 | Command | What it does |
 |---|---|
@@ -60,8 +89,17 @@ Day to day:
 | `sudo trekker-station backup` / `restore <file.dump>` | Backup now / put a backup back (not while a trek is running) |
 | `sudo trekker-station update <folder>` | Install a newer version from a folder. Refused while a trek is running (T-OPS-2); makes a backup first and goes back to the previous version if the new one doesn't start |
 | `trekker-station admin <command>` | The `tt-admin` tools, e.g. `admin map-pack --site-id <id>` |
+| `trekker-station model list` / `model install <id>` | Person-detection models, and which one is in use |
 | `trekker-station ca` | Where phones get the certificate |
 | `sudo trekker-station uninstall [--purge]` | Remove it (with `--purge`, also all data) |
+
+### Person detection
+
+The installer downloads **D-FINE small** (Apache-2.0 licence, 42 MB) from Hugging Face, checks it against a fixed checksum, and switches the station to it. That needs internet once; after that it works offline. If it couldn't download, the station runs with the test detector (it only marks the coloured test targets) until you run `trekker-station model install dfine-s`.
+
+It cuts each frame into 6 overlapping tiles so small people are found, and analyses 1 frame a second on a laptop processor (5 with an NVIDIA GPU). That's enough to place people on the map: they move a few metres a second. Fly high enough that a person is at least 15–20 pixels tall in the picture; smaller people are missed. `dfine-m` finds a few more people and is about 1.6 times slower; use it on a fast desktop or a GPU.
+
+These models are trained on everyday photos (COCO, Objects365), not drone footage, and those datasets' terms for commercial use are still being checked (D74). Use them for the pilot; the release model will be one trained on our own drone footage.
 
 ## C. Phones and tablets
 
@@ -95,8 +133,28 @@ A codespace is a computer GitHub runs for you in the browser. This is for trying
 
 **When you're done:** GitHub → your avatar → **Your codespaces** → **⋯** → **Stop** (it also stops by itself after about 30 minutes idle). Stopped codespaces keep the demo data; delete it to free your storage. Free GitHub accounts get a monthly allowance of codespace hours; a 4-core machine uses it twice as fast as a 2-core one.
 
+## E. Check this machine's speed
+
+Run this once on a new station with a drone clip of your own (any MP4; 30 seconds is enough). It reports how many frames a second this machine analyses with the model.
+
+1. Copy the clip into the station (Linux and Mac shown; on Windows use `C:\TrekkerStation\src\deploy\field-station`):
+   ```
+   cd /opt/trekker-station/deploy/field-station        # Mac: cd ~/TrekkerStation/src/deploy/field-station
+   docker compose --env-file <station.env> cp ~/clip.mp4 app:/tmp/clip.mp4
+   ```
+   `<station.env>` is `/etc/trekker-station/station.env` (Linux), `~/TrekkerStation/station.env` (Mac) or `C:\TrekkerStation\station.env` (Windows).
+2. Run:
+   ```
+   trekker-station admin benchmark --video /tmp/clip.mp4 --detector dfine-s --fps 1 --batch 1
+   ```
+3. Read `analysed_fps` in the result. 1 or more: keep the setting. Below 1: close other programs, give Docker Desktop more CPUs, or lower the rate with `TT_LIVE_FPS=0.5` in `station.env` and `trekker-station start`. With an NVIDIA GPU expect about 5.
+
+On a laptop, watch the temperature during a long run: keep it on the charger, on a hard surface, out of the sun.
+
 ## Not in this installer yet
 
 - **Signed updates** (TRD T-OPS-2): `update` installs from a folder you trust; updates aren't signed or delivered through sync yet.
 - **Client certificate for cloud sync** (T-SEC-3): the station uses its revocable token.
-- **The detection model**: none is chosen yet (benchmark R0, O3). The station runs with the test detector until one is installed.
+- **A model trained on drone footage** (D39): the station uses D-FINE trained on everyday photos for the pilot (D74).
+- **Apple's graphics chips**: Docker on a Mac can't use them, so a Mac analyses on its processor (1 frame a second).
+- **Real-machine runs on Mac and Windows**: the installers are checked by GitHub's Mac and Windows test machines (parse and dry run); the first full installs are UAT I1c–I1e. The GPU image is built and checked in CI, not yet run on a real NVIDIA card.

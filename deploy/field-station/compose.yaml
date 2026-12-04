@@ -8,6 +8,8 @@ x-app: &app
   build:
     context: ../..
     dockerfile: deploy/field-station/Dockerfile
+    args:
+      TT_ACCEL: ${TT_ACCEL:-cpu}
   restart: unless-stopped
   networks: [station]
   volumes:
@@ -30,6 +32,14 @@ x-app: &app
     TT_NIGHT_RULE: ${TT_NIGHT_RULE:-true}
     TT_CLOUD_URL: ${TT_CLOUD_URL:-}
     TT_SYNC_TOKEN: ${TT_SYNC_TOKEN:-}
+    # Person detection (D74): the installer downloads D-FINE small into the data folder and sets TT_DETECTOR to it.
+    # Until then the test detector runs (it finds red marker boards, not people). Analysis: 1 frame a second on a
+    # laptop processor, 5 with an NVIDIA GPU (TT_LIVE_FPS); 6 overlapping tiles of a 1280x720 frame.
+    TT_DETECTOR: ${TT_DETECTOR:-test-marker}
+    TT_MODEL_REGISTRY: /var/lib/trekker/data/models/registry.json
+    TT_LIVE_FPS: ${TT_LIVE_FPS:-1}
+    TT_ANALYSIS_WIDTH: "1280"
+    TT_ANALYSIS_HEIGHT: "720"
 
 services:
   db:

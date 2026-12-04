@@ -1,0 +1,209 @@
+#!/bin/bash
+# Installs a Trekker Tracker field station on a Mac (Intel or Apple silicon) with Docker Desktop (TRD T-OPS-1, D74).
+# Run it as yourself, not with sudo, from a Terminal window:
+#
+#   deploy/field-station/install-mac.sh [--demo] [--ip 192.168.1.10] [--allow-unencrypted] [--no-model] [--dry-run]
+#
+#   --demo               load the demo site after installing (for trying it out)
+#   --ip ADDR            the Mac's address on the site Wi-Fi (default: found automatically)
+#   --allow-unencrypted  install without FileVault (test machines only)
+#   --no-model           skip downloading the person-detection model (it needs internet once)
+#   --dry-run            print what would be done, change nothing
+#
+# What it does: checks the Mac (FileVault, free space, Docker Desktop), copies the software to ~/TrekkerStation,
+# writes ~/TrekkerStation/station.env with new random passwords, builds and starts the station, downloads the
+# person-detection model, and adds three sign-in items: start the station, a daily backup at 02:30, and keep the
+# Mac awake while it is on mains power. Running it again keeps the passwords and the data.
+# Written for the bash that comes with macOS (3.2).
+set -eu
+
+DEMO=0; IP=""; ALLOW_UNENCRYPTED=0; DRY=0; MODEL=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --demo) DEMO=1 ;;
+    --ip) IP="${2:?--ip needs an address}"; shift ;;
+    --allow-unencrypted) ALLOW_UNENCRYPTED=1 ;;
+    --no-model) MODEL=0 ;;
+    --dry-run) DRY=1 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    *) echo "Unknown option $1 (see --help)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+TT_HOME="${TT_HOME:-$HOME/TrekkerStation}"
+ENV_FILE="$TT_HOME/station.env"
+SRC="$(cd "$(dirname "$0")/../.." && pwd)"
+AGENTS="$HOME/Library/LaunchAgents"
+CLI="$TT_HOME/bin/trekker-station"
+
+step() { printf '\n== %s\n' "$*"; }
+note() { printf '   %s\n' "$*"; }
+die() { printf '\nStopped: %s\n' "$*" >&2; exit 1; }
+run() { if [ "$DRY" = 1 ]; then printf '   would run: %s\n' "$*"; else "$@"; fi; }
+
+# ------------------------------------------------------------------ 1. the Mac
+step "Checking this Mac"
+[ "$(uname -s)" = Darwin ] || die "this installer is for macOS; on Linux use install.sh, on Windows install-windows.ps1"
+[ "$(id -u)" -ne 0 ] || die "run it as yourself, without sudo (Docker Desktop belongs to the signed-in user)"
+note "macOS $(sw_vers -productVersion 2>/dev/null || echo '?') on $(uname -m) ($(sysctl -n hw.ncpu 2>/dev/null || echo '?') processor threads)"
+[ "$(uname -m)" = arm64 ] && note "Apple silicon: the database image runs through Docker's x86 emulation (a little slower, works)"
+
+if fdesetup status 2>/dev/null | grep -q "FileVault is On"; then
+  note "Disk encryption (FileVault): on"
+elif [ "$ALLOW_UNENCRYPTED" = 1 ]; then
+  note "Disk encryption: OFF. Allowed for a test machine only; a real station must use FileVault (TRD T-SEC-5)."
+else
+  die "FileVault is off. Turn it on (System Settings > Privacy & Security > FileVault) and run this again (TRD T-SEC-5), or add --allow-unencrypted on a test machine"
+fi
+
+avail_gb=$(( $(df -k "$HOME" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
+[ "$avail_gb" -ge 30 ] || die "only ${avail_gb} GB free; the station needs at least 30 GB (Docker, video and evidence)"
+note "Free disk: ${avail_gb} GB"
+
+if [ -z "$IP" ]; then
+  iface="$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')"
+  [ -n "$iface" ] && IP="$(ipconfig getifaddr "$iface" 2>/dev/null || true)"
+  [ -n "$IP" ] || IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+fi
+echo "$IP" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || die "couldn't find this Mac's address on the site Wi-Fi; join it, or give it with --ip"
+note "Address on the site network: $IP (give the Mac a fixed address in the router so phones keep finding it)"
+HOST="$(scutil --get LocalHostName 2>/dev/null || hostname -s).local"
+
+# ------------------------------------------------------------------ 2. Docker Desktop
+step "Docker Desktop"
+if command -v docker >/dev/null && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  note "Running: $(docker --version)"
+  cpus="$(docker info --format '{{.NCPU}}' 2>/dev/null || echo 0)"
+  mem_gb=$(( $(docker info --format '{{.MemTotal}}' 2>/dev/null || echo 0) / 1024 / 1024 / 1024 ))
+  note "Docker may use ${cpus} processor threads and ${mem_gb} GB of memory"
+  if [ "${cpus:-0}" -lt 4 ] || [ "$mem_gb" -lt 6 ]; then
+    note "Give Docker more: Docker Desktop > Settings > Resources, at least 4 CPUs and 8 GB (more CPUs = faster detection)"
+  fi
+elif [ "$DRY" = 1 ]; then
+  note "Docker Desktop isn't running (fine for a dry run)"
+else
+  die "install Docker Desktop for Mac (docker.com/products/docker-desktop), start it, wait until it says it is running, then run this again"
+fi
+note "In Docker Desktop > Settings > General, turn on \"Start Docker Desktop when you sign in\""
+
+# ------------------------------------------------------------------ 3. the software and its settings
+step "Copying the software to $TT_HOME"
+run mkdir -p "$TT_HOME/src" "$TT_HOME/bin" "$TT_HOME/backups" "$AGENTS"
+run rsync -a --delete --exclude .git --exclude node_modules --exclude dist --exclude .venv --exclude var \
+  --exclude __pycache__ "$SRC"/ "$TT_HOME/src"/
+run install -m 755 "$SRC/deploy/field-station/trekker-station" "$CLI"
+
+step "Settings ($ENV_FILE)"
+secret() { openssl rand -hex 24; }
+keep() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+PG="$(keep POSTGRES_PASSWORD || true)"; PG="${PG:-$(secret)}"
+MR="$(keep TT_MEDIA_READ_TOKEN || true)"; MR="${MR:-$(secret)}"
+MT="$(keep TT_METRICS_TOKEN || true)"; MT="${MT:-$(secret)}"
+SITE="$(keep TT_SITE_ID || true)"
+DETECTOR="$(keep TT_DETECTOR || true)"; DETECTOR="${DETECTOR:-test-marker}"
+FPS="$(keep TT_LIVE_FPS || true)"; FPS="${FPS:-1}"
+envtext="# Written by install-mac.sh. Keep private: it holds the station's passwords.
+POSTGRES_PASSWORD=$PG
+TT_MEDIA_READ_TOKEN=$MR
+TT_METRICS_TOKEN=$MT
+TT_STATION_IP=$IP
+TT_STATION_HOST=$HOST
+TT_NODE_ID=field:$(hostname -s)
+TT_SITE_ID=$SITE
+TT_GPU=0
+TT_ACCEL=cpu
+TT_DETECTOR=$DETECTOR
+TT_LIVE_FPS=$FPS
+TT_NIGHT_RULE=true"
+if [ "$DRY" = 1 ]; then
+  note "would write $ENV_FILE with new random passwords (kept if it already exists), address $IP"
+else
+  (umask 077; printf '%s\n' "$envtext" > "$ENV_FILE"); chmod 600 "$ENV_FILE"
+  note "Written; existing passwords kept"
+fi
+
+# ------------------------------------------------------------------ 4. build and start
+step "Building and starting the station (the first build takes 10 to 20 minutes)"
+run "$CLI" start
+if [ "$DRY" = 0 ]; then
+  i=0
+  until curl -skf "https://127.0.0.1/health" -H "Host: localhost" >/dev/null; do
+    i=$((i + 1)); [ "$i" -le 120 ] || die "the station didn't answer; see: $CLI logs"
+    sleep 2
+  done
+  note "The station answers on https://$IP"
+fi
+
+step "Person detection"
+if [ "$MODEL" = 0 ]; then
+  note "Skipped (--no-model). Later: $CLI model install dfine-s"
+elif [ "$DRY" = 1 ]; then
+  note "would download D-FINE small (Apache-2.0, 42 MB, checked against its checksum) and switch to it"
+elif "$CLI" model install dfine-s; then
+  note "D-FINE small installed; about 1 analysed frame a second on a laptop processor"
+else
+  note "Couldn't download the model (no internet?). Until you run '$CLI model install dfine-s' the test detector runs."
+fi
+
+# ------------------------------------------------------------------ 5. sign-in items: start, backup, stay awake
+step "Start when you sign in; daily backup; stay awake on mains power"
+agent() {  # agent NAME "<ProgramArguments strings>" "<extra keys>"
+  printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+    '<plist version="1.0"><dict>' \
+    "<key>Label</key><string>org.trekkertracker.station.$1</string>" \
+    "<key>ProgramArguments</key><array>$2</array>" "$3" \
+    "<key>StandardOutPath</key><string>$(xml "$TT_HOME/$1.log")</string>" \
+    "<key>StandardErrorPath</key><string>$(xml "$TT_HOME/$1.log")</string>" \
+    '</dict></plist>'
+}
+xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+s() { for x in "$@"; do printf '<string>%s</string>' "$(xml "$x")"; done; }
+# Docker Desktop starts at sign-in; the station waits for it, then starts (containers also restart by themselves).
+start_cmd="for i in \$(seq 1 120); do docker info >/dev/null 2>&1 && break; sleep 5; done; '$CLI' start"
+start_plist="$(agent start "$(s /bin/bash -c "$start_cmd")" '<key>RunAtLoad</key><true/>')"
+backup_plist="$(agent backup "$(s "$CLI" backup)" \
+  '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>30</integer></dict>')"
+# -s: no system sleep while on mains power; -i: no idle sleep. The screen may still turn off. Keep the lid open.
+awake_plist="$(agent awake "$(s /usr/bin/caffeinate -i -s)" '<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>')"
+for a in start backup awake; do
+  f="$AGENTS/org.trekkertracker.station.$a.plist"
+  if [ "$DRY" = 1 ]; then
+    note "would add $f"
+  else
+    case "$a" in start) printf '%s\n' "$start_plist" > "$f" ;; backup) printf '%s\n' "$backup_plist" > "$f" ;;
+      awake) printf '%s\n' "$awake_plist" > "$f" ;; esac
+    plutil -lint "$f" >/dev/null || die "couldn't write $f"
+    launchctl unload "$f" 2>/dev/null || true
+    launchctl load "$f"
+  fi
+done
+
+# ------------------------------------------------------------------ 6. demo, and what to do next
+if [ "$DEMO" = 1 ]; then
+  step "Loading the demo site"
+  run "$CLI" demo
+fi
+
+step "Done"
+cat <<EOF
+   Open on this Mac:         https://$IP   (or https://$HOST)
+   Phones and tablets:       first open http://$IP/station-ca.crt and install the certificate
+                             (Android: Settings > Security > Install a certificate > CA certificate;
+                              iPhone: install the profile, then Settings > General > About >
+                              Certificate Trust Settings > turn it on). Then use https://$IP
+   Screens:                  /  dashboard   /checkpoint.html  guides   /tracker.html  group leaders
+                             /pilot.html  pilot   /admin.html  platform admin
+EOF
+if [ "$DEMO" = 1 ]; then
+  echo "   Demo logins (private):    $TT_HOME/demo-logins.json"
+else
+  echo "   First admin:              $CLI first-admin <username> \"<Your name>\""
+fi
+cat <<EOF
+   If macOS asks whether Docker may accept incoming connections, choose Allow (phones and drones connect to it).
+   Every day at 02:30 a backup goes to $TT_HOME/backups (if the Mac was asleep, as soon as it wakes).
+   Copy backups off the Mac regularly. Keep it plugged in, lid open, in the shade.
+   Day to day: $CLI status | logs | backup | model list   (add $TT_HOME/bin to your PATH to type just trekker-station)
+EOF

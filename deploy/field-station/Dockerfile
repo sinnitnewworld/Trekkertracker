@@ -32,7 +32,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/server/ ./
 # uv, pip and setuptools are only for building: they leave the image once the packages are in (the app runs from
 # /app/.venv). pip carries its own old copies of urllib3 and msgpack, which the CI scan flags.
+# TT_ACCEL=cuda (set by the installers when Docker can use an NVIDIA GPU) swaps in ONNX Runtime's GPU build with
+# its CUDA and cuDNN libraries from PyPI (about 3 GB more). Without it the person model runs on the processor (D74).
+ARG TT_ACCEL=cpu
 RUN uv sync --frozen --no-dev && rm -rf tests \
+    && if [ "$TT_ACCEL" = cuda ]; then \
+         uv pip uninstall onnxruntime && uv pip install --no-cache "onnxruntime-gpu[cuda,cudnn]==1.22.0"; fi \
     && /usr/local/bin/python -m pip uninstall -y uv setuptools pip
 COPY --from=web /src/apps/web/dist /app/web
 COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx

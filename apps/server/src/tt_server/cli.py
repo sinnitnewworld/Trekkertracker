@@ -7,6 +7,7 @@
   tt-admin enrol-device --site-id <uuid> --kind checkpoint --label "Base phone 1"         # prints device token
   tt-admin create-account --name "Trek Co"; tt-admin link-site --account-id <a> --site-id <s>
   tt-admin issue-api-key --account-id <a>                                                  # prints key once
+  tt-admin model list | model install [dfine-s]                    # person-detection models (D74; internet once)
 """
 import argparse
 import getpass
@@ -20,6 +21,26 @@ from .auth.roles import ROLE_SCOPES
 from .auth.security import hash_secret, new_token, new_totp_secret, token_hash, valid_pin
 from .db import engine, get_session
 from .models.platform import ApiKey, DeviceEnrolment, OperatorAccount, OperatorSite, RoleAssignment, Site, User
+
+
+def model_command(a) -> None:
+    import json  # noqa: PLC0415
+    import pathlib  # noqa: PLC0415
+
+    from .config import get_settings  # noqa: PLC0415
+    from .perception import models  # noqa: PLC0415
+    from .perception.detector import ModelError  # noqa: PLC0415
+    if a.action == "list":
+        for m in models.listing():
+            print(f"{m['id']:8} {m['title']}  [{m['licence']}, {m['size_mb']} MB]{'  (default)' if m['default'] else ''}")
+            print(f"         {m['note']}")
+        return
+    folder = pathlib.Path(a.dir or pathlib.Path(get_settings().data_dir) / "models")
+    try:
+        reg = models.install(a.model_id or models.DEFAULT, folder)
+    except (ModelError, OSError) as e:
+        raise SystemExit(f"Not installed: {e}") from e
+    print(json.dumps({"installed": a.model_id or models.DEFAULT, "registry": str(reg)}))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -57,6 +78,10 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--fps", type=float, default=5.0)
     b.add_argument("--batch", type=int, default=4)
     b.add_argument("--frames", type=int, default=0, help="Stop after this many frames (0: whole file)")
+    md = sub.add_parser("model", help="Person-detection models: list, or install one (needs internet once; D74)")
+    md.add_argument("action", choices=["list", "install"])
+    md.add_argument("model_id", nargs="?", default=None)
+    md.add_argument("--dir", help="Where to keep models (default: the station's data folder, models/)")
     mp = sub.add_parser("map-pack", help="Make the site's offline map pack (needs internet once; D72)")
     mp.add_argument("--site-id", help="The site's own pack (its published routes and zones)")
     mp.add_argument("--trail", help="A trail from the catalogue (its known points plus 5 km), e.g. kudremukh")
@@ -71,6 +96,9 @@ def main(argv: list[str] | None = None) -> None:
         from .bench import main as bench  # noqa: PLC0415
 
         bench(a.video, a.detector, a.fps, a.batch, a.frames)
+        return
+    if a.cmd == "model":  # needs no database
+        model_command(a)
         return
     engine()
     db = next(get_session())

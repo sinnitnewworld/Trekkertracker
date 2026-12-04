@@ -9,7 +9,7 @@ import json
 import time
 
 from .config import get_settings
-from .perception.detector import get_detector
+from .perception.detector import get_detector, local_providers
 from .perception.frames import file_frames
 
 
@@ -43,7 +43,7 @@ def run(video: str, detector: str, fps: float, batch: int, limit: int) -> dict:
     try:
         import onnxruntime as ort  # noqa: PLC0415
 
-        providers = ort.get_available_providers()
+        providers = local_providers(ort)
     except ImportError:
         pass
     return {"detector": det.model_id, "model_version": det.model_version, "frames": n,

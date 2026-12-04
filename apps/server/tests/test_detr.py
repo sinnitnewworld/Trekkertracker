@@ -1,0 +1,162 @@
+"""DETR-style ONNX detector (D-FINE, RT-DETR) over overlapping tiles (D74), and the model catalogue and installer.
+A stand-in session replaces onnxruntime, so these run without a model file."""
+import hashlib
+import json
+
+import numpy as np
+import pytest
+
+from tt_server.perception import models as catalogue
+from tt_server.perception.detector import (
+    DetrOnnxDetector, Frame, ModelEntry, ModelError, get_detector, load_registry)
+
+
+class _IO:
+    def __init__(self, name):
+        self.name = name
+
+
+class FakeSession:
+    """Finds one 'person' in any tile whose centre pixel is pure red, as a box around the tile's centre.
+    Class 0 is person; class 2 is something else that must be ignored."""
+
+    def __init__(self, score=3.0):
+        self.calls, self.score = 0, score
+
+    def get_inputs(self):
+        return [_IO("pixel_values")]
+
+    def get_outputs(self):
+        return [_IO("logits"), _IO("pred_boxes")]
+
+    def run(self, _names, feeds):
+        self.calls += 1
+        x = feeds["pixel_values"][0]  # 3, S, S
+        s = x.shape[1]
+        r, g, b = x[:, s // 2, s // 2]
+        logits = np.full((1, 300, 80), -9.0, np.float32)
+        boxes = np.zeros((1, 300, 4), np.float32)
+        if r > 0.9 and g < 0.1 and b < 0.1:
+            logits[0, 0, 0] = self.score
+            boxes[0, 0] = [0.5, 0.5, 0.1, 0.2]
+        logits[0, 1, 2] = 5.0  # a confident "car": not a person, never reported
+        boxes[0, 1] = [0.2, 0.2, 0.1, 0.1]
+        return [logits, boxes]
+
+
+def entry(**kw):
+    base = dict(id="dfine-s", version="1", file="m.onnx", input_size=64, classes=["person"], licence="Apache-2.0",
+                sha256="0" * 64, format="detr", class_index={"person": 0}, tiles=(3, 2), overlap=0.2)
+    return ModelEntry(**{**base, **kw})
+
+
+def frame(w=300, h=200, red=()):
+    img = np.zeros((h, w, 3), np.uint8)
+    for x, y in red:
+        img[max(0, y - 15):y + 16, max(0, x - 15):x + 16] = (255, 0, 0)
+    return Frame(w, h, img.tobytes(), t=0.0)
+
+
+def test_tiles_cover_the_frame_with_overlap():
+    det = DetrOnnxDetector(entry(), None, session=FakeSession())
+    tiles = det.tile_boxes(1280, 720)
+    assert len(tiles) == 6
+    assert min(t[0] for t in tiles) == 0 and max(t[0] + t[2] for t in tiles) == 1280
+    assert min(t[1] for t in tiles) == 0 and max(t[1] + t[3] for t in tiles) == 720
+    # neighbouring tiles overlap, so a person on a seam is inside one tile whole
+    xs = sorted({t[0] for t in tiles})
+    w = tiles[0][2]
+    assert all(b < a + w for a, b in zip(xs, xs[1:]))
+    assert DetrOnnxDetector(entry(tiles=(1, 1)), None, session=FakeSession()).tile_boxes(640, 360) == [(0, 0, 640, 360)]
+
+
+def test_people_found_in_tiles_are_placed_on_the_whole_frame():
+    sess = FakeSession()
+    det = DetrOnnxDetector(entry(tiles=(1, 1)), None, session=sess)
+    [found] = det.infer([frame(red=[(150, 100)])])
+    assert sess.calls == 1
+    assert [d.cls for d in found] == ["person"]  # the "car" output is ignored
+    x1, y1, x2, y2 = found[0].bbox
+    assert (x1 + x2) / 2 == pytest.approx(150, abs=1) and (y1 + y2) / 2 == pytest.approx(100, abs=1)
+    assert x2 - x1 == pytest.approx(30, abs=1) and y2 - y1 == pytest.approx(40, abs=1)
+    assert found[0].confidence == pytest.approx(1 / (1 + np.exp(-3.0)), abs=1e-3)
+
+
+def test_tiles_run_once_each_and_duplicates_merge():
+    sess = FakeSession()
+    det = DetrOnnxDetector(entry(), None, session=sess)
+    w, h = 300, 200
+    tiles = det.tile_boxes(w, h)
+    # put a red dot at the centre of every tile: each tile finds one person
+    [found] = det.infer([frame(w, h, red=[(x + tw // 2, y + th // 2) for x, y, tw, th in tiles])])
+    assert sess.calls == 6
+    assert len(found) == 6
+    # two tiles that both see the same person report one
+    sess2 = FakeSession()
+    det2 = DetrOnnxDetector(entry(tiles=(2, 1), overlap=0.9), None, session=sess2)
+    [one] = det2.infer([frame(300, 200, red=[(150, 100)])])
+    assert sess2.calls == 2 and len(one) == 1
+
+
+def test_low_scores_are_dropped():
+    det = DetrOnnxDetector(entry(tiles=(1, 1)), None, session=FakeSession(score=-2.0), conf=0.3)
+    assert det.infer([frame(red=[(150, 100)])]) == [[]]
+
+
+def test_wrong_outputs_are_refused():
+    class Yolo(FakeSession):
+        def get_outputs(self):
+            return [_IO("output0")]
+    with pytest.raises(ModelError, match="logits"):
+        DetrOnnxDetector(entry(), None, session=Yolo())
+
+
+def test_registry_reads_detr_fields_and_picks_the_detector(tmp_path):
+    (tmp_path / "m.onnx").write_bytes(b"not a real model")
+    reg = tmp_path / "registry.json"
+    reg.write_text(json.dumps({"models": [dict(
+        id="dfine-s", version="1", file="m.onnx", input_size=640, classes=["person"], licence="Apache-2.0",
+        sha256="0" * 64, format="detr", class_index={"person": 0}, tiles=[3, 2])]}))
+    [e] = load_registry(reg)
+    assert e.tiles == (3, 2) and e.format == "detr" and e.class_index == {"person": 0}
+    with pytest.raises(ModelError, match="checksum"):
+        get_detector("dfine-s", str(reg))
+    reg.write_text(json.dumps({"models": [dict(
+        id="odd", version="1", file="m.onnx", input_size=640, classes=["person"], licence="MIT",
+        sha256=hashlib.sha256(b"not a real model").hexdigest(), format="other")]}))
+    with pytest.raises(ModelError, match="unknown model format"):
+        get_detector("odd", str(reg))
+
+
+# ------------------------------------------------------------------ catalogue and installer
+
+
+def test_catalogue_models_are_permissive_and_pinned():
+    assert catalogue.DEFAULT in catalogue.CATALOGUE
+    for m in catalogue.CATALOGUE.values():
+        assert m.licence in {"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause"}
+        assert len(m.sha256) == 64 and len(m.revision) == 40
+        assert m.revision in m.url and m.url.startswith("https://huggingface.co/")
+
+
+def test_install_verifies_and_writes_the_registry(tmp_path, monkeypatch):
+    blob = b"pretend model bytes"
+    spec = catalogue.CATALOGUE[catalogue.DEFAULT]
+    monkeypatch.setitem(catalogue.CATALOGUE, spec.id, spec.__class__(
+        **{**spec.__dict__, "sha256": hashlib.sha256(blob).hexdigest()}))
+    monkeypatch.setattr(catalogue, "_download", lambda url, dest: dest.write_bytes(blob))
+    path = catalogue.install(spec.id, tmp_path)
+    reg = json.loads((tmp_path / "registry.json").read_text())
+    [m] = reg["models"]
+    assert m["id"] == spec.id and m["format"] == "detr" and m["licence"] == "Apache-2.0"
+    assert (tmp_path / m["file"]).read_bytes() == blob and path == tmp_path / "registry.json"
+    # installing again keeps one entry; a second model is added beside it
+    catalogue.install(spec.id, tmp_path)
+    assert len(json.loads((tmp_path / "registry.json").read_text())["models"]) == 1
+    # a corrupted download is refused and nothing is registered for it
+    other = next(k for k in catalogue.CATALOGUE if k != spec.id)
+    monkeypatch.setattr(catalogue, "_download", lambda url, dest: dest.write_bytes(b"tampered"))
+    with pytest.raises(ModelError, match="checksum"):
+        catalogue.install(other, tmp_path)
+    assert [x["id"] for x in json.loads((tmp_path / "registry.json").read_text())["models"]] == [spec.id]
+    assert not list(tmp_path.glob("*.part"))

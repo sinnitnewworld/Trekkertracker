@@ -1,0 +1,161 @@
+<#
+Day-to-day commands for a field station on Windows (TRD T-OPS-1, D74). The same commands as trekker-station on
+Linux and macOS. Installed as C:\TrekkerStation\bin\trekker-station.ps1 by install-windows.ps1.
+
+  trekker-station status | logs [service] | start | stop | restart
+  trekker-station model [list | install <id>]                person-detection model (D74; internet once)
+  trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
+  trekker-station demo                                       load the demo site, save the demo logins
+  trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
+  trekker-station backup | restore <file.dump>
+  trekker-station update <folder with the new version> [-Force]
+  trekker-station ca                                         where phones get the station's certificate
+  trekker-station uninstall [--purge]
+
+Works in Windows PowerShell 5.1 and PowerShell 7.
+#>
+param([Parameter(Position = 0)][string]$Command = "status",
+      [Parameter(Position = 1, ValueFromRemainingArguments = $true)][string[]]$Rest = @())
+$ErrorActionPreference = "Stop"
+
+$TT_HOME = if ($env:TT_HOME) { $env:TT_HOME } else { "C:\TrekkerStation" }
+$TT_ENV = Join-Path $TT_HOME "station.env"
+$TT_BACKUPS = Join-Path $TT_HOME "backups"
+$KEEP = 14
+$Here = Join-Path $TT_HOME "src\deploy\field-station"
+
+function Say([string]$m) { Write-Host $m }
+function Die([string]$m) { Write-Host "trekker-station: $m" -ForegroundColor Red; exit 1 }
+
+function Setting([string]$name) {
+    if (-not (Test-Path $TT_ENV)) { return "" }
+    $line = Get-Content $TT_ENV | Where-Object { $_ -like "$name=*" } | Select-Object -Last 1
+    if ($line) { return $line.Substring($name.Length + 1) } else { return "" }
+}
+
+function Set-Setting([string]$name, [string]$value) {
+    $lines = @(Get-Content $TT_ENV | Where-Object { $_ -notlike "$name=*" }) + "$name=$value"
+    [IO.File]::WriteAllLines($TT_ENV, $lines)  # UTF-8 without a byte-order mark: docker compose reads it
+}
+
+function Dc {
+    $files = @("-f", (Join-Path $Here "compose.yaml"))
+    if ((Setting "TT_GPU") -eq "1") { $files += @("-f", (Join-Path $Here "compose.gpu.yaml")) }
+    & docker compose --project-directory $Here --env-file $TT_ENV @files @args
+    if ($LASTEXITCODE -ne 0) { throw "docker compose $($args -join ' ') failed" }
+}
+
+function Running-Treks {
+    try {
+        $n = & docker compose --project-directory $Here --env-file $TT_ENV -f (Join-Path $Here "compose.yaml") `
+            exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" 2>$null
+        return ("$n").Trim()
+    } catch { return "?" }
+}
+
+function Save-Output([string]$path, [string[]]$dcArgs) {
+    # Binary-safe: PowerShell pipes would re-encode a database dump, so run docker through cmd.exe redirection.
+    $files = "-f `"$(Join-Path $Here 'compose.yaml')`""
+    $cmd = "docker compose --project-directory `"$Here`" --env-file `"$TT_ENV`" $files $($dcArgs -join ' ') > `"$path`""
+    cmd.exe /c $cmd
+    if ($LASTEXITCODE -ne 0) { throw "couldn't write $path" }
+}
+
+function Backup {
+    New-Item -ItemType Directory -Force -Path $TT_BACKUPS | Out-Null
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    Save-Output (Join-Path $TT_BACKUPS "tt-$stamp.dump") @("exec", "-T", "db", "pg_dump", "-U", "tt", "-d", "tt", "-Fc")
+    # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
+    Save-Output (Join-Path $TT_BACKUPS "files-$stamp.tar.gz") @("exec", "-T", "app", "tar", "-C", "/var/lib/trekker/data",
+        "--exclude=./recordings", "-czf", "-", ".")
+    foreach ($kind in @("tt", "files")) {
+        Get-ChildItem $TT_BACKUPS -Filter "$kind-*" | Sort-Object LastWriteTime -Descending |
+            Select-Object -Skip $KEEP | Remove-Item -Force
+    }
+    Say "Backup made: $TT_BACKUPS\tt-$stamp.dump and files-$stamp.tar.gz"
+}
+
+switch ($Command) {
+    "status" { Dc ps; Say ""; Say "Treks running now: $(Running-Treks)" }
+    "logs" { Dc logs --tail 200 -f @Rest }
+    "start" { Dc up -d }
+    "stop" { Dc stop }
+    "restart" { Dc restart @Rest }
+    "admin" { Dc exec app tt-admin @Rest }
+    "model" {
+        $action = if ($Rest.Count -ge 1) { $Rest[0] } else { "list" }
+        if ($action -eq "list") { Dc exec -T app tt-admin model list; Say ""; Say "In use now: $(Setting 'TT_DETECTOR')" }
+        elseif ($action -eq "install") {
+            $id = if ($Rest.Count -ge 2) { $Rest[1] } else { "dfine-s" }
+            try { Dc exec -T app tt-admin model install $id } catch { Die "the model wasn't installed (it needs internet once)" }
+            Set-Setting "TT_DETECTOR" $id
+            Dc up -d
+            Say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+        } else { Die "usage: trekker-station model [list | install <id>]" }
+    }
+    "first-admin" {
+        if ($Rest.Count -lt 2) { Die 'usage: trekker-station first-admin <username> "<Display name>"' }
+        Dc exec app tt-admin create-user --username $Rest[0] --kind staff --display-name $Rest[1]
+        Dc exec -T app tt-admin assign-role --username $Rest[0] --role platform_admin --scope platform
+        Say "Done. Open the admin screen (/admin.html), log in as $($Rest[0]) and add the sites, people and roles."
+    }
+    "demo" {
+        Dc exec -T app python -m tt_server.demo --out /var/lib/trekker/data/demo.json | Out-Null
+        $out = Join-Path $TT_HOME "demo-logins.json"
+        Save-Output $out @("exec", "-T", "app", "cat", "/var/lib/trekker/data/demo.json")
+        Dc exec -T app rm -f /var/lib/trekker/data/demo.json
+        icacls $out /inheritance:r /grant:r "${env:USERNAME}:F" "Administrators:F" | Out-Null
+        Say "Demo site loaded. Logins, PIN and codes (keep private): $out"
+    }
+    "backup" { Backup }
+    "restore" {
+        $dump = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
+        if (-not (Test-Path $dump)) { Die "usage: trekker-station restore <tt-YYYYMMDD-HHMMSS.dump>" }
+        if ((Running-Treks) -ne "0") { Die "a trek is running; close it before restoring" }
+        Dc stop app worker media
+        cmd.exe /c "docker compose --project-directory `"$Here`" --env-file `"$TT_ENV`" -f `"$(Join-Path $Here 'compose.yaml')`" exec -T db pg_restore -U tt -d tt --clean --if-exists < `"$dump`""
+        $files = ($dump -replace '\\tt-', '\files-') -replace '\.dump$', '.tar.gz'
+        if (Test-Path $files) {
+            cmd.exe /c "docker compose --project-directory `"$Here`" --env-file `"$TT_ENV`" -f `"$(Join-Path $Here 'compose.yaml')`" run --rm -T --no-deps --entrypoint tar app -C /var/lib/trekker/data -xzf - < `"$files`""
+        }
+        Dc up -d
+        Say "Restored from $dump"
+    }
+    "update" {
+        $src = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
+        if (-not (Test-Path (Join-Path $src "deploy\field-station\compose.yaml"))) { Die "usage: trekker-station update <folder with the new version>" }
+        if ((Running-Treks) -ne "0" -and -not ($Rest -contains "-Force")) { Die "a trek is running; updates wait until every trek is closed" }
+        Backup
+        $cur = Join-Path $TT_HOME "src"; $prev = Join-Path $TT_HOME "src.previous"
+        if (Test-Path $prev) { Remove-Item -Recurse -Force $prev }
+        Copy-Item -Recurse $cur $prev
+        robocopy $src $cur /MIR /XD .git node_modules dist .venv var __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
+        try { Dc build; Dc up -d }
+        catch {
+            Say "The new version didn't start; going back to the previous one."
+            Remove-Item -Recurse -Force $cur; Move-Item $prev $cur; Dc build; Dc up -d
+            Die "update failed; the previous version is running again"
+        }
+        Say "Updated. The previous version is kept in $prev until the next update."
+    }
+    "ca" {
+        $ip = Setting "TT_STATION_IP"
+        Say "On each phone or tablet, open http://$ip/station-ca.crt and install it as a trusted certificate,"
+        Say "then use https://$ip"
+    }
+    "uninstall" {
+        foreach ($t in @("Trekker Station start", "Trekker Station backup")) {
+            Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue
+        }
+        Get-NetFirewallRule -DisplayName "Trekker Station*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        if ($Rest -contains "--purge") {
+            Dc down --volumes
+            Get-ChildItem $TT_HOME | Where-Object { $_.Name -ne "backups" } | Remove-Item -Recurse -Force
+            Say "Removed, with all data. Backups remain in $TT_BACKUPS."
+        } else {
+            Dc down
+            Say "Stopped and removed the containers. Data is kept; run with --purge to delete it."
+        }
+    }
+    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 15; exit 2 }
+}

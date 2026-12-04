@@ -1,0 +1,11 @@
+# Files read inside Linux containers or by bash keep Unix line endings, even when the repository is checked out on
+# Windows (the field station installs there too: deploy/field-station/install-windows.ps1).
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.env text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+deploy/field-station/trekker-station text eol=lf
+*.ps1 text eol=crlf

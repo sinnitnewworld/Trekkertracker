@@ -49,9 +49,9 @@
 The full list is in [traceability.md](traceability.md) under "Open items". The ones that matter most:
 
 **Blocks a live site**
-* ~~Installer (T-OPS-1)~~ **built 4 Dec 2026** (ADR-030, `deploy/field-station`): one command on Ubuntu LTS, HTTPS on the site Wi-Fi with the station's own certificate, start at boot and after a power cut, disk encryption required, daily backup. **Not tried on a real station laptop yet** (UAT section 0).
+* ~~Installer (T-OPS-1)~~ **built 4 Dec 2026** (ADR-030, `deploy/field-station`): one command on Ubuntu LTS, HTTPS on the site Wi-Fi with the station's own certificate, start at boot and after a power cut, disk encryption required, daily backup. **Not tried on a real station laptop yet** (UAT section 0). **Since 4 Dec (ADR-031, D74):** also Mac and Windows installers, Debian and other Linux, and person detection with D-FINE small (6 tiles, 1 frame a second on a processor), installed and benchmarked in the station image in CI; the Mac and Windows installers are parsed and dry-run on GitHub's Mac and Windows machines, and a CUDA image is built (not run on a real GPU). UAT I1c–I1e.
 * **Signed updates** (T-OPS-2) and infrastructure as code (T-OPS-5).
-* **AI models**: only a test detector is loaded. People and hazard models must be chosen (Apache-2.0, MIT or BSD only) and measured on your footage.
+* **AI models**: people are detected with D-FINE small (Apache-2.0; D74), off the shelf and trained on everyday photos whose commercial terms are still being checked, so pilot only; not yet measured on your own trail footage. Hazard models must still be chosen (Apache-2.0, MIT or BSD only) and measured.
 * **Real drones**: the video path, relay apps and 360° handling are tested with simulated streams only (V1–V7, TQ4, TQ8).
 
 **Built differently, now accepted and recorded** (PRD D67–D71, ADR-024–028, 4 Dec 2026)

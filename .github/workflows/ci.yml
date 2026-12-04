@@ -118,6 +118,12 @@ jobs:
           test "$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:8443/media/auth)" = 404
           docker compose --env-file try.env exec -T app python -m tt_server.demo --out /tmp/demo.json >/dev/null
           test "$(docker compose --env-file try.env ps --status running --services | sort | tr '\n' ' ')" = "app db media proxy worker "
+      - name: Person detection installs and runs in the station (D74)
+        run: |
+          docker compose --env-file try.env exec -T app tt-admin model install dfine-s
+          docker compose --env-file try.env exec -T app ffmpeg -v error -f lavfi -i testsrc=size=1280x720:rate=5 -t 4 -y /tmp/clip.mp4
+          docker compose --env-file try.env exec -T app tt-admin benchmark --video /tmp/clip.mp4 --detector dfine-s --fps 1 --batch 1 | tee bench.json
+          python3 -c "import json; b = json.load(open('bench.json')); assert b['detector'] == 'dfine-s' and b['frames'] >= 3 and b['analysed_fps'] > 0, b; assert 'AzureExecutionProvider' not in b['onnx_providers'], b"
       - if: failure()
         run: docker compose --env-file try.env ps -a && docker compose --env-file try.env logs --tail 200
       - name: Scan the station image
@@ -127,6 +133,56 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
+  station-gpu-image:
+    # The NVIDIA build of the station (TT_ACCEL=cuda, chosen by the installers when Docker can use an NVIDIA GPU).
+    # CI has no GPU: this checks that the image builds and that ONNX Runtime in it can drive CUDA.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for the CUDA libraries
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - run: docker build -f deploy/field-station/Dockerfile --build-arg TT_ACCEL=cuda -t trekker-station:cuda .
+      - run: |
+          docker run --rm --entrypoint python trekker-station:cuda -c "import onnxruntime as o; p = o.get_available_providers(); print(p); assert 'CUDAExecutionProvider' in p"
+
+  station-installers:
+    # The Mac and Windows installers, rehearsed (--dry-run) on real macOS and Windows machines. CI's Mac has no
+    # Docker and its Windows runs Windows containers, so the stations themselves are tested on Linux (station job).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: deploy/field-station
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mac installer, with the bash that comes with macOS
+        if: runner.os == 'macOS'
+        run: |
+          /bin/bash --version | head -1
+          /bin/bash -n install-mac.sh && /bin/bash -n trekker-station
+          /bin/bash install-mac.sh --dry-run --allow-unencrypted --demo
+          TT_HOME="$RUNNER_TEMP/ts" TT_ENV=/dev/null /bin/bash trekker-station help
+      - name: Windows installer, Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($f in "install-windows.ps1", "trekker-station.ps1") {
+            $errs = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { $errs | Format-List; throw "$f has syntax errors" }
+          }
+          powershell -ExecutionPolicy Bypass -File install-windows.ps1 -DryRun -AllowUnencrypted -Demo
+          if ($LASTEXITCODE -ne 0) { throw "dry run failed" }
+          powershell -ExecutionPolicy Bypass -File trekker-station.ps1 help; if ($LASTEXITCODE -ne 2) { throw "help should list the commands" }
+      - name: Windows installer, PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install-windows.ps1 -DryRun -AllowUnencrypted
+          if ($LASTEXITCODE -ne 0) { throw "dry run failed" }
 
   dependencies:
     # T-SEC-7: known vulnerabilities in the packages we ship. Fails on high or critical findings.

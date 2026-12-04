@@ -2,7 +2,9 @@
 (T-AI-2, D39).
 
 The production person model is not chosen yet. Until it is, the field station can run:
-- an ONNX model from the registry manifest (any YOLO-style detector exported to ONNX, permissive licence only), or
+- an ONNX model from the registry manifest, permissive licence only: a YOLO-style detector, or a DETR-style one such
+  as D-FINE or RT-DETR (`format: "detr"`), which looks at the frame in overlapping tiles so small, distant people
+  are found (see `tt-admin model install`), or
 - the `test-marker` detector, which finds bright red marker boards. It is for pipeline tests and the ground-marker
   georeferencing check (T-GEO-4). It is not a person detector and a release build refuses it.
 
@@ -10,6 +12,7 @@ No face detection, face crops or re-identification embeddings anywhere (T-AI-8).
 """
 import hashlib
 import json
+import math
 import pathlib
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -61,11 +64,27 @@ class ModelEntry:
     modality: str = "rgb"
     dataset_licence: str | None = None
     extra: dict = field(default_factory=dict)
+    # "yolo": one output [1, 4 + C, N] on a letterboxed input. "detr": outputs `logits` [1, Q, K] and `pred_boxes`
+    # [1, Q, 4] (centre x, y, width, height as fractions of the input), as D-FINE and RT-DETR export them.
+    format: str = "yolo"
+    # Where each class in `classes` sits in the model's own outputs, when the model knows more classes (COCO has 80).
+    class_index: dict[str, int] | None = None
+    # Split each frame into a columns x rows grid of overlapping tiles and analyse each one: people far below the
+    # drone are a few pixels tall, and a whole frame squeezed into the model's input loses them (D74).
+    tiles: tuple[int, int] = (1, 1)
+    overlap: float = 0.2
+    normalize: bool = False  # ImageNet mean/std on the input (some exports expect it)
+    source: str = ""  # where the file came from, for the record
 
 
 def load_registry(path: str | pathlib.Path) -> list[ModelEntry]:
     data = json.loads(pathlib.Path(path).read_text())
-    return [ModelEntry(**m) for m in data["models"]]
+    out = []
+    for m in data["models"]:
+        if "tiles" in m:
+            m = {**m, "tiles": tuple(m["tiles"])}
+        out.append(ModelEntry(**m))
+    return out
 
 
 def check_release(entries: list, release: bool) -> list[str]:
@@ -163,7 +182,7 @@ class OnnxDetector:
             import onnxruntime as ort  # noqa: PLC0415
         except ImportError as e:
             raise ModelError("onnxruntime is not installed on this station") from e
-        self.session = ort.InferenceSession(str(path), providers=ort.get_available_providers())
+        self.session = new_session(ort, path)
         self.input_name = self.session.get_inputs()[0].name
         self.entry, self.conf, self.iou = entry, conf, iou
         self.model_id, self.model_version, self.licence = entry.id, entry.version, entry.licence
@@ -178,6 +197,94 @@ class OnnxDetector:
             raw = self.session.run(None, {self.input_name: x})[0]
             out.append(postprocess(raw, scale, pad, self.classes, self.conf, self.iou))
         return out
+
+
+class DetrOnnxDetector:
+    """A DETR-style ONNX detector (D-FINE, RT-DETR) run over overlapping tiles of each frame. Scores are sigmoids of
+    the logits; boxes are centre x, y, width, height as fractions of the tile. Duplicates where tiles overlap are
+    merged. Needs `numpy` and `onnxruntime` (both in the station image)."""
+
+    def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.3, iou: float = 0.5,
+                 session=None):
+        if session is None:
+            path = model_dir / entry.file
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if digest != entry.sha256:
+                raise ModelError(f"{entry.id}: file checksum does not match the registry")
+            try:
+                import onnxruntime as ort  # noqa: PLC0415
+            except ImportError as e:
+                raise ModelError("onnxruntime is not installed on this station") from e
+            session = new_session(ort, path)
+        self.session = session
+        names = [o.name for o in session.get_outputs()]
+        if "logits" not in names or "pred_boxes" not in names:
+            raise ModelError(f"{entry.id}: expected outputs 'logits' and 'pred_boxes', found {names}")
+        self.input_name = session.get_inputs()[0].name
+        self.out_names = names
+        self.class_index = entry.class_index or {c: i for i, c in enumerate(entry.classes)}
+        self.entry, self.conf, self.iou = entry, conf, iou
+        self.model_id, self.model_version, self.licence = entry.id, entry.version, entry.licence
+        self.modality, self.classes = entry.modality, entry.classes
+
+    def tile_boxes(self, w: int, h: int) -> list[tuple[int, int, int, int]]:
+        nx, ny = self.entry.tiles
+        ov = self.entry.overlap
+        tw = w if nx == 1 else min(w, math.ceil(w / (nx - (nx - 1) * ov)))
+        th = h if ny == 1 else min(h, math.ceil(h / (ny - (ny - 1) * ov)))
+        out = []
+        for j in range(ny):
+            for i in range(nx):
+                x0 = min(int(i * tw * (1 - ov)), w - tw)
+                y0 = min(int(j * th * (1 - ov)), h - th)
+                out.append((x0, y0, tw, th))
+        return out
+
+    def _tile(self, img, x0: int, y0: int, tw: int, th: int) -> list[Detection]:
+        import numpy as np  # noqa: PLC0415
+        from PIL import Image  # noqa: PLC0415
+        size = self.entry.input_size
+        crop = Image.fromarray(img[y0:y0 + th, x0:x0 + tw]).resize((size, size), Image.BILINEAR)
+        x = np.asarray(crop, dtype=np.float32) / 255.0
+        if self.entry.normalize:
+            x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+        res = dict(zip(self.out_names, self.session.run(None, {self.input_name: x.transpose(2, 0, 1)[None]})))
+        logits, boxes = np.asarray(res["logits"])[0], np.asarray(res["pred_boxes"])[0]
+        out = []
+        for cls, k in self.class_index.items():
+            scores = 1 / (1 + np.exp(-logits[:, k]))
+            for q in np.nonzero(scores >= self.conf)[0]:
+                cx, cy, bw, bh = boxes[q]
+                out.append(Detection(cls, round(float(scores[q]), 4),
+                                     (float(x0 + (cx - bw / 2) * tw), float(y0 + (cy - bh / 2) * th),
+                                      float(x0 + (cx + bw / 2) * tw), float(y0 + (cy + bh / 2) * th))))
+        return out
+
+    def infer(self, frames: list[Frame]) -> list[list[Detection]]:
+        import numpy as np  # noqa: PLC0415
+        out = []
+        for f in frames:
+            img = np.frombuffer(f.rgb, dtype=np.uint8).reshape(f.height, f.width, 3)
+            found = [d for t in self.tile_boxes(f.width, f.height) for d in self._tile(img, *t)]
+            kept: list[Detection] = []
+            for d in sorted(found, key=lambda d: -d.confidence):
+                if not any(k.cls == d.cls and iou_of(k.bbox, d.bbox) > self.iou for k in kept):
+                    kept.append(d)
+            out.append(kept)
+        return out
+
+
+def local_providers(ort) -> list[str]:
+    """Every execution provider on this machine (GPU first, CPU last), never a remote one: video stays on the
+    station (Azure's provider would send frames to a cloud endpoint if it were ever configured)."""
+    return [p for p in ort.get_available_providers() if p != "AzureExecutionProvider"]
+
+
+def new_session(ort, path: pathlib.Path):
+    providers = local_providers(ort)
+    if "CUDAExecutionProvider" in providers and hasattr(ort, "preload_dlls"):
+        ort.preload_dlls()  # the GPU image's CUDA and cuDNN come as Python packages; load them before the session
+    return ort.InferenceSession(str(path), providers=providers)
 
 
 def letterbox(img, size: int):
@@ -241,4 +348,9 @@ def get_detector(name: str, registry: str = "", model_dir: str = "", release: bo
     entry = next((e for e in entries if e.id == name), None)
     if entry is None:
         raise ModelError(f"Model {name} is not in the registry")
-    return OnnxDetector(entry, pathlib.Path(model_dir or pathlib.Path(registry).parent))
+    where = pathlib.Path(model_dir or pathlib.Path(registry).parent)
+    if entry.format == "detr":
+        return DetrOnnxDetector(entry, where)
+    if entry.format != "yolo":
+        raise ModelError(f"{entry.id}: unknown model format {entry.format}")
+    return OnnxDetector(entry, where)

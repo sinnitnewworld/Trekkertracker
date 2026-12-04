@@ -6,7 +6,7 @@
 | **Document** | Product Requirements Document (PRD), v0.9 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D73 below are confirmed (D67–D73 record as-built choices and later additions). Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D74 below are confirmed (D67–D74 record as-built choices and later additions). Section 14 lists the few items still open. |
 
 ---
 
@@ -93,12 +93,12 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D18 | Pilot location | **A trail in Karnataka** (exact trail to be named) |
 | D19 | Permissions | **Shared**: our team handles drone registration (Digital Sky) and remote pilot certificates; the site authority grants access to the area |
 | D20 | Cloud hosting | **India region** of a major cloud provider |
-| D21 | Field station hardware | **Not fixed**. Must run on GPU laptops, edge AI boxes and CPU-only laptops; choose after testing |
+| D21 | Field station hardware | **Not fixed**. Must run on GPU laptops, edge AI boxes and CPU-only laptops; choose after testing. **Amended by D74:** any standard laptop or desktop (Linux, macOS, Windows) |
 | D22 | Booking intake | **Our own booking API** (booking platforms push to us) from day one |
 | D23 | Evidence retention | **Configurable per customer** |
 | D24 | Long-endurance drones | **Out of scope** |
 | D25 | Wearables | **In the first pilot**; device type not chosen, so build a generic device adapter |
-| D26 | AI model licence | **Decide later**. Models sit behind a swappable interface; licence chosen before launch |
+| D26 | AI model licence | **Decide later**. Models sit behind a swappable interface; licence chosen before launch. **Settled by D39 and D74:** permissive licences; D-FINE small for the pilot |
 | D27 | Product name | **Trekker Tracker** |
 | D28 | More people than booked at check-in | **Supervisor override**: extras get Trekker IDs and are tracked; flagged for billing reconciliation |
 | D29 | Planned group split on trail | **Guide splits the group in the app**; the new sub-group gets its own expected position |
@@ -146,6 +146,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D71 | Video kept as evidence | **Evidence pictures around each alert**, and the files pilots upload after landing (kept for the site's raw-video retention), instead of continuous recording of every live stream. Less disk on the laptop. There is no live video from before an alert. |
 | D72 | Offline map pack (closes TQ5) | **Each site gets an offline map pack, made once on the field station while it is online and used with no internet after that.** Base map: **Protomaps daily build of OpenStreetMap** (ODbL; credit "© OpenStreetMap contributors" on the map), cut to the site's routes and zones plus 3 km, zoom 9–15. Terrain: **Copernicus DEM GLO-30** (free, including commercial use; credit line on the map) for hill shading, contour lines and the ground heights used to place drone sightings. Labels: Noto Sans (OFL). **No country-level zooms and no boundary lines**, so India's outer boundary is never drawn. **Not used:** Sentinel-2 cloudless 2018+ (non-commercial licence), Google and Esri imagery (terms forbid offline caching), sources whose licence is unconfirmed. Optional later: an orthophoto from our own drone flights. Without a pack the plain map (D69) is shown. Amends D69, F-MAP-5, T-UI-3, T-UI-6. |
 | D73 | Trail catalogue for planning treks | **The Treks page lists trails that well-known organisers run** (16 organisers, from national companies such as Indiahikes, Trek The Himalayas, Bikat Adventures, Trekup India and YHAI to Bengaluru and Maharashtra weekend groups such as Bangalore Mountaineering Club, Plan The Unplanned, Bengaluru Trekkers, Muddie Trails and Treks and Trails India; 40 trails in nine states), taken from their websites or public event pages (Meetup, Townscript, Playo and similar) on 4 Dec 2026. Organisers with no website found are listed with the event page their trails came from. A trek is planned by organiser, trail, group size, start date and time. **Organisers are not partners** and have not checked the list. **Points only from named published sources** (good to about 1 km), used to centre the map and size the trail's offline map pack, never for alerts; 14 trails with no reliable points (for example Har Ki Dun, Hampta Pass, Sar Pass, Netravati Peak, Tadiandamol) have none. **No made-up paths:** the trail's path comes from a GPX track or OpenStreetMap on the Map page, and a trail must be linked to a route on the site's published map before a trek can be scheduled. **Drone permission is not checked for any trail**; drone patrols stay off until the site records its permit (D50). Each trail's map pack is made on the station, as D72. Treks store organiser, trail and group size only; no trekker data. The list is reference data shipped with the software and checked by hand; it is not fetched from organisers' sites. Adds F-UI-11; extends F-MAP-5 and T-UI-6 (trail packs). |
+| D74 | Person detection model and station hardware (first choice; amends D21, D26, O3) | **The station runs on any standard laptop or desktop**: Linux (Ubuntu LTS, Debian 12, others with Docker), macOS (Intel or Apple silicon) and Windows 10/11, each with its own one-command installer and the same containers. **Default person model: D-FINE small** (Apache-2.0), run with ONNX Runtime on the processor, **6 overlapping tiles of a 1280×720 frame at 1 analysed frame a second**; with an NVIDIA GPU the installer uses ONNX Runtime's GPU build and 5 frames a second. Chosen from tests on the founder's drone photos and a sample race video (4 Dec 2026): off the shelf, D-FINE and RT-DETR found most people; tiling raised confident finds on a sparse photo from about a quarter to about nine in ten; people were found down to about 15 pixels tall at 720p and missed below about 8; D-FINE small kept about 78% of D-FINE extra-large's finds at about 7 times its speed. Walking trekkers need about one look a second. **Not used:** Ultralytics YOLO (AGPL), compressed int8 exports (don't run on ordinary processors), nano models (too weak at drone height), cloud processing for live use (no reliable signal on trails; video would leave the site). The model is downloaded once from Hugging Face, pinned by revision and checksum; it was trained on COCO with Objects365 pre-training, whose terms for commercial use are to be confirmed, so **it is for the pilot**; the release model is trained on our own footage (D39). Flying height must keep people **at least about 15–20 pixels tall** in the stream; the exact height per drone comes from the founder's own trail footage. First station: the founder's 2019 MacBook Pro 16-inch. |
 
 ---
 
@@ -459,7 +460,7 @@ Requirements:
 | **Regulation** | Supports, but does not replace, drone regulations. In India, drone operations fall under the Drone Rules 2021 and Digital Sky (registration, remote pilot certificate, airspace zones). BVLOS and continuous/docked operations need specific permissions. Forest and protected areas need the land authority's permission. Permissions are shared (D19): our team holds drone registrations and remote pilot certificates, and the site authority grants area access. The platform records pilot, drone and permission details for each patrol and warns if a permission has expired. |
 | **Performance** | Live AI overlay latency under ~1 s on the field station; alert raised within 5 s of detection. |
 | **Reliability** | Field station keeps running if the cloud, drone link or a checkpoint device drops. No data loss on power cut (write-ahead, durable queue). |
-| **Hardware** | Not fixed yet (D21). Must run on a GPU laptop, an edge AI box or a CPU-only laptop (lower live frame rate, more reliance on periodic analysis). Benchmark all three during the pilot. |
+| **Hardware** | Any standard laptop or desktop: Linux, macOS or Windows (D74). On the processor alone, person detection analyses about 1 frame a second (enough for walking trekkers); an NVIDIA GPU or edge AI box gives 5. The benchmark command reports each machine's real rate. |
 | **Security** | Encrypted sync, signed device enrolment, scoped roles with least privilege (D61, architecture doc 11), full audit log. |
 | **Multi-site** | Multiple sites from Phase 1a (D14). All data is keyed by Site, and the cloud hub serves all sites. |
 | **Data residency** | Cloud hosted in an **India region** (D20). |
@@ -551,7 +552,7 @@ The 14 earlier open questions were answered on 2 Dec 2026 and are now decisions 
 |---|---|---|
 | O1 | Exact Karnataka trail for the pilot, and the authority to approach | Before pilot planning |
 | O2 | Wearable device to buy for the pilot (BLE tag, GPS tracker, LoRa tracker…) | Before pilot hardware order |
-| O3 | Field station hardware (after benchmarking GPU laptop vs edge box vs CPU) | Before pilot |
+| O3 | Field station hardware. **Answered for the pilot (D74):** any laptop or desktop, processor only at 1 frame a second; GPU optional. Confirm on the pilot laptop with its own footage | Before pilot |
 | ~~O4~~ | **Decided (D39):** permissive-licence models; the specific model is chosen by benchmark in build step 5 | — |
 | O5 | Per-trekker price, and default retention period for new customers | Before first contract |
 | O6 | First booking platforms to onboard to the booking API | Before pilot |
