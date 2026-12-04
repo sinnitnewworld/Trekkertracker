@@ -3,6 +3,8 @@
 {
 	local_certs
 	skip_install_trust
+	# The http:// site below makes its own redirects (to the right HTTPS port) and must still hand out the certificate.
+	auto_https disable_redirects
 	default_sni {$TT_STATION_IP}
 	pki {
 		ca local {

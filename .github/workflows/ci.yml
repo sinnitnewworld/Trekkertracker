@@ -108,7 +108,8 @@ jobs:
           for i in $(seq 1 90); do curl -skf https://127.0.0.1:8443/health >/dev/null && break; sleep 2; done
           curl -skf https://127.0.0.1:8443/health
           curl -sk -D - -o /dev/null https://127.0.0.1:8443/ | grep -i "content-security-policy: default-src 'self'"
-          curl -sf http://127.0.0.1:8080/station-ca.crt | openssl x509 -noout -subject
+          curl -sSf -D /dev/stderr -o station-ca.crt http://127.0.0.1:8080/station-ca.crt && openssl x509 -in station-ca.crt -noout -subject
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8080/dashboard)" = "https://127.0.0.1:8443/dashboard"
           test "$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:8443/media/auth)" = 404
           docker compose --env-file try.env exec -T app python -m tt_server.demo --out /tmp/demo.json >/dev/null
           test "$(docker compose --env-file try.env ps --status running --services | sort | tr '\n' ' ')" = "app db media proxy worker "
