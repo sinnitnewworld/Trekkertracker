@@ -1,1 +1,3 @@
 *.tsbuildinfo
+# Runtime data the server writes when run from the source tree (map packs, uploads)
+apps/server/var/
