@@ -14,7 +14,7 @@ Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code r
 | Booking partners | API keys hashed; rate limit per key; closed schema; personal data refused; idempotency keys. | `test_booking_checkin.py`, `test_security.py` |
 | Audit | Hash-chained audit log; tampering is detected. | `test_audit.py` |
 | Logs | JSON logs carry the route template only: no bodies, query strings, frames or positions. | `test_observability.py` |
-| Dependencies | `pip-audit` and `npm audit` run in CI. `npm audit` showed 0 known issues locally. `pip-audit` was not run locally (running a downloaded tool was not allowed in this environment); its first result will be in CI. | `.github/workflows/ci.yml` |
+| Dependencies | `pip-audit` and `npm audit` run in CI. `npm audit`: 0 known issues. `pip-audit`'s first CI run found 7 advisories in Starlette 0.41.3 (the web framework under FastAPI) and 1 in pytest 8.3.4; fixed by upgrading (row 6 below). | `.github/workflows/ci.yml` |
 
 ## Found and fixed in this review
 
@@ -25,6 +25,7 @@ Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code r
 | 3 | The video overlay WebSocket checked the user's permission for the site in the address, but not that the video belonged to that site. | An operator of one site could see another site's detection boxes (no pictures). | The video's patrol must belong to the site. | `test_overlay_websocket_refuses_without_permission` |
 | 4 | A pasted or gateway-delivered satellite message was not checked against the site. | A gateway token or operator of one site could put messages into another site's camp record. | The camp in the message must belong to the gateway's or operator's site. | `test_lora_messages_fit_relay_once_and_satellite_counts_only` |
 | 5 | No browser security headers. | The screens could be framed by another site (clickjacking). | Every response sends `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, and a permissions policy. | `test_security_headers_on_every_response` |
+| 6 | Starlette 0.41.3 and pytest 8.3.4 had known vulnerabilities (pip-audit in CI). | Several Starlette advisories affect request handling on internet-facing servers. | FastAPI 0.165.1 with Starlette 1.10.0, pytest 9.2.0. All tests pass on the new versions. | CI `dependencies` job |
 
 ## Still open
 

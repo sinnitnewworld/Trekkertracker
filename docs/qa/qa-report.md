@@ -16,7 +16,7 @@
 | Architecture | Containers, communication, deployment compared with docs/architecture | 9 differences, the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |
 | Accessibility | axe-core (WCAG 2.1 A and AA) on every screenshot, light and dark mode; touch-target size check on phones and tablets | No serious or critical findings | `apps/web/e2e/run.mjs` |
-| Security | Code review: auth on every route, cross-site ids, sessions, uploads, XML, headers, logs, dependencies | 5 problems found and fixed; 6 items open | [security-review.md](security-review.md) |
+| Security | Code review: auth on every route, cross-site ids, sessions, uploads, XML, headers, logs, dependencies | 6 problems found and fixed; 6 items open | [security-review.md](security-review.md) |
 | Privacy | No personal data of trekkers in any table, log, export or sync payload | Pass; draft record of processing for legal review | `test_schema.py`, `test_r4.py`, [../compliance/record-of-processing.md](../compliance/record-of-processing.md) |
 
 ## 2. Automated tests
@@ -26,7 +26,7 @@
 | Server (pytest, real Postgres + PostGIS) | **161 pass** |
 | Browser (Playwright, fresh demo database, axe on every screen) | **52 checks pass** |
 | Lint (ruff) and type checks (TypeScript, web and design system) | Clean |
-| Dependency audit | `npm audit`: 0 known issues. `pip-audit`: runs in CI (not allowed to run locally here) |
+| Dependency audit | `npm audit`: 0 known issues. `pip-audit` (CI) found known vulnerabilities in Starlette and pytest; both upgraded |
 
 ## 3. Problems found and fixed in this QA pass
 
@@ -41,7 +41,7 @@
 | 7 | Sync tooltip | "Last synced" time could show in 12-hour format. | 24-hour, like everywhere else. |
 | 7a | Status banner | "Background checks stopped at" was in UTC; every other time is the site's local time. It also didn't say what stops working. | Site time, and "no overdue or missed-checkpoint alerts until restarted". |
 | 7b | Admin, People | The platform admin's row put its buttons beside the role, unlike every other row. | Buttons always on their own line. |
-| 8–12 | Security | Body size, XML entities, video overlay across sites, satellite messages across sites, browser headers | See [security-review.md](security-review.md) |
+| 8–13 | Security | Body size, XML entities, video overlay across sites, satellite messages across sites, browser headers, vulnerable Starlette and pytest versions | See [security-review.md](security-review.md) |
 
 ## 4. Not built, or not proven
 

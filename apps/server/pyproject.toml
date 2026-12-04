@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Trekker Tracker server (field station and cloud roles)"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi==0.115.6",
+  "fastapi==0.165.1",
   "uvicorn==0.32.1",
   "sqlalchemy==2.0.36",
   "psycopg[binary]==3.2.3",
@@ -25,7 +25,7 @@ tt-vision = "tt_server.vision:main"
 tt-sync = "tt_server.sync.agent:main"
 
 [dependency-groups]
-dev = ["pytest==8.3.4", "httpx==0.28.1", "ruff==0.8.4"]
+dev = ["pytest==9.2.0", "httpx==0.28.1", "ruff==0.8.4"]
 
 [build-system]
 requires = ["hatchling==1.26.3"]

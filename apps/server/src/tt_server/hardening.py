@@ -27,6 +27,12 @@ class TooLarge(Exception):
     pass
 
 
+def _is_too_large(e: BaseException) -> bool:
+    if isinstance(e, TooLarge):
+        return True
+    return isinstance(e, BaseExceptionGroup) and e.subgroup(TooLarge) is not None
+
+
 async def _reject(send, limit: int) -> None:
     body = json.dumps({"type": "https://docs.trekkertracker.example/errors/too_large", "status": 413,
                        "code": "too_large", "title": f"Request is larger than {limit >> 20} MB"}).encode()
@@ -68,7 +74,9 @@ class BodyLimit:
 
         try:
             await self.app(scope, counted, tracked)
-        except TooLarge:
+        except BaseException as e:  # Starlette's middleware may wrap it in an exception group
+            if not _is_too_large(e):
+                raise
             if not started:
                 await _reject(send, limit)
 
