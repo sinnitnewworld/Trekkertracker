@@ -124,6 +124,7 @@ LoRa radios and the satellite messenger are adapters behind this interface. Mess
 - The **offline pack builder** runs on the field station while it is online. It reads the Protomaps OpenStreetMap daily build (`build.protomaps.com`) by HTTP range requests, so only the site's tiles are downloaded, and fetches Copernicus GLO-30 elevation tiles (`copernicus-dem-30m.s3.amazonaws.com`) and label fonts and icons (`raw.githubusercontent.com/protomaps/basemaps-assets`). The base map URL can be set to a local file for stations that get the build some other way.
 - A new pack replaces the old one only when complete. Packs are recorded with a SHA-256; signing comes with signed updates (T-OPS-2).
 - Credits shown on every map: "© OpenStreetMap contributors" and the Copernicus WorldDEM-30 line.
+- **Trail packs (D73):** the same builder makes one pack per trail in the trail list, cut around the trail's published points plus 5 km (`tt-admin map-pack --trail <id>`). The trail list itself is not an integration: it ships with the software (ADR-029), and nothing calls organisers' websites.
 
 ---
 

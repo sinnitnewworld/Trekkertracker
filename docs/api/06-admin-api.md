@@ -35,9 +35,10 @@ For our own team (D15): setting up sites, staff, drones, permissions, partners a
 | | DELETE | `/api-keys/{id}` | Revoke (E-BK-5) |
 | | GET | `/operator-accounts/{id}/pii-rejections` | Count of PII rejections, for follow-up (E-BK-1) |
 | **Packs** | POST | `/app/v1/sites/{id}/map-pack/build` | **As built (D72):** ask the field station to make the site's offline map pack (base map + terrain) for its routes and zones plus 3 km. `GET /app/v1/sites/{id}/map-pack` shows the pack and build status; tiles, fonts and icons are served under the same path (TRD T-UI-6) |
-| **Trail catalogue** | GET | `/app/v1/sites/{id}/catalogue` | **As built (D73):** organisers and their trails (facts, published points, sources), the route on this site's map each trail is linked to, and each trail's map pack |
+| **Trail catalogue** | GET | `/app/v1/sites/{id}/catalogue` | **As built (D73):** organisers (name, where based, kind, website or public event page) and their trails (facts, published points, sources), the route on this site's map each trail is linked to, and each trail's map pack |
 | | PUT | `/app/v1/sites/{id}/catalogue/trails/{trail}/route` | `{route_id}` (a published route's stable id, or null to unlink); `config.publish`; audited. `422 unknown_route` |
-| | POST | `/app/v1/sites/{id}/catalogue/trails/{trail}/map-pack/build` | Make the trail's offline map pack on the station; `422 no_points` when the trail has no known points. Pack, tiles, fonts and icons under `…/trails/{trail}/map-pack` |
+| | POST | `/app/v1/sites/{id}/catalogue/trails/{trail}/map-pack/build` | Make the trail's offline map pack on the station (`config.publish`, audited as `map_pack.request`); `422 no_points` when the trail has no known points, `409 already_building` while one is being made |
+| | GET | `/app/v1/sites/{id}/catalogue/trails/{trail}/map-pack` | The trail's pack and build status; tiles (`/tiles/{basemap|terrain}/{z}/{x}/{y}`), fonts and icons under the same path (`dashboard.view`). Unknown trail: `404` |
 | | GET | `/sites/{id}/packs` | Versions + status |
 | **Models** | POST | `/models` | Register a model manifest + upload (signed; licence recorded) |
 | | GET | `/models` | Registry, eval reports |

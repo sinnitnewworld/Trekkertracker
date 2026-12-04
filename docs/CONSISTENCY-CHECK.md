@@ -83,3 +83,17 @@ After this check, the Phase 1 test drones were set to the **Potensic Atom 2** an
 D63 was then revised: live video uses **off-the-shelf relay apps** (no custom app in Phase 1), with Start scan on the pilot web page. All documents were re-aligned again.
 
 Later: D65 corrected (360° footage is extra coverage near the drone, not all directions) and D66 added (delivery in releases R0–R4, then Phase 2).
+
+## Re-check: 4 December 2026 (after D67–D73)
+
+After the build, the QA pass (D67–D71), the offline map pack (D72) and the trail list (D73), every document was checked again against the code.
+
+| Item | Count | Status |
+|---|---|---|
+| Decisions | 73 (D1–D73) | All referenced IDs exist |
+| Product requirements | 106 (F-UI-11 added for D73) | All referenced IDs exist |
+| Technical requirements | 162 (T-UI-11 added for D73) | All referenced IDs exist; T-RULE-1 is defined in TRD §7.3 text |
+| Architecture decision records | 29 (ADR-029 added for D73) | All referenced IDs exist |
+| Links between documents | — | All point to existing files |
+| Trail list | 16 organisers, 40 trails, 14 without points | Matches `catalogue/trails.json`; PRD D73, TRD T-UI-11, API docs 02 and 06, architecture docs 2, 6 and 8, record of processing, QA report §4b, traceability and UAT A15 agree |
+| Tests | 173 server, 55 browser checks | As in the QA report |

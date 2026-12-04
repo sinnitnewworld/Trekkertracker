@@ -78,7 +78,7 @@ Every table and file belongs to exactly one class. The class sets where the data
 
 | Class | What | Examples | Personal data? | Leaves the site? | Retention |
 |---|---|---|---|---|---|
-| **C0 Public-ish config** | Geography and rules | routes, zones, checkpoints, restricted areas | No | Yes | Kept; versioned |
+| **C0 Public-ish config** | Geography and rules | routes, zones, checkpoints, restricted areas; the trail list (organisers' public business details and trail facts, D73) and a trek's plan (organiser, trail, group size) | No | Yes | Kept; versioned (the trail list changes with releases) |
 | **C1 Operational, pseudonymous** | Facts about anonymous trekkers and groups | registration (booking_ref), trekker short code, scans, position fixes, billing counts | **Pseudonymous**: booking_ref can be linked to a person *by the booking platform* | Yes (sync) | Position fixes: `position_fix_days` (D23). Others: operational record |
 | **C2 Sensitive imagery** | Pixels that may show people | raw video segments, evidence frames and clips | **Treated as personal data** (TRD T-PRV-5) | Evidence: yes (sync). Raw video: **no** by default | `raw_video_days`, `routine_evidence_days`, `incident_evidence_days` (D23) |
 | **C3 Derived detections** | Numbers derived from imagery | observations (class, bbox, geo), zone checks | Low (no identity, no pixels) | Yes | Follows C1 |

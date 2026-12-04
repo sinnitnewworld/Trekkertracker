@@ -10,18 +10,18 @@ Where the build differed from a requirement and you accepted the difference, the
 
 | Status | Count |
 |---|---|
-| Built and tested | 257 |
+| Built and tested | 259 |
 | Partly built | 39 |
 | Built; needs hardware or footage to prove | 17 |
 | Not built | 16 |
 | Deferred by decision | 0 |
 | Phase 2 by plan | 6 |
-| **Total** | **335** |
+| **Total** | **337** |
 
 | Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
-| PRD | 81 | 12 | 7 | 1 | 0 | 4 |
-| TRD | 125 | 15 | 10 | 9 | 0 | 2 |
+| PRD | 82 | 12 | 7 | 1 | 0 | 4 |
+| TRD | 126 | 15 | 10 | 9 | 0 | 2 |
 | Edge cases | 51 | 12 | 0 | 6 | 0 | 0 |
 
 ## Open items
@@ -230,6 +230,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-UI-8 | Sync status indicator (online / offline / items waiting to sync) | Built and tested | Sync chip and status banner |
 | F-UI-9 | Daily and per-trek reports (export PDF/CSV) | Partly built | Reports as CSV and printable page (print to PDF); no server-made PDF |
 | F-UI-10 | Works on a laptop in the control room; usable on a tablet in the field | Built and tested | Laptop, tablet and phone layouts checked (e2e, no sideways scroll) |
+| F-UI-11 | Plan a trek from the trail list: organiser, trail, group size, date and time; trail facts and map (D73) | Built and tested | Plan card on the Treks page (test_map_pack: catalogue and planning; e2e: plan from the trail list) |
 
 ## TRD (docs/TRD.md)
 
@@ -376,6 +377,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CS | Partly built | CSV and printable page; no server PDF |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | Partly built | Cloud serves the same screens with synced data; the read-only 'data as of' banner is shown on cached data, not a separate cloud mode |
 | T-UI-10 | Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11). | Not built | Strings are in the components, not locale files |
+| T-UI-11 | Trail list shipped as reference data; link a trail to a route; trek stores organiser, trail and group size (D73) | Built and tested | test_catalogue_is_sound (every point sourced and inside India, every organiser has a source and a trail), test_plan_a_trek_from_the_catalogue; e2e |
 | T-PRV-1 | No table has a column for a trekker's name, phone, email, government ID, photo or face data. A schema test fai | Built and tested | No personal columns (test_schema) |
 | T-PRV-2 | Retention is set per customer and site (`site.retention_policy`): `routine_evidence_days`, `incident_evidence_ | Built and tested | Retention per site, required to go live (test_admin) |
 | T-PRV-3 | A retention job runs every day on both field station and cloud. It deletes expired objects and rows, and recor | Built and tested | Daily retention job (test_partner_ops) |

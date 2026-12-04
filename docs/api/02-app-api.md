@@ -42,7 +42,7 @@ Configuration is edited as a **draft** and then published as a new **version** (
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
-| GET | `/treks?date=` | `ops` | Treks for a local date, with counts |
+| GET | `/treks?date=` | `ops` | Treks for a local date, with counts. Each trek carries `plan` (null, or `{organiser_id, trail_id, group_size, organiser_name, trail_name}`, D73) |
 | POST | `/treks` | `ops` | Create a trek (when the site allows treks without bookings). **D73:** optional `plan: {organiser_id, trail_id, group_size}`; `422 unknown_trail` if the organiser doesn't list the trail |
 | GET | `/treks/{id}` | `ops` | Trek, registrations, groups, current counts |
 | GET | `/treks/{id}/readiness` | `ops` | Checklist (TRD T-SYNC-7): registrations present, config version, offline pack, DEM, model valid, clock offset ≤ 60 s (D35), permissions valid, no-fly state, devices enrolled, disk. Each item `ok|warn|fail` + reason. |

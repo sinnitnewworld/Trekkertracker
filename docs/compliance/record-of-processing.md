@@ -22,6 +22,8 @@ identifiable people, so they are treated as personal data.
 | 8 | Audit log | Who did what and when (no request bodies) | Staff | Accountability, security | Append-only, hash-chained (T-SEC-6) | Compliance officer, platform admin |
 | 9 | Technical logs and metrics | Request method, route template, status, time; station health | — (no personal data: no query strings, bodies, frames or positions, T-PRV-4) | Operations | Rotated by the host | Our team |
 
+Not personal data, so not listed above: the trail list (organisers' public business names, bases and websites, and trail facts, D73) and a trek's plan (organiser, trail, group size). A trek's plan never holds names or contacts of trekkers or staff.
+
 ## 2. Recipients and transfers
 
 - Field station and cloud are run by us. Cloud region and hosting provider: **to be confirmed** (record here).

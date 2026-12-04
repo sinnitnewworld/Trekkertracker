@@ -5,7 +5,7 @@
 | **Product** | Trekker Tracker |
 | **Document** | Technical Requirements Document (TRD), v0.7 draft |
 | **Date** | 2 December 2026 |
-| **Based on** | [PRD v0.9](PRD.md) (decisions D1–D66, requirements F-*, open items O1–O6) |
+| **Based on** | [PRD v0.9](PRD.md) (decisions D1–D73, requirements F-*, open items O1–O6) |
 | **Status** | Draft. Wherever the PRD leaves something open, this TRD leaves it open too and defines an interface so the choice can be made later without rework. |
 
 ---
@@ -139,7 +139,7 @@ Configuration is edited as whole versions. An edit creates a new `version`, and 
 ### 4.3 Treks and identity
 | Table | Key columns |
 |---|---|
-| `trek` | route_id, route_version, start_date, end_date (multi-day, T-MD-1), start_time, expected_duration_min, status |
+| `trek` | route_id, route_version, start_date, end_date (multi-day, T-MD-1), start_time, expected_duration_min, status, plan (JSON `{organiser_id, trail_id, group_size}` when planned from the trail list, T-UI-11) |
 | `registration` | operator_account_id, booking_ref (opaque, unique per operator; null while provisional), trek_id, participant_count, group_size, source (`api`/`import`/`onsite`, D48), provisional (bool, D38), override_extra_count (D28), status (`booked`/`checked_in`/`on_trail`/`checked_out`/`cancelled`) |
 | `trek_group` | registration_id, parent_group_id (split or turn back, D29/D51), code (system `G-<n>`, T-SITE-11), partner_label, direction (`outbound`/`return`), exit_target_point_id, expected_size, leader_device_id |
 | `trekker` | group_id, short_code (e.g. `T-1847`), role (`trekker`/`guide`/`porter`/`cook`/`handler`, D43), status. **No other columns.** |
@@ -511,6 +511,7 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 | T-UI-8 | Reports: per-trek and daily summaries (counts, alerts, incidents, zone coverage, billing count) exported as CSV and PDF (F-UI-9). | P1 |
 | T-UI-9 | Remote view in the cloud: the same dashboard, read-only, showing synced data with a "data as of" banner. | P1 |
 | T-UI-10 | Strings are kept in locale files: English first, ready for Kannada and Hindi (PRD §11). | P0 |
+| T-UI-11 | **Trail list (D73).** The trail catalogue ships with the server as reference data (`catalogue/trails.json`: organisers with where they are based, kind and website or public event page; trails with state, area, days, highest point, season, protected area, permit notes, points with a named source each, and source links). Served at `GET …/catalogue` with each trail's linked route and map pack. A trail is linked to a published route by its stable id (`config.publish`, audited) before a trek can be scheduled; a warning shows when that route is more than 5 km from the trail's points. A trek planned this way stores `plan` (organiser, trail, group size 1–500); the organiser must list the trail. Points are never used for alerts. Drone permission is shown as not checked for every trail. | P1 |
 
 ---
 
@@ -660,7 +661,7 @@ Each step ships with tests and sample data, so it can be checked without flying.
 | F-ROLE-1–7, D61 | §10.8 (T-ROLE-1–10), architecture doc 11 |
 | F-DRN-11–15, D62–D65 | §10.9 (T-TD-1–9), architecture doc 12 |
 | D72 (offline map pack, closes TQ5) | T-UI-3, T-UI-6, F-MAP-5; architecture doc 8 ADR-012, ADR-026 |
-| D73 (trail catalogue) | T-UI-6; API doc 06 (catalogue routes); `booking.trek.plan` |
+| D73 (trail catalogue) | F-UI-11, T-UI-11, T-UI-6 (trail packs); API docs 02 and 06; architecture doc 8 ADR-029; `booking.trek.plan` |
 | D67–D71 (as-built choices, 4 Dec 2026) | T-UI-1, T-UI-2, T-UI-3, T-UI-6, T-ALT-2, T-VID-5, T-OPS-4; architecture doc 8 ADR-024–028 |
 
 ---

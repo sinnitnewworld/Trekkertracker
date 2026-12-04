@@ -161,6 +161,12 @@ Recorded after the QA pass, so the documents match the code. Each one replaces p
 - **Decision:** Pictures around each alert are kept as evidence, content-addressed. Files uploaded after landing are kept for the site's raw-video retention. Live streams are not recorded continuously.
 - **Consequences:** Much less disk on the station. There is no live video from before an alert, only the evidence pictures.
 
+### ADR-029 — The trail list is reference data shipped with the software
+- **Status:** Accepted (D73). Adds PRD F-UI-11, TRD T-UI-11; extends T-UI-6 to one map pack per trail.
+- **Context:** Planning a trek should start from the trails organisers actually run, with the trail's map, without typing a route by hand. Organisers' sites can't be reached from a field station, have no common format and change without notice.
+- **Decision:** A hand-checked list (`catalogue/trails.json`) ships with the server and changes only with a release. Each trail's points come from a named published source and only centre the map and size its offline pack. The path is never made up: a trail is linked to a route on the site's published map (from GPX or OpenStreetMap). Drone permission is shown as not checked for every trail. A trek stores only the organiser, trail and group size.
+- **Consequences:** Works offline and needs no scraping or partner agreements. The list goes out of date and must be re-checked each season (date in the file). Trails without reliable points need a GPX track before their map can be made. Organisers are listed from public pages and are not partners.
+
 ### Still to build before a live site (not changed by these records)
 - The installer (TRD T-OPS-1): TLS on the field network with a local certificate authority, auto-start, disk encryption, full content security policy.
 - A client certificate for field ↔ cloud sync (TRD T-SEC-3), if the cloud is used. Today each station uses a revocable token.

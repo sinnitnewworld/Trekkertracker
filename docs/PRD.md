@@ -6,7 +6,7 @@
 | **Document** | Product Requirements Document (PRD), v0.9 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D66 below are confirmed. Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D73 below are confirmed (D67–D73 record as-built choices and later additions). Section 14 lists the few items still open. |
 
 ---
 
@@ -145,7 +145,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D70 | Background work on the station | **One background process** runs the rules, paging, SMS, uploads, retention and sync in turn. Time-based rules (overdue, stationary, off the trail) run every 15 s; drone hazards and finished zone checks raise alerts at once. If the process stops, every screen's status line turns red. |
 | D71 | Video kept as evidence | **Evidence pictures around each alert**, and the files pilots upload after landing (kept for the site's raw-video retention), instead of continuous recording of every live stream. Less disk on the laptop. There is no live video from before an alert. |
 | D72 | Offline map pack (closes TQ5) | **Each site gets an offline map pack, made once on the field station while it is online and used with no internet after that.** Base map: **Protomaps daily build of OpenStreetMap** (ODbL; credit "© OpenStreetMap contributors" on the map), cut to the site's routes and zones plus 3 km, zoom 9–15. Terrain: **Copernicus DEM GLO-30** (free, including commercial use; credit line on the map) for hill shading, contour lines and the ground heights used to place drone sightings. Labels: Noto Sans (OFL). **No country-level zooms and no boundary lines**, so India's outer boundary is never drawn. **Not used:** Sentinel-2 cloudless 2018+ (non-commercial licence), Google and Esri imagery (terms forbid offline caching), sources whose licence is unconfirmed. Optional later: an orthophoto from our own drone flights. Without a pack the plain map (D69) is shown. Amends D69, F-MAP-5, T-UI-3, T-UI-6. |
-| D73 | Trail catalogue for planning treks | **The Treks page lists trails that well-known organisers run** (16 organisers, from national companies such as Indiahikes, Trek The Himalayas, Bikat Adventures, Trekup India and YHAI to Bengaluru and Maharashtra weekend groups such as Bangalore Mountaineering Club, Plan The Unplanned, Bengaluru Trekkers, Muddie Trails and Treks and Trails India; 40 trails in nine states), taken from their websites or public event pages (Meetup, Townscript, Playo and similar) on 4 Dec 2026. Organisers with no website found are listed with the event page their trails came from. A trek is planned by organiser, trail, group size, start date and time. **Organisers are not partners** and have not checked the list. **Points only from named published sources** (good to about 1 km), used to centre the map and size the trail's offline map pack, never for alerts; 14 trails with no reliable points (for example Har Ki Dun, Hampta Pass, Sar Pass, Netravati Peak, Tadiandamol) have none. **No made-up paths:** the trail's path comes from a GPX track or OpenStreetMap on the Map page, and a trail must be linked to a route on the site's published map before a trek can be scheduled. **Drone permission is not checked for any trail**; drone patrols stay off until the site records its permit (D50). Each trail's map pack is made on the station, as D72. Treks store organiser, trail and group size only; no trekker data. |
+| D73 | Trail catalogue for planning treks | **The Treks page lists trails that well-known organisers run** (16 organisers, from national companies such as Indiahikes, Trek The Himalayas, Bikat Adventures, Trekup India and YHAI to Bengaluru and Maharashtra weekend groups such as Bangalore Mountaineering Club, Plan The Unplanned, Bengaluru Trekkers, Muddie Trails and Treks and Trails India; 40 trails in nine states), taken from their websites or public event pages (Meetup, Townscript, Playo and similar) on 4 Dec 2026. Organisers with no website found are listed with the event page their trails came from. A trek is planned by organiser, trail, group size, start date and time. **Organisers are not partners** and have not checked the list. **Points only from named published sources** (good to about 1 km), used to centre the map and size the trail's offline map pack, never for alerts; 14 trails with no reliable points (for example Har Ki Dun, Hampta Pass, Sar Pass, Netravati Peak, Tadiandamol) have none. **No made-up paths:** the trail's path comes from a GPX track or OpenStreetMap on the Map page, and a trail must be linked to a route on the site's published map before a trek can be scheduled. **Drone permission is not checked for any trail**; drone patrols stay off until the site records its permit (D50). Each trail's map pack is made on the station, as D72. Treks store organiser, trail and group size only; no trekker data. The list is reference data shipped with the software and checked by hand; it is not fetched from organisers' sites. Adds F-UI-11; extends F-MAP-5 and T-UI-6 (trail packs). |
 
 ---
 
@@ -174,7 +174,8 @@ Trekkers are **not** dashboard users. They take part through the optional GPS ap
 | **Zone** | A section of the site's trail network, used for patrol and status (Zone 1 to Zone 12). Drawn once per site and shared by every route that passes through it (D40). |
 | **Checkpoint** | A point on the route where QR/NFC scans happen, with expected arrival windows |
 | **Restricted area** | A polygon trekkers must not enter (cliff edges, closed areas, wildlife core zones). Related map areas: **allowed areas** (D30) and **populated areas** (D42). |
-| **Trek** | A dated instance of a route (date, start time, expected duration) |
+| **Trek** | A dated instance of a route (date, start time, expected duration); optionally planned from the trail list with the organiser, trail and group size (D73) |
+| **Trail list (catalogue)** | Trails that well-known organisers run, with their facts, published points and sources (D73). Reference data for planning; each trail is linked to a route on the site's map before use |
 | **Registration** | A booking reference received through the booking API (anonymised ID, route, date, participant count, group size, check-in status) |
 | **Group** | A set of trekkers who travel together, optionally with a leader device |
 | **Trekker ID** | An anonymous identifier the platform generates. Links GPS, QR/NFC and wearable data without personal details. Group members have a role: trekker, or staff (guide, porter, cook, handler) (D43). |
@@ -407,6 +408,7 @@ Priority: **P0** = core Phase 1 (Phase 1a). **P1** = Phase 1b. **P2** = Phase 2.
 | F-UI-8 | Sync status indicator (online / offline / items waiting to sync) | P0 · R1 |
 | F-UI-9 | Daily and per-trek reports (export PDF/CSV) | P1 · R2 |
 | F-UI-10 | Works on a laptop in the control room; usable on a tablet in the field | P0 · R1 |
+| F-UI-11 | **Plan a trek from the trail list (D73):** choose the organiser, the trail, group size, start date and time; see the trail's facts, sources, "drone permission not checked" and its offline map; link the trail to a route on the site's map before scheduling | P1 · after R4 |
 
 ---
 
@@ -536,6 +538,7 @@ flowchart LR
 | R2 | F-DRN-10, F-EDGE-2, F-SITE-2, F-SITE-6, F-SITE-7, F-SITE-10, F-ROLE-2, F-ROLE-3, F-ROLE-6, F-UI-9 |
 | R3 | F-MD-3, F-MD-4, F-MD-5, F-MD-6 |
 | R4 | F-MAP-6, F-MAP-7, F-REG-3, F-DRN-7, F-DRN-13, F-AI-4, F-AI-5, F-AI-9, F-ALT-7, F-SITE-5, F-OPS-2, F-ROLE-7, F-SITE-9 (imports) |
+| After R4 (D72–D73) | F-UI-11 (F-MAP-5 extended to trail packs) |
 | Phase 2 | F-REG-4, F-DRN-6, F-DRN-8, F-DRN-9 |
 
 ---

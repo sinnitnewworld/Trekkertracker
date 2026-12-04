@@ -11,7 +11,7 @@
 
 | Check | How | Result | Details |
 |---|---|---|---|
-| Requirements (PRD, TRD, edge cases) | Every one of the 335 requirement IDs looked up in the code and tests | 257 built and tested, 39 partly, 17 built but need hardware or footage to prove, 16 not built, 6 Phase 2 by plan (updated after the offline map pack, D72) | [traceability.md](traceability.md) |
+| Requirements (PRD, TRD, edge cases) | Every one of the 337 requirement IDs looked up in the code and tests | 259 built and tested, 39 partly, 17 built but need hardware or footage to prove, 16 not built, 6 Phase 2 by plan (updated after the offline map pack, D72, and the trail list, D73) | [traceability.md](traceability.md) |
 | Scenarios (SCENARIOS.md) | All 41 scenarios against the decisions in §0 | 24 handled, 10 partly, 3 not handled, 3 out of scope by decision, 1 site-setup task | [scenarios-and-architecture.md](scenarios-and-architecture.md) §1 |
 | Architecture | Containers, communication, deployment compared with docs/architecture | 8 differences (the map difference is closed by D72), the main one: no installer yet | [scenarios-and-architecture.md](scenarios-and-architecture.md) §2 |
 | Design system | Rules checked in code and on screenshots: icon + word for status, red only for action now, 44 px touch targets, no sideways scroll, banner on every screen, sentence case, 24-hour time | 3 breaks found and fixed (below) | §3 |

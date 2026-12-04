@@ -73,7 +73,7 @@ These follow from the PRD decisions and the TRD. Every design choice in this fol
 | P10 | **Boring, offline-friendly technology** | D9, D21 | Postgres for data *and* job queue *and* change notifications on the field station. No extra brokers that can fail on a laptop in a forest. |
 
 ## Status of decisions referenced here
-- **Confirmed (PRD):** D1–D66 (D66: delivery in releases R0–R4; D62–D65: test drones Potensic Atom 2 and DJI Avata 360; D61: user roles; D57–D60: weather, power, rescue agencies, minors; D51–D56: turning back and multi-day treks; D28–D38 edge cases, D39 AI model licences, D40–D50 scenario decisions; see [SCENARIOS.md](../SCENARIOS.md)).
+- **Confirmed (PRD):** D1–D73 (D72: offline map pack; D73: trail list for planning treks, ADR-029; D67–D71: as-built choices, ADR-024–028; D66: delivery in releases R0–R4; D62–D65: test drones Potensic Atom 2 and DJI Avata 360; D61: user roles; D57–D60: weather, power, rescue agencies, minors; D51–D56: turning back and multi-day treks; D28–D38 edge cases, D39 AI model licences, D40–D50 scenario decisions; see [SCENARIOS.md](../SCENARIOS.md)).
 - **Open (PRD):** O1 pilot trail · O2 wearable device · O3 field hardware · O5 price and default retention · O6 first booking partners.
 - **Open (TRD):** TQ1 SMS provider · TQ6 weather provider · TQ3 cloud provider · TQ4 test-drone live paths · TQ7 camp links · TQ8 Avata 360 360° files. TQ5 (map source) closed by D72.
 
