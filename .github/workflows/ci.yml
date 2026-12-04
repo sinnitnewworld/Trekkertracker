@@ -115,7 +115,7 @@ jobs:
       - if: failure()
         run: docker compose --env-file try.env ps -a && docker compose --env-file try.env logs --tail 200
       - name: Scan the station image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0 (signed tag), pinned by commit
         with:
           image-ref: trekker-station:local
           severity: HIGH,CRITICAL
