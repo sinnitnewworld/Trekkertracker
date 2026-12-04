@@ -1,0 +1,8 @@
+# Used only by codespace.sh (README part D). In a GitHub Codespace, GitHub's own HTTPS link reaches the app, so the
+# station's HTTPS proxy isn't started and the app's port is opened inside the codespace instead.
+services:
+  app:
+    ports:
+      - "8000:8000"
+  proxy:
+    profiles: ["station-https"]

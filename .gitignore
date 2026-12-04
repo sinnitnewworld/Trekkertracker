@@ -1,3 +1,5 @@
 *.tsbuildinfo
 # Runtime data the server writes when run from the source tree (map packs, uploads)
 apps/server/var/
+# Demo logins written by codespace.sh (public test site, but no need to commit them)
+deploy/field-station/demo-logins.json

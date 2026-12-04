@@ -71,6 +71,30 @@ Day to day:
    - **iPhone / iPad:** install the downloaded profile (Settings → Profile downloaded), then Settings → General → About → Certificate Trust Settings → turn on "Trekker Tracker field station".
 3. Open `https://<station-address>`: guides use `/checkpoint.html`, group leaders `/tracker.html`, pilots `/pilot.html`.
 
+## D. Try it on GitHub (Codespaces), no install
+
+A codespace is a computer GitHub runs for you in the browser. This is for trying the screens with the demo site, not for a real site.
+
+1. On the repository page on GitHub, press **Code** → **Codespaces** → **⋯** → **New with options**. Pick the branch with this README, keep the 4-core machine, and press **Create codespace**.
+2. Wait. The first start builds everything: about 5 to 10 minutes. When it's done the terminal at the bottom shows **"Trekker Tracker is running"** with a link, the demo usernames, the password, a guide PIN and wristband codes.
+3. Open the link (or the **Ports** tab → port 8000 "Trekker Tracker" → the globe icon). GitHub asks you to sign in to GitHub first: that's GitHub protecting the link, not the app.
+4. Log in on the dashboard with a demo username and the password. For the 6-digit code, type in the terminal:
+   `deploy/field-station/codespace.sh code operator` (or `site_lead`, `guide`, `pilot` …). The code changes every 30 seconds.
+5. Phone screens: add `/checkpoint.html` (guides: device code, guide name and PIN from step 2) or `/tracker.html` (group leaders: a wristband code) to the link.
+
+| In the terminal | What it does |
+|---|---|
+| `deploy/field-station/codespace.sh logins` | Show the link and the demo logins again |
+| `deploy/field-station/codespace.sh code <who>` | The authenticator code for a demo login, right now |
+| `deploy/field-station/codespace.sh logs` | What the station is doing |
+| `deploy/field-station/codespace.sh reset` | Delete the demo data and start with a fresh demo site |
+
+**On a phone:** sign in to GitHub in the phone's browser and open the same link. If you can't, in the Ports tab right-click port 8000 → **Port visibility** → **Public**. Then anyone with the link can open it, so set it back to **Private** when you're done. Use demo data only: no real trekker details in a codespace.
+
+**What doesn't work there:** drone video (the drone ports can't be reached from outside GitHub) and the station's own certificate (GitHub's link is already HTTPS). Everything else is the same software as a real station.
+
+**When you're done:** GitHub → your avatar → **Your codespaces** → **⋯** → **Stop** (it also stops by itself after about 30 minutes idle). Stopped codespaces keep the demo data; delete it to free your storage. Free GitHub accounts get a monthly allowance of codespace hours; a 4-core machine uses it twice as fast as a 2-core one.
+
 ## Not in this installer yet
 
 - **Signed updates** (TRD T-OPS-2): `update` installs from a folder you trust; updates aren't signed or delivered through sync yet.

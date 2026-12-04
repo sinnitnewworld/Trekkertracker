@@ -11,6 +11,7 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | # | Who | Do this | You should see | ✓ |
 |---|---|---|---|---|
 | I1 | You, own laptop with Docker Desktop | In `deploy/field-station`: `docker compose --env-file try.env up -d --build`, then `docker compose --env-file try.env exec app python -m tt_server.demo` | The demo logins printed; https://localhost:8443 opens after the certificate warning | |
+| I1b | You, any browser, no install | GitHub → Code → Codespaces → create a codespace on this branch (README part D); wait for "Trekker Tracker is running" | The link opens the login page; `codespace.sh code operator` gives a code that logs you in; `/checkpoint.html` works on your phone once the port is public or you are signed in to GitHub | |
 | I2 | Site lead, Ubuntu station laptop (encrypted disk) | `sudo deploy/field-station/install.sh --demo` | Each step ticked, then the addresses, "Demo logins (private)" and the backup and BIOS notes | |
 | I3 | Site lead | Run it once on an **unencrypted** test laptop without `--allow-unencrypted` | Stops: "the system disk is not encrypted…" | |
 | I4 | Guide, phone | Open `http://<station>/station-ca.crt`, install the certificate, then `https://<station>/checkpoint.html` | No certificate warning; the camera scan works | |

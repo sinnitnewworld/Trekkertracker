@@ -104,6 +104,8 @@ jobs:
       - name: Installer scripts
         run: |
           bash -n install.sh && bash -n trekker-station
+          bash -n codespace.sh && python3 -c "import json, re; json.loads(re.sub(r'(?m)^\s*//.*$', '', open('../../.devcontainer/devcontainer.json').read()))"
+          test "$(docker compose --env-file try.env -f compose.yaml -f compose.codespace.yaml config --services | sort | tr '\n' ' ')" = "app db media migrate worker "
           ./install.sh --dry-run --allow-unencrypted --ip 127.0.0.1
       - run: docker compose --env-file try.env up -d --build
       - name: The station answers over HTTPS, with the full security policy and the certificate for phones

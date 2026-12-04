@@ -8,6 +8,8 @@
 
 > **QA pass, 4 December:** a full check against the PRD, TRD, scenarios, architecture, design system, accessibility and security, with fixes. See [docs/qa/qa-report.md](../qa/qa-report.md), the [traceability matrix](../qa/traceability.md) of all 333 requirements, and the [acceptance testing checklist](../qa/uat-checklist.md).
 >
+> **Try it on GitHub, 4 December:** a codespace on this repository builds and starts the station with the demo site (`.devcontainer/`, `deploy/field-station/codespace.sh`, README part D). GitHub's own HTTPS link replaces the station certificate; drone video can't reach a codespace. CI checks the codespace config; it hasn't been run in a real codespace yet (UAT I1b).
+>
 > **Installer, 4 December (ADR-030, T-OPS-1):** the field station now installs with one command on Ubuntu LTS (`sudo deploy/field-station/install.sh`): HTTPS on the site Wi-Fi with the station's own certificate, start at boot and after a power cut, disk encryption required, daily backup, and `trekker-station` for status, logs, backup, restore and updates. To try it on your own laptop, Docker Desktop and `try.env` run the same containers. See [deploy/field-station/README.md](../../deploy/field-station/README.md) and UAT section 0.
 >
 > **Kannada and Hindi, 4 December (T-UI-10):** the guides' checkpoint screens, the group leaders' tracker page and the pilot page are in English, Kannada and Hindi. A phone set to Kannada or Hindi opens in that language; **Language · ಭಾಷೆ · भाषा** on each screen switches it. The dashboard is still English, and so are messages from the station. The translations were written without a native speaker: have guides check them (UAT C10). See [qa-report.md §4c](../qa/qa-report.md).
