@@ -74,7 +74,7 @@ Built: the pack maker on the station, the detailed map with hill shading and con
 
 ## 4b. Plan a trek from the trail list (added after the QA pass, D73)
 
-Built: a catalogue of 40 trails run by 16 organisers (national companies, YHAI, and Bengaluru and Maharashtra weekend groups), grouped by where the organiser is based and by state, a **Plan a trek from the trail list** form on the Treks page (organiser, trail, group size, start date and time), the trail's facts and sources, its offline map, linking the trail to a route on the site's map, and a warning when that route is more than 5 km from the trail's known points. Tested in test_map_pack and the browser suite (e2e: plan from the trail list). **Drone permission is not checked for any trail.** 14 trails have no reliable points yet and need a GPX track. The demo's trail map (Kudremukh) uses made-up terrain; make real packs on the station (UAT A15).
+Built: a catalogue of 40 trails run by 16 organisers (national companies, YHAI, and Bengaluru and Maharashtra weekend groups), grouped by where the organiser is based and by state, a **Plan a trek from the trail list** form on the Treks page (organiser, trail, group size, start date and time), the trail's facts and sources, its offline map, linking the trail to a route on the site's map, and a warning when that route is more than 5 km from the trail's known points. Tested in test_map_pack and the browser suite (e2e: plan from the trail list). **Drone permission is not checked for any trail.** 14 trails have no reliable points yet and need a GPX track. The demo's trail map (Kudremukh) uses made-up terrain; make real packs on the station (UAT A16).
 
 ![Plan a trek](../releases/screens/dashboard-plan-trek-desktop.png)
 

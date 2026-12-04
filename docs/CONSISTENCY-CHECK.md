@@ -95,5 +95,5 @@ After the build, the QA pass (D67–D71), the offline map pack (D72) and the tra
 | Technical requirements | 162 (T-UI-11 added for D73) | All referenced IDs exist; T-RULE-1 is defined in TRD §7.3 text |
 | Architecture decision records | 29 (ADR-029 added for D73) | All referenced IDs exist |
 | Links between documents | — | All point to existing files |
-| Trail list | 16 organisers, 40 trails, 14 without points | Matches `catalogue/trails.json`; PRD D73, TRD T-UI-11, API docs 02 and 06, architecture docs 2, 6 and 8, record of processing, QA report §4b, traceability and UAT A15 agree |
+| Trail list | 16 organisers, 40 trails, 14 without points | Matches `catalogue/trails.json`; PRD D73, TRD T-UI-11, API docs 02 and 06, architecture docs 2, 6 and 8, record of processing, QA report §4b, traceability and UAT A16 agree |
 | Tests | 173 server, 55 browser checks | As in the QA report |
