@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from .. import maps
 from ..aerial.profiles import RELAY_MASKS, profile_for
 from ..models.operations import Drone, Observation, Patrol, PlannerInstruction, VideoSource
 from . import hazards, overlay
@@ -105,9 +106,23 @@ class Pipeline:
             sent.append(msg)
         return sent
 
+    def _terrain(self, pose: Pose | None):
+        """Ground heights from the site's map pack (D72), relative to the take-off point. The take-off height is
+        read under the first position seen while the drone is still low (under 30 m); until then, and with no
+        pack, the ground is taken as flat at take-off height."""
+        if getattr(self, "_dem_terrain", None) is not None or pose is None or pose.alt_rel > 30:
+            return getattr(self, "_dem_terrain", None)
+        dem = maps.dem_for(self.site_id)
+        if dem is None:
+            return None
+        t = maps.DemTerrain(dem, pose.lat, pose.lon)
+        self._dem_terrain = t if t.usable else None
+        return self._dem_terrain
+
     def _place(self, d: Detection, f: Frame, pose: Pose | None, ctx: dict | None) -> Placement | None:
         instruction = ctx if ctx and ctx["at_point"] else None
-        return place(d.bbox, f.width, f.height, pose=pose, lens=self.lens, instruction=instruction)
+        return place(d.bbox, f.width, f.height, pose=pose, lens=self.lens, instruction=instruction,
+                     terrain=self._terrain(pose))
 
     def _store(self, d: Detection, f: Frame, at: datetime, p: Placement | None, ctx: dict | None) -> None:
         zone_id = None

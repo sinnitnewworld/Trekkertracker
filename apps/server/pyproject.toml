@@ -16,6 +16,10 @@ dependencies = [
   "pyotp==2.9.0",
   "segno==1.6.1",
   "websockets==14.1",
+  "pmtiles==3.8.1",
+  "rasterio==1.5.2",
+  "numpy==2.5.5",
+  "pillow==13.0.0",
 ]
 
 [project.scripts]

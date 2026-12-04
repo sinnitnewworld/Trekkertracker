@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import audit
+from .. import audit, maps
 from ..auth.principal import Principal
 from ..config import get_settings
 from ..db import get_session
@@ -281,7 +281,16 @@ def readiness(site_id: uuid.UUID, trek_id: uuid.UUID, db: Session = Depends(get_
     if not s.night_rule:
         add("night_rule", "Night rule", "fail", "Turned off on this station (demo or test setting). Turn it back on.")
     pack = db.scalars(select(OfflinePack).where(OfflinePack.site_id == site_id).order_by(OfflinePack.built_at.desc())).first()
-    add("offline_map", "Offline map pack", "ok" if pack else "warn", "Built" if pack else "Not built: the map shows coordinates only")
+    man = maps.manifest(site_id) if pack else None
+    if man and man.get("sample"):
+        add("offline_map", "Offline map pack", "warn", "Sample terrain only (demo data, not real). Make the real pack "
+            "on the Map page while online.")
+    elif man:
+        add("offline_map", "Offline map pack", "ok", f"Made {man['created_at'][:10]}"
+            + ("" if man.get("has_basemap") else ". Terrain only, no base map"))
+    else:
+        add("offline_map", "Offline map pack", "warn", "Not made: the map shows routes and zones but no base map or "
+            "terrain. Make it on the Map page while online.")
     power = (site.settings or {}).get("power")
     add("power", "Power setup", "ok" if power else "warn", power or "Not recorded for this site (D58)")
     add("paper_pack", "Paper pack printed", "warn", "Print it from the Treks page before the trek starts")

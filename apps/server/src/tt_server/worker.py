@@ -19,6 +19,7 @@ from .config import get_settings
 from .db import get_session
 from .models.operations import VideoSource
 from .models.platform import Site
+from . import maps
 from .perception.uploads import process_queued
 from .rules.engine import evaluate
 from .safety.attention import page_unacknowledged
@@ -78,6 +79,8 @@ def main() -> None:
             worker_beat()
             if process_queued(db):
                 log.info("analysed an upload")
+            if maps.process_requests(db):
+                log.info("made a map pack")
         except Exception:  # keep running; the next pass retries
             log.exception("worker pass failed")
             db.rollback()
