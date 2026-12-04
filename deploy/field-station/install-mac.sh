@@ -58,7 +58,10 @@ else
 fi
 
 avail_gb=$(( $(df -k "$HOME" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
-[ "$avail_gb" -ge 30 ] || die "only ${avail_gb} GB free; the station needs at least 30 GB (Docker, video and evidence)"
+if [ "$avail_gb" -lt 30 ]; then
+  msg="only ${avail_gb} GB free; the station needs at least 30 GB (Docker, video and evidence)"
+  if [ "$DRY" = 1 ]; then note "Would stop here: $msg"; else die "$msg"; fi
+fi
 note "Free disk: ${avail_gb} GB"
 
 if [ -z "$IP" ]; then

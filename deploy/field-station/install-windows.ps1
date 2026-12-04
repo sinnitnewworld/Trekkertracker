@@ -52,7 +52,10 @@ elseif ($AllowUnencrypted) { Note "Disk encryption: OFF. Allowed for a test mach
 else { Die "the system disk is not encrypted. Turn on BitLocker or Device encryption (Settings > Privacy & security > Device encryption) and run this again (TRD T-SEC-5), or add -AllowUnencrypted on a test machine" }
 
 $free = [math]::Floor((Get-PSDrive ($env:SystemDrive.TrimEnd(':'))).Free / 1GB)
-if ($free -lt 30) { Die "only $free GB free; the station needs at least 30 GB (Docker, video and evidence)" }
+if ($free -lt 30) {
+    $msg = "only $free GB free; the station needs at least 30 GB (Docker, video and evidence)"
+    if ($DryRun) { Note "Would stop here: $msg" } else { Die $msg }
+}
 Note "Free disk: $free GB"
 
 if (-not $Ip) {
