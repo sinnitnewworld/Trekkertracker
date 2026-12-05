@@ -325,7 +325,7 @@ function DevicesCard({ siteId }: { siteId: string }) {
   const list = usePoll<Device[]>(siteUrl(siteId, '/devices'), 60000);
   const [label, setLabel] = useState('');
   const [kind, setKind] = useState<'checkpoint' | 'gateway'>('checkpoint');
-  const [token, setToken] = useState<{ label: string; token: string; kind: string } | null>(null);
+  const [token, setToken] = useState<{ label: string; token: string; kind: string; qr_image?: string; setup_link?: string } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const { run, prompt } = useStepUp();
   async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -338,7 +338,8 @@ function DevicesCard({ siteId }: { siteId: string }) {
         {token && (
           <div className="stack panel once" role="region" aria-label="Phone setup code">
             <p className="text-body-strong">Setup code for {token.label}</p>
-            <p className="text-small">{token.kind === 'gateway' ? "Put it in the gateway's settings as: Authorization: Bearer <code>, posting to /api/v1/devices/generic-json/readings." : "Enter it once on the phone's Checkpoint page."} Shown only now.</p>
+            <p className="text-small">{token.kind === 'gateway' ? "Put it in the gateway's settings as: Authorization: Bearer <code>, posting to /api/v1/devices/generic-json/readings." : token.qr_image ? "Scan this QR code with the phone's camera and open the link: the phone is set up. Or type the code on the phone's Checkpoint page." : "Enter it once on the phone's Checkpoint page."} Shown only now.</p>
+            {token.qr_image && <img className="qr" src={token.qr_image} alt={`Setup QR code for ${token.label}`} width={220} height={220} />}
             <p className="big-code text-data break">{token.token}</p>
             <div><Button onClick={() => setToken(null)}>Done</Button></div>
           </div>
@@ -352,7 +353,7 @@ function DevicesCard({ siteId }: { siteId: string }) {
             </li>
           ))}
         </ul>
-        <form className="code-row" onSubmit={async (e) => { e.preventDefault(); const r = await act(() => api<Device & { token: string }>(siteUrl(siteId, '/devices'), { method: 'POST', json: { kind, label } })); if (r) { setToken({ label: r.label, token: r.token, kind }); setLabel(''); } }}>
+        <form className="code-row" onSubmit={async (e) => { e.preventDefault(); const r = await act(() => api<Device & { token: string; qr_image?: string; setup_link?: string }>(siteUrl(siteId, '/devices'), { method: 'POST', json: { kind, label } })); if (r) { setToken({ label: r.label, token: r.token, kind, qr_image: r.qr_image, setup_link: r.setup_link }); setLabel(''); } }}>
           <label className="field-label">Kind
             <select className="select" aria-label="Kind of device" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
               <option value="checkpoint">Checkpoint phone</option><option value="gateway">GPS tracker gateway</option>

@@ -5,6 +5,7 @@
 #   trekker-station model [list | install <id>]                person-detection model (D74; internet once)
 #   trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
 #   trekker-station demo                                       load the demo site, print the demo logins
+#   trekker-station add-phone "<name>"                         set up a checkpoint phone: shows a QR code to scan (D75)
 #   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
 #   trekker-station backup | restore <file.dump>
 #   trekker-station update <folder with the new version> [--force]
@@ -101,6 +102,16 @@ case "$cmd" in
     dc exec -T app cat /var/lib/trekker/data/demo.json > "$TT_HOME/demo-logins.json"
     dc exec -T app rm -f /var/lib/trekker/data/demo.json
     say "Demo site loaded. Logins, PIN and codes (keep private): $TT_HOME/demo-logins.json"
+    ;;
+  add-phone)
+    [ $# -ge 1 ] && [ ${#1} -ge 2 ] || die 'usage: trekker-station add-phone "<name, e.g. Gate phone 1>"'
+    ip="$(setting TT_STATION_IP)"; [ -n "$ip" ] || die "the station's address isn't in $TT_ENV"
+    say "Scan this QR code with the phone's camera and open the link. The phone is then set up;"
+    say "guides log in on it with their name and PIN. The code is shown only now."
+    say ""
+    dc exec app tt-admin enrol-device --kind checkpoint --label "$1" --link-base "https://$ip" \
+      || die "the phone wasn't added (with more than one site: trekker-station admin enrol-device --site-id <id> ...)"
+    say "If the camera can't read it, make this window bigger, or type the device code on the phone instead."
     ;;
   backup) backup ;;
   restore)

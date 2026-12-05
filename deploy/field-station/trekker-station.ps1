@@ -6,6 +6,7 @@ Linux and macOS. Installed as C:\TrekkerStation\bin\trekker-station.ps1 by insta
   trekker-station model [list | install <id>]                person-detection model (D74; internet once)
   trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
   trekker-station demo                                       load the demo site, save the demo logins
+  trekker-station add-phone "<name>"                         set up a checkpoint phone: shows a QR code to scan (D75)
   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
   trekker-station backup | restore <file.dump>
   trekker-station update <folder with the new version> [-Force]
@@ -109,6 +110,17 @@ switch ($Command) {
         Dc exec -T app rm -f /var/lib/trekker/data/demo.json
         icacls $out /inheritance:r /grant:r "${env:USERNAME}:F" "Administrators:F" | Out-Null
         Say "Demo site loaded. Logins, PIN and codes (keep private): $out"
+    }
+    "add-phone" {
+        if ($Rest.Count -lt 1 -or $Rest[0].Length -lt 2) { Die 'usage: trekker-station add-phone "<name, e.g. Gate phone 1>"' }
+        $ip = Setting 'TT_STATION_IP'
+        if (-not $ip) { Die "the station's address isn't in $TT_ENV" }
+        Say "Scan this QR code with the phone's camera and open the link. The phone is then set up;"
+        Say "guides log in on it with their name and PIN. The code is shown only now."
+        Say ""
+        Dc exec app tt-admin enrol-device --kind checkpoint --label $Rest[0] --link-base "https://$ip"
+        if ($LASTEXITCODE -ne 0) { Die "the phone wasn't added (with more than one site: trekker-station admin enrol-device --site-id <id> ...)" }
+        Say "If the camera can't read it, make this window bigger, or type the device code on the phone instead."
     }
     "backup" { Backup }
     "restore" {

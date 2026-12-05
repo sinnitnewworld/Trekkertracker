@@ -29,14 +29,29 @@ function describe(item: OutboxItem, r: Result): Notice {
   return { ...base, ok: true, text: `${item.label}: ${codes.length ? t('done, group {codes}', { codes: codes.join(', ') }) : t('done')}${merged}` };
 }
 
+/** The device code from a setup link (`…/checkpoint.html#device=<code>`, D75), or the text as typed. */
+export function deviceCodeFrom(text: string): string {
+  const m = /#device=([A-Za-z0-9_-]+)/.exec(text);
+  return (m ? m[1] : text).trim();
+}
+
+/** A setup QR code opened by the phone's camera: keep the code, then take it out of the address bar and history. */
+function takeSetupLink(): string | null {
+  if (!location.hash.startsWith('#device=')) return null;
+  const code = deviceCodeFrom(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
+  return code || null;
+}
+
 function Setup({ onSave }: { onSave: (token: string) => void }) {
   const [token, setToken] = useState('');
   return (
     <div className="center-page">
-      <form className="narrow stack-lg" onSubmit={(e) => { e.preventDefault(); onSave(token.trim()); }}>
+      <form className="narrow stack-lg" onSubmit={(e) => { e.preventDefault(); onSave(deviceCodeFrom(token)); }}>
         <div className="stack">
           <LanguagePicker />
           <h1 className="text-title">{t('Set up this phone')}</h1>
+          <p className="muted">{t('Easiest: scan the setup QR code from the site lead with this phone\'s camera.')}</p>
           <p className="muted">{t("Ask the site lead for this phone's device code. You only do this once.")}</p>
         </div>
         <Card>
@@ -94,6 +109,7 @@ const TABS = [
 
 export function CheckpointApp() {
   const [device, setDevice] = useStored<string | null>('tt.cp.device', null);
+  useEffect(() => { const code = takeSetupLink(); if (code) setDevice(code); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<'loading' | 'login' | 'in'>('loading');
   const [sites, setSites] = useState<SiteRef[]>([]);
   const [siteId, setSiteId] = useStored<string | null>('tt.cp.site', null);

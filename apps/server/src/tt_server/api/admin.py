@@ -16,7 +16,7 @@ from typing import Literal
 from urllib.parse import quote
 
 import segno
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,6 +26,7 @@ from ..auth.principal import Principal
 from ..auth.roles import ROLE_SCOPES
 from ..auth.security import hash_secret, new_token, new_totp_secret, token_hash, valid_pin
 from ..db import get_session
+from ..phone_setup import qr_data_uri, safe_origin, setup_link
 from ..models.platform import (ApiKey, AuthSession, DeviceEnrolment, DutyRoster, OperatorAccount, OperatorSite,
                                RoleAssignment, Site, SiteAgency, User)
 from .deps import problem, require, require_any
@@ -424,15 +425,22 @@ def list_devices(site_id: uuid.UUID, db: Session = Depends(get_session), _: Prin
 
 
 @router.post("/sites/{site_id}/devices", status_code=201)
-def enrol_device(site_id: uuid.UUID, body: DeviceIn, db: Session = Depends(get_session), p: Principal = Depends(LEAD)):
-    """Sets up a Checkpoint phone (or a read-only copy). The token is entered on the phone once, then shown never."""
+def enrol_device(site_id: uuid.UUID, body: DeviceIn, request: Request, db: Session = Depends(get_session),
+                 p: Principal = Depends(LEAD)):
+    """Sets up a Checkpoint phone (or a read-only copy). The token is shown once: as a code, and for a checkpoint
+    phone also as a setup link and QR code the phone's camera opens (D75)."""
     token, h = new_token()
     d = DeviceEnrolment(site_id=site_id, kind=body.kind, label=body.label, token_hash=h)
     db.add(d)
     db.flush()
     _audit(db, p, "device.enrol", "device", d.id, site_id)
     db.commit()
-    return {**_device_out(d), "token": token}
+    out = {**_device_out(d), "token": token}
+    origin = safe_origin(request.headers.get("origin")) or safe_origin(str(request.base_url))
+    if body.kind == "checkpoint" and origin:
+        out["setup_link"] = setup_link(origin, token)
+        out["qr_image"] = qr_data_uri(out["setup_link"])
+    return out
 
 
 @router.post("/sites/{site_id}/devices/{device_id}/revoke")

@@ -26,6 +26,26 @@ def test_cli_creates_site_user_role_and_device(database, db, capsys, monkeypatch
     assert "device token (shown once):" in capsys.readouterr().out
 
 
+def test_cli_adds_a_phone_with_a_setup_qr_code(database, db, capsys):
+    import pytest
+
+    cli.main(["create-site", "--name", "Phone site", "--utm-epsg", "32643"])
+    site_id = capsys.readouterr().out.strip()
+    cli.main(["enrol-device", "--site-id", site_id, "--kind", "checkpoint", "--label", "Gate phone",
+              "--link-base", "https://192.168.0.105/"])
+    out = capsys.readouterr().out
+    token = re.search(r"device token \(shown once\): (\S+)", out).group(1)
+    assert f"setup link (shown once): https://192.168.0.105/checkpoint.html#device={token}" in out
+    assert out.count("\u2580") > 300  # the QR code, drawn for the terminal
+    with pytest.raises(SystemExit, match="must be an address"):
+        cli.main(["enrol-device", "--site-id", site_id, "--kind", "checkpoint", "--label", "X",
+                  "--link-base", "javascript:alert(1)"])
+    # Without --site-id the station's only site is used (trekker-station add-phone); with several it asks.
+    n = len(db.scalars(select(Site.id)).all())
+    with pytest.raises(SystemExit, match=f"{n} sites: give --site-id"):
+        cli.main(["enrol-device", "--kind", "checkpoint", "--label", "Gate phone 2"])
+
+
 def test_cli_refuses_role_at_wrong_scope(database):
     import pytest
 

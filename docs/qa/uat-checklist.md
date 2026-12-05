@@ -64,6 +64,7 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | # | Who | Do this | You should see | ✓ |
 |---|---|---|---|---|
 | C1 | Guide, phone 1 | `/checkpoint.html`, device code, `demo-guide` with the PIN | "Day list loaded", "Everything sent" | |
+| C1a | Site lead and guide, phone 2 | On the station: `trekker-station add-phone "Gate phone 2"` (or dashboard → Setup → Checkpoint phones → Set up). Scan the QR code with the phone's camera app and open the link | The Checkpoint page opens straight at "Guide name and PIN", with no device code to type; the address bar no longer shows the code | |
 | C2 | Guide | Check in BK-102 with one more person than booked | Asks for a supervisor; the site lead's PIN approves | |
 | C3 | Guide | Give the group a GPS tracker (optional card) | Treks → GPS trackers shows it bound to the group | |
 | C4 | Guide | Airplane mode on, scan a wristband at Stream crossing, then off | "1 waiting to send", then "Everything sent" | |

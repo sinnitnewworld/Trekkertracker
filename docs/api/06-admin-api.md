@@ -70,7 +70,7 @@ every write marked ⚠️ asks for a fresh authenticator code (step-up, T-ROLE-4
 | | POST ⚠️ / DELETE ⚠️ | `/app/v1/admin/users/{id}/roles` · `/app/v1/admin/roles/{id}` | Give or remove a role. Scope checked against doc 11; break-glass is never given here. |
 | | GET/POST ⚠️ | `/app/v1/admin/companies` · `/{id}/sites` | Trekking companies and the sites they book at |
 | | POST ⚠️ / DELETE ⚠️ | `/app/v1/admin/companies/{id}/api-keys` · `/app/v1/admin/api-keys/{id}` | Booking API key (shown once) · revoke |
-| Site lead | GET/POST ⚠️ | `/app/v1/sites/{id}/devices` | Checkpoint phones, read-only copies and GPS tracker gateways. The setup token is shown once. |
+| Site lead | GET/POST ⚠️ | `/app/v1/sites/{id}/devices` | Checkpoint phones, read-only copies and GPS tracker gateways. The setup token is shown once; for a checkpoint phone also as `setup_link` (`<station>/checkpoint.html#device=<token>`) and `qr_image` (SVG) for the phone's camera (D75). |
 | | POST ⚠️ | `/app/v1/sites/{id}/devices/{device}/revoke` | Lost or broken (E-ID-5): its sessions end too |
 | | GET/PUT ⚠️/DELETE ⚠️ | `/app/v1/sites/{id}/agencies/{agency}` | Outside agencies (forest, police, fire, medical, rescue, other) with radio channel and phone (D59). Operators can read them. |
 | | GET/POST ⚠️ | `/app/v1/sites/{id}/roster` · `/roster/{entry}/end` | Who is on duty (ground team, backup, pilot, control room). Only people with a role at the site. |

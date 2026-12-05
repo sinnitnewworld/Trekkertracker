@@ -95,6 +95,7 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 | `trekker-station admin <command>` | The `tt-admin` tools, e.g. `admin map-pack --site-id <id>` |
 | `trekker-station model list` / `model install <id>` | Person-detection models, and which one is in use |
 | `trekker-station ca` | Where phones get the certificate |
+| `sudo trekker-station add-phone "Gate phone 1"` | Set up a checkpoint phone: shows a QR code to scan with the phone's camera (D75). The site lead can do the same on the dashboard (Setup → Checkpoint phones) |
 | `sudo trekker-station uninstall [--purge]` | Remove it (with `--purge`, also all data) |
 
 ### Person detection
@@ -122,7 +123,7 @@ A codespace is a computer GitHub runs for you in the browser. This is for trying
 3. Open the link (or the **Ports** tab → port 8000 "Trekker Tracker" → the globe icon). GitHub asks you to sign in to GitHub first: that's GitHub protecting the link, not the app.
 4. Log in on the dashboard with a demo username and the password. For the 6-digit code, type in the terminal:
    `deploy/field-station/codespace.sh code operator` (or `site_lead`, `guide`, `pilot` …). The code changes every 30 seconds.
-5. Phone screens: add `/checkpoint.html` (guides: device code, guide name and PIN from step 2) or `/tracker.html` (group leaders: a wristband code) to the link.
+5. Phone screens: add `/checkpoint.html` (guides: device code, guide name and PIN from step 2) or `/tracker.html` (group leaders: a wristband code) to the link. A phone can also be set up with no typing: the site lead adds it on the dashboard (Setup → Checkpoint phones) and scans the QR code shown there.
 
 | In the terminal | What it does |
 |---|---|

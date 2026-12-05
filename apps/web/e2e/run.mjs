@@ -239,10 +239,23 @@ try {
   const phone = await context({ ...devices['Pixel 7'] });
   const cp = await phone.newPage();
 
-  await check('checkpoint: set up the phone and log in with a PIN', async () => {
-    await cp.goto('/checkpoint.html');
-    await cp.getByLabel('Device code').fill(demo.device_token);
-    await cp.getByRole('button', { name: 'Save' }).click();
+  await check('checkpoint: a typed device code (or a pasted setup link) also sets up a phone', async () => {
+    const other = await (await context({ ...devices['Pixel 7'] })).newPage();
+    await other.goto('/checkpoint.html');
+    await other.getByLabel('Device code').fill(`https://station.example/checkpoint.html#device=${demo.device_token}`);
+    await other.getByRole('button', { name: 'Save' }).click();
+    await other.getByLabel('Guide name').waitFor();
+    if (await other.evaluate(() => JSON.parse(localStorage.getItem('tt.cp.device') ?? 'null')) !== demo.device_token) {
+      throw new Error('the pasted link was not reduced to the device code');
+    }
+    await other.context().close();
+  });
+
+  await check('checkpoint: set up the phone from its setup link (QR code) and log in with a PIN', async () => {
+    // The phone's camera opens the setup link (D75); the page keeps the code and clears it from the address bar.
+    await cp.goto(`/checkpoint.html#device=${demo.device_token}`);
+    await cp.getByLabel('Guide name').waitFor();
+    if (cp.url().includes('#device=')) throw new Error('the device code was left in the address bar');
     await cp.getByLabel('Guide name').fill(demo.users.guide.username);
     await cp.getByLabel('PIN').fill(demo.pin);
     await cp.getByRole('button', { name: 'Log in' }).click();

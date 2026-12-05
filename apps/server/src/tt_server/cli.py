@@ -4,7 +4,7 @@
   tt-admin create-user --username asha --kind staff --display-name "Asha (site lead)"   # prints TOTP secret
   tt-admin set-pin --username ravi                                                        # prompts for 6 digits
   tt-admin assign-role --username asha --role site_lead --scope site --site-id <uuid>
-  tt-admin enrol-device --site-id <uuid> --kind checkpoint --label "Base phone 1"         # prints device token
+  tt-admin enrol-device --kind checkpoint --label "Base phone 1" --link-base https://<station>  # code, link, QR
   tt-admin create-account --name "Trek Co"; tt-admin link-site --account-id <a> --site-id <s>
   tt-admin issue-api-key --account-id <a>                                                  # prints key once
   tt-admin model list | model install [dfine-s]                    # person-detection models (D74; internet once)
@@ -20,6 +20,7 @@ from . import audit
 from .auth.roles import ROLE_SCOPES
 from .auth.security import hash_secret, new_token, new_totp_secret, token_hash, valid_pin
 from .db import engine, get_session
+from .phone_setup import qr_text, safe_origin, setup_link
 from .models.platform import ApiKey, DeviceEnrolment, OperatorAccount, OperatorSite, RoleAssignment, Site, User
 
 
@@ -69,9 +70,11 @@ def main(argv: list[str] | None = None) -> None:
     ik = sub.add_parser("issue-api-key")
     ik.add_argument("--account-id", required=True)
     d = sub.add_parser("enrol-device")
-    d.add_argument("--site-id", required=True)
+    d.add_argument("--site-id", help="Can be left out when the station has only one site")
     d.add_argument("--kind", choices=["checkpoint", "replica", "field_station", "camp_kit", "gateway"], required=True)
     d.add_argument("--label", required=True)
+    d.add_argument("--link-base", help="The station's address, e.g. https://192.168.0.105: also prints a setup link "
+                   "and a QR code a checkpoint phone's camera opens (D75)")
     b = sub.add_parser("benchmark", help="How fast a model analyses video on this machine (T-OPS-3)")
     b.add_argument("--video", required=True)
     b.add_argument("--detector", default="test-marker")
@@ -175,12 +178,28 @@ def main(argv: list[str] | None = None) -> None:
         db.commit()
         print(f"API key (shown once): {key}")
     elif a.cmd == "enrol-device":
+        origin = None
+        if a.link_base:
+            origin = safe_origin(a.link_base)
+            if not origin:
+                raise SystemExit("--link-base must be an address like https://192.168.0.105")
+        if a.site_id:
+            site_id = uuid.UUID(a.site_id)
+        else:
+            ids = db.scalars(select(Site.id)).all()
+            if len(ids) != 1:
+                raise SystemExit(f"This station has {len(ids)} sites: give --site-id")
+            site_id = ids[0]
         token, h = new_token()
-        dev = DeviceEnrolment(site_id=uuid.UUID(a.site_id), kind=a.kind, label=a.label, token_hash=h)
+        dev = DeviceEnrolment(site_id=site_id, kind=a.kind, label=a.label, token_hash=h)
         db.add(dev)
         audit.record(db, action="device.enrol", actor_kind="system", entity="device", entity_id=str(dev.id))
         db.commit()
         print(f"device {dev.id}\ndevice token (shown once): {token}")
+        if origin and a.kind == "checkpoint":
+            link = setup_link(origin, token)
+            print(f"setup link (shown once): {link}\n")
+            print(qr_text(link))
 
 
 if __name__ == "__main__":

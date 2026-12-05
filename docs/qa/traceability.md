@@ -347,7 +347,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-ROLE-2 | Every query is filtered by the caller's scopes in the data access layer: site (ADR-014), control point, and op | Built and tested | Scope checks per request (test_roles, test_security) |
 | T-ROLE-3 | `alert.escalate` and `incident.manage` exist only in the operator and site lead roles. The architecture test f | Built and tested | Escalate only operator and site lead (test_roles) |
 | T-ROLE-4 | Step-up: actions marked ⚠️ in doc 11 require a TOTP code verified within the last 10 minutes. Escalation, aler | Built and tested | Step-up (test_admin, test_security) |
-| T-ROLE-5 | Shared Checkpoint devices: device token plus a personal 6-digit guide PIN (Argon2id hash, verified offline), 1 | Built and tested | Device token + PIN (e2e) |
+| T-ROLE-5 | Shared Checkpoint devices: device token plus a personal 6-digit guide PIN (Argon2id hash, verified offline), 1 | Built and tested | Device token + PIN (e2e); set up by scanning a QR code or typing the code (D75: e2e, test_admin, test_cli) |
 | T-ROLE-6 | Company guide sessions see and act on registrations of their own operator account only; other wristbands are r | Built and tested | Company guide scope (test_booking_checkin) |
 | T-ROLE-7 | Authority view endpoints return zone counts, incidents after escalation, hazard/wildlife/restricted events and | Built and tested | Authority endpoints (e2e) |
 | T-ROLE-8 | Evidence export workflow: `export_request` (requested_by, scope, reason) → approval (site lead or authority ap | Built and tested | Evidence export (test_r2) |

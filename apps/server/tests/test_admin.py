@@ -85,6 +85,14 @@ def test_site_lead_manages_devices_agencies_and_the_duty_roster(client, make, db
     d = client.post(f"{base}/devices", json={"kind": "checkpoint", "label": "Gate phone"})
     assert d.status_code == 201 and len(d.json()["token"]) > 20
     token = d.json()["token"]
+    # One-scan setup (D75): the link carries the code after '#', so it never reaches the server's logs.
+    assert d.json()["setup_link"].endswith(f"/checkpoint.html#device={token}")
+    assert d.json()["qr_image"].startswith("data:image/svg+xml")
+    o = client.post(f"{base}/devices", json={"kind": "checkpoint", "label": "Gate phone 2"},
+                    headers={"Origin": "https://192.168.0.105"})
+    assert o.json()["setup_link"].startswith("https://192.168.0.105/checkpoint.html#device=")
+    g = client.post(f"{base}/devices", json={"kind": "gateway", "label": "Tracker gateway"})
+    assert "setup_link" not in g.json() and "qr_image" not in g.json()
     assert client.get(f"{base}/devices").json()[0]["label"] == "Gate phone"
     client.post(f"{base}/devices/{d.json()['id']}/revoke")
     guide, _ = make.user(pin="482913")
