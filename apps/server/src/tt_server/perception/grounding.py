@@ -1,8 +1,9 @@
 """Hazard looks from a text-prompted detector: Grounding DINO tiny (Apache-2.0), run on CPU with onnxruntime.
 
 The station's person model only knows people. Grounding DINO finds whatever a short English phrase describes, so it
-covers hazards no permissively licensed trained model exists for yet: a person lying on the ground (A4) and smoke
-(A9). It is slow (about 4–5 s per look on 4 processor cores), so the station runs it on one frame every
+covers hazards no permissively licensed trained model exists for yet. In use: a person lying on the ground (A4).
+Smoke (A9) was tested and left out: on a race clip it called an inflatable arch "smoke" more confidently than it
+scored real smoke photos (docs/qa/detection-check-2.md). It is slow (about 4–5 s per look on 4 processor cores), so the station runs it on one frame every
 `hazard_every_s` seconds, beside the person model, never on every frame (see `WithHazards`).
 
 Each phrase gets its own pass. In this ONNX export, several phrases in one prompt give wrong labels (the first
@@ -12,7 +13,7 @@ The registry entry (`format: "grounding"`) names the vocabulary file and, per cl
 must reach, for example::
 
     "extra": {"vocab": "gdino-vocab.txt", "vocab_sha256": "...",
-              "prompts": {"person_lying": ["person lying on the ground", 0.5], "smoke": ["smoke", 0.35]}}
+              "prompts": {"person_lying": ["person lying on the ground", 0.5]}}
 """
 import pathlib
 

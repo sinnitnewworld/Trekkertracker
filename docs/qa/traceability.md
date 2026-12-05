@@ -49,8 +49,8 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 - **F-MAP-4** Draw restricted areas and hazard areas: Restricted/hazard/allowed/populated areas from a KML or GeoJSON polygon file; no drawing on the map
 - **F-TRK-3** Link a wearable to each Trekker ID at check-in and ingest its data through a **generic device adapter** (posit: generic-json adapter over HTTP, binding at check-in, last heard + battery (test_devices). MQTT and a vendor adapter wait for O2
 - **F-DRN-14** Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rul: Profiles for both drones shipped; values need confirming in V1–V7 field checks
-- **F-AI-4** Detections A4, A5, A8: A4/A5/A8 rules built and tested (test_r4); no hazard/animal model chosen
-- **F-AI-5** Detections A9, A10, A12: A9/A10/A12 rules built; A10 uses reference pictures; no model chosen
+- **F-AI-4** Detections A4, A5, A8: A4/A5/A8 rules built and tested (test_r4); A4 fall model built (D78, gdino-tiny, test_grounding; detection-check-2); no animal model chosen
+- **F-AI-5** Detections A9, A10, A12: A9/A10/A12 rules built; A10 uses reference pictures; smoke tested and rejected (D78); no model chosen
 - **F-AI-6** Project detections to map coordinates using telemetry and terrain: Telemetry and nadir placement built (georef); terrain is flat until a DEM is loaded (no DEM source yet)
 - **F-ALT-6** Notify ground teams through: (a) a **radio script** shown to the operator (location, grid reference, landmark,: Radio script and SMS queue built; SMS provider not chosen (TQ1), logs instead of sending
 - **F-OPS-2** Live weather forecast when online, cached for offline use; pilot enters conditions when offline (D57): Forecast adapter built and cached; real provider not chosen (TQ6), sample provider in demo
@@ -161,8 +161,8 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-AI-1 | Live analysis of incoming video at a configurable frame rate | Built; checked on one real clip | D-FINE small checked on the owner's sample clip (a road race, not a trek): clear people found, double boxes fixed ([detection check 1](detection-check-1.md)); still to prove on trek footage |
 | F-AI-2 | Periodic analysis of uploaded clips and images, queued | Built and tested | Queued upload analysis (test_aerial) |
 | F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | Built; needs hardware or footage to prove | Rules built and tested with scripted detections; people found by D-FINE small (D74), not yet measured on your own trail footage |
-| F-AI-4 | Detections A4, A5, A8 | Partly built | A4/A5/A8 rules built and tested (test_r4); no hazard/animal model chosen |
-| F-AI-5 | Detections A9, A10, A12 | Partly built | A9/A10/A12 rules built; A10 uses reference pictures; no model chosen |
+| F-AI-4 | Detections A4, A5, A8 | Partly built | A4/A5/A8 rules built and tested (test_r4); A4 fall model built and checked on photos (D78, test_grounding, detection-check-2); no animal model chosen |
+| F-AI-5 | Detections A9, A10, A12 | Partly built | A9/A10/A12 rules built; A10 uses reference pictures; smoke tested and rejected (D78, detection-check-2); no model chosen |
 | F-AI-6 | Project detections to map coordinates using telemetry and terrain | Partly built | Telemetry and nadir placement built (georef); terrain is flat until a DEM is loaded (no DEM source yet) |
 | F-AI-7 | Each observation stores class, confidence, location, timestamp, evidence frame and model version | Built and tested | Observation stores class, confidence, location, time, evidence, model id and version (test_aerial) |
 | F-AI-8 | Run on a local field machine without internet (Section 10) | Built and tested | Runs on the field station without internet |

@@ -37,7 +37,7 @@ x-app: &app
     # laptop processor, 5 with an NVIDIA GPU (TT_LIVE_FPS); 6 overlapping tiles of a 1280x720 frame.
     TT_DETECTOR: ${TT_DETECTOR:-test-marker}
     TT_MODEL_REGISTRY: /var/lib/trekker/data/models/registry.json
-    # Falls and smoke (D78): off until `trekker-station model install gdino-tiny`, then one frame every 10 s.
+    # Fall check (D78): off until `trekker-station model install gdino-tiny`, then one frame every 10 s.
     TT_HAZARD_DETECTOR: ${TT_HAZARD_DETECTOR:-}
     TT_LIVE_FPS: ${TT_LIVE_FPS:-1}
     TT_ANALYSIS_WIDTH: "1280"

@@ -3,7 +3,7 @@
     tt-admin model list
     tt-admin model install [dfine-s | dfine-m | gdino-tiny] [--dir <folder>]
 
-`gdino-tiny` is the hazard model (falls and smoke, D78): set TT_HAZARD_DETECTOR=gdino-tiny to run it beside the
+`gdino-tiny` is the fall model (a person lying on the ground, D78): set TT_HAZARD_DETECTOR=gdino-tiny to run it beside the
 person model on one frame every 10 seconds.
 
 The station needs internet once to download a model (from Hugging Face). The file is checked against the checksum
@@ -65,16 +65,17 @@ CATALOGUE: dict[str, CatalogueModel] = {m.id: m for m in [
         source="D-FINE (Apache-2.0), ustc-community/dfine-medium-obj2coco, ONNX export by onnx-community",
         note="Finds a few more people; about 1.6x slower than small. For a GPU or a fast desktop"),
     CatalogueModel(
-        id="gdino-tiny", title="Grounding DINO tiny: falls and smoke from short text prompts",
+        id="gdino-tiny", title="Grounding DINO tiny: a person lying on the ground (falls)",
         revision=GDINO_REV,
         url=f"https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX/resolve/{GDINO_REV}/onnx/model.onnx",
         sha256="267c8b00d269dc2dda0d8592812d3027abd5fb59f1cabf8e3d56f8fdf07f68ec", size_mb=686,
         licence="Apache-2.0", input_size=800, tiles=(1, 1), format="grounding",
         source="Grounding DINO (Apache-2.0), IDEA-Research/grounding-dino-tiny, ONNX export by onnx-community",
-        prompts=(("person_lying", "person lying on the ground", 0.5), ("smoke", "smoke", 0.35)),
+        prompts=(("person_lying", "person lying on the ground", 0.5),),
         vocab=(f"https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX/resolve/{GDINO_REV}/vocab.txt",
                "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"),
-        note="Hazard model, not a person counter. About 4-5 s per look on 4 cores, so it looks every 10 s"),
+        note="Fall check, not a person counter. About 5 s per look on 4 cores, so it looks every 10 s. Smoke was "
+             "tested and left out: too many false alarms (docs/qa/detection-check-2.md)"),
 ]}
 DEFAULT = "dfine-s"
 

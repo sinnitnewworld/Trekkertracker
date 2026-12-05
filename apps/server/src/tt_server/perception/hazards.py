@@ -3,8 +3,9 @@ obstruction or landslide (A10). Night-time people (A12) are ordinary person dete
 through the same count and placement rules as A1.
 
 These rules only turn a model's detections into alerts. Which classes a model can see depends on the model loaded
-from the registry (permissive licences only, D39). No model for these classes has been chosen or tested on real
-footage yet, so a site sees these alerts only once such a model is installed.
+from the registry (permissive licences only, D39). Falls (`person_lying`) come from the optional fall model (D78,
+grounding.py); no smoke, fire, wildlife or obstruction model is installed yet, so a site sees those alerts only once
+such a model is added.
 
 Wildlife: only the site's list of dangerous animals raises an alert; every other animal is ignored (D44).
 """

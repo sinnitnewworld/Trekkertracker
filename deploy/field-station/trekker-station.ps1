@@ -95,7 +95,7 @@ switch ($Command) {
             if ($id -eq "gdino-tiny") {
                 Set-Setting "TT_HAZARD_DETECTOR" $id
                 Dc up -d
-                Say "Fall and smoke checks are on: $id looks at one frame every 10 seconds beside the person model."
+                Say "Fall check is on: $id looks at one frame every 10 seconds beside the person model."
             } else {
                 Set-Setting "TT_DETECTOR" $id
                 Dc up -d

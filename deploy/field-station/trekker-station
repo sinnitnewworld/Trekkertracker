@@ -82,7 +82,7 @@ case "$cmd" in
         if [ "$id" = gdino-tiny ]; then
           set_setting TT_HAZARD_DETECTOR "$id"
           dc up -d
-          say "Fall and smoke checks are on: $id looks at one frame every 10 seconds beside the person model."
+          say "Fall check is on: $id looks at one frame every 10 seconds beside the person model."
         else
           set_setting TT_DETECTOR "$id"
           dc up -d

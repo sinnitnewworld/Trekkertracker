@@ -93,7 +93,7 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 | `sudo trekker-station backup` / `restore <file.dump>` | Backup now / put a backup back (not while a trek is running) |
 | `sudo trekker-station update <folder>` | Install a newer version from a folder. Refused while a trek is running (T-OPS-2); makes a backup first and goes back to the previous version if the new one doesn't start |
 | `trekker-station admin <command>` | The `tt-admin` tools, e.g. `admin map-pack --site-id <id>` |
-| `trekker-station model list` / `model install <id>` | Person-detection models, and which one is in use |
+| `trekker-station model list` / `model install <id>` | Detection models, and which are in use. `model install gdino-tiny` adds the fall check (D78) |
 | `trekker-station ca` | Where phones get the certificate |
 | `sudo trekker-station add-phone "Gate phone 1"` | Set up a checkpoint phone: shows a QR code to scan with the phone's camera (D75). The site lead can do the same on the dashboard (Setup → Checkpoint phones) |
 | `sudo trekker-station uninstall [--purge]` | Remove it (with `--purge`, also all data) |
@@ -101,6 +101,8 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 ### Person detection
 
 The installer downloads **D-FINE small** (Apache-2.0 licence, 42 MB) from Hugging Face, checks it against a fixed checksum, and switches the station to it. That needs internet once; after that it works offline. If it couldn't download, the station runs with the test detector (it only marks the coloured test targets) until you run `trekker-station model install dfine-s`.
+
+**Fall check (optional, D78):** `trekker-station model install gdino-tiny` downloads Grounding DINO tiny (Apache-2.0, 686 MB) and looks for a person lying on the ground on one frame every 10 seconds. It needs about 1.5 GB of extra memory. Smoke detection is not included: it gave too many false alarms (docs/qa/detection-check-2.md).
 
 It cuts each frame into 6 overlapping tiles so small people are found, and analyses 1 frame a second on a laptop processor (5 with an NVIDIA GPU). That's enough to place people on the map: they move a few metres a second. Fly high enough that a person is at least 15–20 pixels tall in the picture; smaller people are missed. `dfine-m` finds a few more people and is about 1.6 times slower; use it on a fast desktop or a GPU.
 

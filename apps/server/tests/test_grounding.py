@@ -95,10 +95,10 @@ def test_install_registers_the_hazard_model_with_its_vocabulary(tmp_path, monkey
                                                                                    else model))
     path = catalogue.install(spec.id, tmp_path)
     [m] = json.loads(path.read_text())["models"]
-    assert m["format"] == "grounding" and m["classes"] == ["person_lying", "smoke"]
+    assert m["format"] == "grounding" and m["classes"] == ["person_lying"]  # smoke left out (D78)
     assert (tmp_path / m["extra"]["vocab"]).read_bytes() == vocab
     # The station builds it from the registry (checksums checked) and runs it beside the person model.
     monkeypatch.setattr(grounding, "new_session", lambda ort, path: FakeSession())
     reg = tmp_path / "registry.json"
     det = get_detector("test-marker", str(reg), hazard="gdino-tiny")
-    assert isinstance(det, WithHazards) and det.hazard.classes == ["person_lying", "smoke"]
+    assert isinstance(det, WithHazards) and det.hazard.classes == ["person_lying"]

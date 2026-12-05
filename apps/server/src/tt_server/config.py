@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     detector: str = "test-marker"
     model_registry: str = ""
     model_dir: str = ""
-    # A second, slower model for falls and smoke (A4, A9), run on one frame every `hazard_every_s` seconds. Empty: off.
+    # A second, slower model for falls (A4), run on one frame every `hazard_every_s` seconds. Empty: off.
     hazard_detector: str = ""
     hazard_every_s: float = 10.0
     release_build: bool = False
