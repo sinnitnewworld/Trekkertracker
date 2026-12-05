@@ -49,7 +49,7 @@ Before any of them: give the station a fixed address in the site router (for exa
 2. Install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/) and start it. In its Settings:
    - **Resources:** give it at least 4 CPUs and 6 GB of memory; 8 CPUs and 8 GB if the Mac has 12 or more processor threads and 16 GB (detection runs faster).
    - **Advanced:** turn on **Allow privileged port mapping** (asks for your password). Without it the station only answers on the Mac itself and phones get "connection reset".
-   - **General:** turn on **Start Docker Desktop when you sign in**.
+   - **General:** optional; the station's sign-in item opens Docker Desktop by itself.
 3. Copy this repository onto the Mac, open **Terminal** in it and run (as yourself, not with sudo):
    ```
    deploy/field-station/install-mac.sh

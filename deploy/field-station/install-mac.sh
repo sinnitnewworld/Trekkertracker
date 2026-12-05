@@ -88,7 +88,7 @@ elif [ "$DRY" = 1 ]; then
 else
   die "install Docker Desktop for Mac (docker.com/products/docker-desktop), start it, wait until it says it is running, then run this again"
 fi
-note "In Docker Desktop > Settings > General, turn on \"Start Docker Desktop when you sign in\""
+note "At sign-in the station opens Docker Desktop itself, then starts (you may also turn on Docker Desktop > Settings > General > \"Start Docker Desktop when you sign in\")"
 
 # ------------------------------------------------------------------ 3. the software and its settings
 step "Copying the software to $TT_HOME"
@@ -179,14 +179,21 @@ agent() {  # agent NAME "<ProgramArguments strings>" "<extra keys>"
     '<plist version="1.0"><dict>' \
     "<key>Label</key><string>org.trekkertracker.station.$1</string>" \
     "<key>ProgramArguments</key><array>$2</array>" "$3" \
+    "<key>EnvironmentVariables</key><dict><key>PATH</key><string>$(xml "$AGENT_PATH")</string></dict>" \
     "<key>StandardOutPath</key><string>$(xml "$TT_HOME/$1.log")</string>" \
     "<key>StandardErrorPath</key><string>$(xml "$TT_HOME/$1.log")</string>" \
     '</dict></plist>'
 }
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 s() { for x in "$@"; do printf '<string>%s</string>' "$(xml "$x")"; done; }
-# Docker Desktop starts at sign-in; the station waits for it, then starts (containers also restart by themselves).
-start_cmd="for i in \$(seq 1 120); do docker info >/dev/null 2>&1 && break; sleep 5; done; '$CLI' start"
+# Sign-in items get a bare PATH (/usr/bin:/bin...), and Docker Desktop puts `docker` in ~/.docker/bin or
+# /usr/local/bin, so give them the folder where docker is now, plus the usual ones (found on the first real Mac
+# install: the start item failed with "docker: command not found", and so would the backup).
+docker_dir="$(dirname "$(command -v docker 2>/dev/null || echo /usr/local/bin/docker)")"
+AGENT_PATH="$docker_dir:$HOME/.docker/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# At sign-in: open Docker Desktop (whether or not its own "start when you sign in" is on), wait for it, then start
+# the station. Containers also restart by themselves once Docker is up.
+start_cmd="open -g -a Docker >/dev/null 2>&1 || true; for i in \$(seq 1 120); do docker info >/dev/null 2>&1 && break; sleep 5; done; '$CLI' start"
 start_plist="$(agent start "$(s /bin/bash -c "$start_cmd")" '<key>RunAtLoad</key><true/>')"
 backup_plist="$(agent backup "$(s "$CLI" backup)" \
   '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>30</integer></dict>')"
