@@ -17,7 +17,7 @@ For trying the software, not for a real site: the passwords in `try.env` are pub
    ```
    docker compose --env-file try.env exec app python -m tt_server.demo
    ```
-   It prints the usernames, the authenticator secrets (add them to an authenticator app), the guide PIN and wristband codes.
+   It prints the usernames, the authenticator secrets (add them to an authenticator app: you log in with username and password, and risky actions such as publishing settings or exporting evidence ask for the 6-digit code), the guide PIN and wristband codes.
 5. Open **https://localhost:8443**. The browser warns that the certificate isn't trusted: that's the station's own certificate, so continue to the site. Then follow the acceptance checklist, [docs/qa/uat-checklist.md](../../docs/qa/uat-checklist.md).
 
 Stop it with `docker compose --env-file try.env stop`; start again with `... up -d`. Remove everything, including the demo data, with `docker compose --env-file try.env down --volumes`.

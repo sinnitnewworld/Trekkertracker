@@ -195,11 +195,12 @@ export function PlanTrekCard({ siteId, onDone }: { siteId: string; onDone: () =>
           </div>
         )}
 
-        {prompt}
         <div><Button type="submit" variant="primary" disabled={!trail?.route || !(Number(size) > 0) || !(Number(hours) > 0)}>Schedule trek</Button></div>
         {msg && <p className={`notice ${msg.ok ? 'is-ok' : 'is-error'}`} role="status">{msg.text}</p>}
         <p className="muted text-small">{cat.data?.about} List checked {cat.data?.checked}.</p>
       </form>
+      {/* Outside the form: a form inside a form is ignored by the browser. */}
+      {prompt}
     </Card>
   );
 }

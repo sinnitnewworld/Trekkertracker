@@ -99,7 +99,7 @@ class AuthSession(Base):
     user_id: Mapped[uuid.UUID] = fk("platform.user.id")
     token_hash: Mapped[str] = mapped_column(String(128), unique=True)
     device_id: Mapped[uuid.UUID | None] = fk("platform.device_enrolment.id", nullable=True)
-    method: Mapped[str] = mapped_column(String(16))  # password_totp | pin
+    method: Mapped[str] = mapped_column(String(16))  # password | password_totp | pin
     created_at: Mapped[datetime] = created()
     expires_at: Mapped[datetime] = ts(nullable=False)
     last_stepup_at: Mapped[datetime | None] = ts()

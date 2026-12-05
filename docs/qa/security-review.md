@@ -8,7 +8,7 @@ Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code r
 |---|---|---|
 | Every API route has a login, key or token check | Pass. A script listed every route without a permission dependency; each one either checks inside (video overlay WebSocket, satellite gateway, media server hook, `/metrics`) or is public by design (login, PIN login, Tracker App start with a wristband code, health, CSV template, upload discovery). | Route scan in this review |
 | Records from another site can't be read or changed | Pass after fixes (below). Path ids are checked against the site, draft or company account. | `test_security.py`, `test_aerial.py`, `test_r3.py` |
-| Passwords and codes | Argon2 hashes; authenticator code at login; wrong passwords, codes and PINs throttled; PIN locks after five wrong tries. | `test_auth_api.py`, `test_security.py` |
+| Passwords and codes | Argon2 hashes; username and password at login (D76; a station can also require the authenticator code there); wrong passwords, codes and PINs throttled; PIN locks after five wrong tries. | `test_auth_api.py`, `test_security.py` |
 | Step-up for risky actions | Publishing the map, people and roles, exports, keys ask for the authenticator code again. Escalating an alert never does (a delay could cost a life). | `test_auth_api.py`, `test_roles.py` |
 | Sessions and CSRF | Session cookie is `HttpOnly`, `SameSite=Strict`, `Secure` when configured. Strict same-site cookies are not sent from other sites, which also blocks cross-site WebSocket hijacking. No CORS: screens and API share one origin. | `api/session.py` |
 | Booking partners | API keys hashed; rate limit per key; closed schema; personal data refused; idempotency keys. | `test_booking_checkin.py`, `test_security.py` |

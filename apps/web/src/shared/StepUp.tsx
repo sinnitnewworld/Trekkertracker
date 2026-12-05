@@ -3,7 +3,8 @@ import { Button, TextField } from '@trekker-tracker/ui';
 import { ApiError, api } from './api';
 
 /** Settings changes, exports and approvals need a fresh authenticator code (T-ROLE-4). `run(fn)` tries the action;
- * if the server asks for a fresh code, the prompt appears, and the action runs again once the code is accepted. */
+ * if the server asks for a fresh code, the prompt appears, and the action runs again once the code is accepted.
+ * The prompt is a form: render it outside any other form (a form inside a form is ignored by the browser). */
 export function useStepUp() {
   const [asking, setAsking] = useState(false);
   const [code, setCode] = useState('');

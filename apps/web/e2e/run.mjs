@@ -108,7 +108,6 @@ async function loginDashboard(page, role = 'operator') {
   await page.goto('/');
   await page.getByLabel('Username').fill(u.username);
   await page.getByLabel('Password').fill(demo.password);
-  await page.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.getByRole('heading', { name: /^Today/ }).waitFor();
 }
@@ -118,13 +117,14 @@ try {
   const desk = await context({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const d = await desk.newPage();
 
-  await check('dashboard: wrong code is refused with a clear message', async () => {
+  await check('dashboard: username and password only, no code box; a wrong password is refused clearly', async () => {
     await d.goto('/');
     await d.getByLabel('Username').fill(demo.users.operator.username);
-    await d.getByLabel('Password').fill(demo.password);
-    await d.getByLabel('Code from your authenticator app').fill('000000');
+    await d.getByLabel('Password').waitFor();
+    if (await d.getByLabel('Code from your authenticator app').count()) throw new Error('code box shown at login');
+    await d.getByLabel('Password').fill('not-the-password');
     await d.getByRole('button', { name: 'Log in' }).click();
-    await d.getByRole('alert').filter({ hasText: 'Wrong username, password or code' }).waitFor();
+    await d.getByRole('alert').filter({ hasText: 'Wrong username or password' }).waitFor();
   });
 
   await check('dashboard: operator logs in and sees the late and off-trail alerts', async () => {
@@ -460,7 +460,6 @@ try {
     await pl.goto('/pilot.html');
     await pl.getByLabel('Username').fill(u.username);
     await pl.getByLabel('Password').fill(demo.password);
-    await pl.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
     await pl.getByRole('button', { name: 'Log in' }).click();
     await pl.getByText('Start a patrol').waitFor();
     await fillStart('12');
@@ -573,7 +572,6 @@ try {
     await page.goto(path);
     await page.getByLabel('Username').fill(u.username);
     await page.getByLabel('Password').fill(demo.password);
-    await page.getByLabel('Code from your authenticator app').fill(totp(u.totp_secret));
     await page.getByRole('button', { name: 'Log in' }).click();
   }
 
@@ -607,7 +605,8 @@ try {
   /** Settings changes may ask for a fresh authenticator code; enter it if asked. */
   async function stepUpIfAsked(page, role) {
     const form = page.getByRole('form', { name: "Confirm it's you" });
-    if (await form.isVisible().catch(() => false)) {
+    // Since D76 a login alone isn't a step-up, so the form usually comes; give it a moment to appear.
+    if (await form.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
       await form.getByLabel('Code from your authenticator app').fill(totp(demo.users[role].totp_secret));
       await form.getByRole('button', { name: 'Confirm' }).click();
     }

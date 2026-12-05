@@ -185,6 +185,12 @@ Recorded after the QA pass, so the documents match the code. Each one replaces p
 - **Decision:** The device token is also given as a setup link, `https://<station>/checkpoint.html#device=<token>`, drawn as a QR code: on the dashboard when a site lead adds a phone, and in the terminal by `trekker-station add-phone` (`tt-admin enrol-device --link-base`). The token sits after `#`, so the browser never sends it to the station or the proxy logs; the Checkpoint page saves it and removes it from the address bar and history. Typing the code, or pasting the link, still works.
 - **Consequences:** Setting up a phone is one scan. A photo of the QR code is as good as the code itself, so it is shown once, like the code, and a lost phone is revoked as before (E-ID-5). The phone must trust the station's certificate first, or the link opens on a warning page.
 
+### ADR-033 — Staff log in with a password; the code is kept for risky actions
+- **Status:** Accepted (5 Dec 2026). Records PRD D76; changes TRD T-SEC-1 (login) and keeps T-ROLE-4 (step-up) as is.
+- **Context:** The station runs on its own Wi-Fi, mostly offline. Asking for an authenticator code at every login confused the first users and slows the start of a shift, while the actions that really need protecting already ask for a fresh code.
+- **Decision:** `POST /session/login` needs username and password; `totp` is optional. If a right code is given, the session also counts as stepped up. Risky actions (the `STEP_UP` set) still need a code within the last 10 minutes; alerts and incidents never do. `login_code_required` (env `TT_LOGIN_CODE_REQUIRED`) brings back the code at every login; then a login without it gets `401 code_required` and the screen shows the code box.
+- **Consequences:** A stolen password alone opens the dashboard view and alert handling, but not settings, people, exports or erasure. Wrong passwords are throttled as before. Every staff member still sets up the authenticator app, for the risky actions.
+
 ### Still to build before a live site (not changed by these records)
 - Signed update bundles delivered through sync or USB (TRD T-OPS-2); today `trekker-station update` installs from a folder you trust.
 - A client certificate for field ↔ cloud sync (TRD T-SEC-3), if the cloud is used. Today each station uses a revocable token.

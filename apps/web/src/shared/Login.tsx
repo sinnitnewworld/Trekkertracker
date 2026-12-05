@@ -10,6 +10,8 @@ export function Login({ onDone, languages = false }: { onDone: (me: Me) => void;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [totp, setTotp] = useState('');
+  // Username and password are enough (D76). The code box shows only if this station also asks for it at login.
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -18,9 +20,11 @@ export function Login({ onDone, languages = false }: { onDone: (me: Me) => void;
     setBusy(true);
     setError(null);
     try {
-      onDone(await api<Me>('/app/v1/session/login', { method: 'POST', json: { username, password, totp } }));
+      onDone(await api<Me>('/app/v1/session/login', { method: 'POST', json: { username, password, totp: needCode ? totp : null } }));
     } catch (err) {
-      setError((err as ApiError).problem.title);
+      const { code, title } = (err as ApiError).problem;
+      if (code === 'code_required') setNeedCode(true);
+      setError(title);
     } finally {
       setBusy(false);
     }
@@ -40,8 +44,10 @@ export function Login({ onDone, languages = false }: { onDone: (me: Me) => void;
               onChange={(e) => setUsername(e.target.value)} required />
             <TextField id="password" label={t('Password')} type="password" autoComplete="current-password" value={password}
               onChange={(e) => setPassword(e.target.value)} required />
-            <TextField id="totp" label={t('Code from your authenticator app')} inputMode="numeric" autoComplete="one-time-code"
-              mono value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} maxLength={8} required />
+            {needCode && (
+              <TextField id="totp" label={t('Code from your authenticator app')} inputMode="numeric" autoComplete="one-time-code"
+                mono value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} maxLength={8} required />
+            )}
             {error && <p className="notice is-error" role="alert">{error}</p>}
             <Button type="submit" variant="primary" loading={busy} block>{t('Log in')}</Button>
           </div>

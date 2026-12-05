@@ -531,7 +531,7 @@ Design: [architecture doc 12](architecture/12-test-drones.md).
 
 | ID | Requirement | Priority |
 |---|---|---|
-| T-SEC-1 | Staff log in with a password and TOTP. Field station sessions work offline using locally cached, hashed credentials synced from the cloud. | P0 |
+| T-SEC-1 | Staff log in with a password; the TOTP code is asked for risky actions (T-ROLE-4), and at login too if a station turns that on (D76). Field station sessions work offline using locally cached, hashed credentials synced from the cloud. | P0 |
 | T-SEC-2 | Every endpoint passes through a permission check against the caller's role assignments and scopes (D61, §10.8). | P0 |
 | T-SEC-3 | **Node enrolment:** each field station, Checkpoint App and Tracker App session is enrolled with a one-time code and receives a revocable token. The field station also receives a client certificate for sync. | P0 |
 | T-SEC-4 | All traffic uses TLS, including on the field LAN (the field station's local CA is installed on enrolled devices). RTMP on the LAN is protected by per-stream keys. | P0 |

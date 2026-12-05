@@ -10,7 +10,7 @@ Conventions: [README §2](README.md#2-common-conventions). The **Perm** column u
 
 | Method | Path | Perm | Purpose |
 |---|---|---|---|
-| POST | `/session/login` | — | `{username, password, totp}` → session cookie (HttpOnly, SameSite=Strict). Works offline against cached verifiers (TRD T-SEC-1). |
+| POST | `/session/login` | — | `{username, password, totp?}` → session cookie. `totp` is optional (D76); a right code also counts as step-up. With `login_code_required` on, a login without it gets `401 code_required`. (HttpOnly, SameSite=Strict). Works offline against cached verifiers (TRD T-SEC-1). |
 | POST | `/session/logout` | any | End session |
 | GET | `/session/me` | any | User, site, permissions, active shift |
 | POST | `/session/supervisor-check` | `checkin` | `{username, pin}` of a site lead → override token valid 10 min (D28). Verified on the station. Pass it as `override_token` in `/checkin/batch`. |

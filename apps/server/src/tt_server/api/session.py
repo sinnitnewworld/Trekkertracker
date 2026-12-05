@@ -22,7 +22,9 @@ router = APIRouter(prefix="/app/v1/session", tags=["session"])
 class LoginIn(BaseModel):
     username: str
     password: str
-    totp: str = Field(min_length=6, max_length=8)
+    # Optional (D76): only needed when the station asks for it at login. Given and right, it also counts as a
+    # step-up, so risky actions don't ask again for a few minutes.
+    totp: str | None = Field(default=None, max_length=8)
 
 
 class PinIn(BaseModel):
@@ -76,13 +78,17 @@ def _set_cookie(response: Response, token: str) -> None:
 def login(body: LoginIn, response: Response, db: Session = Depends(get_session)):
     _throttled(db, "login.failed", body.username[:64])
     user = db.scalars(select(User).where(User.username == body.username)).first()
-    if not _usable(user) or not verify_secret(user.password_hash, body.password) or not verify_totp(
-        user.totp_secret, body.totp
+    code = (body.totp or "").strip()
+    if not code and get_settings().login_code_required:
+        raise problem(status.HTTP_401_UNAUTHORIZED, "code_required", "This station also needs the authenticator code")
+    if not _usable(user) or not verify_secret(user.password_hash, body.password) or (
+        code and not verify_totp(user.totp_secret, code)
     ):
         audit.record(db, action="login.failed", actor_kind="user", actor_id=body.username[:64])
         db.commit()
-        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong username, password or code")
-    token = _open_session(db, user, "password_totp", None, get_settings().session_hours)
+        raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated",
+                      "Wrong username, password or code" if code else "Wrong username or password")
+    token = _open_session(db, user, "password_totp" if code else "password", None, get_settings().session_hours)
     audit.record(db, action="login", actor_kind="user", actor_id=str(user.id))
     db.commit()
     _set_cookie(response, token)

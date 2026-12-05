@@ -30,6 +30,33 @@ def test_login_needs_password_and_code(client, make):
     assert client.get("/app/v1/session/me").json()["user_id"] == str(u.id)
 
 
+def test_password_alone_logs_in_but_risky_actions_ask_for_the_code(client, make):  # D76
+    _add_probe_routes(client)
+    site = make.site()
+    lead, secret = make.user()
+    make.grant(lead, "site_lead", "site", site)
+    assert client.post("/app/v1/session/login", json={"username": lead.username, "password": "wrong"}).json()[
+        "title"] == "Wrong username or password"
+    assert client.post("/app/v1/session/login", json={"username": lead.username,
+                                                      "password": "correct horse"}).status_code == 200
+    # Alerts and incidents work straight away; publishing settings asks for the authenticator code first.
+    assert client.post(f"/probe/{site.id}/escalate").status_code == 200
+    r = client.post(f"/probe/{site.id}/publish")
+    assert r.status_code == 403 and r.json()["code"] == "step_up_required"
+    assert client.post("/app/v1/session/stepup", json={"totp": totp_now(secret)}).status_code == 204
+    assert client.post(f"/probe/{site.id}/publish").status_code == 200
+
+
+def test_a_station_can_still_ask_for_the_code_at_login(client, make, monkeypatch):  # D76
+    from tt_server.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "login_code_required", True)
+    u, secret = make.user()
+    r = client.post("/app/v1/session/login", json={"username": u.username, "password": "correct horse"})
+    assert r.status_code == 401 and r.json()["code"] == "code_required"
+    assert login(client, u, secret).status_code == 200
+
+
 def test_errors_use_problem_details(client):
     r = client.get("/app/v1/session/me")
     assert r.status_code == 401

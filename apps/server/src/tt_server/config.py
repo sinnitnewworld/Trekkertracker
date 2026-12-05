@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Mark the session cookie Secure. Turn on wherever the app is served over HTTPS (T-SEC-4); off only for plain
     # HTTP on a test machine.
     cookie_secure: bool = False
+    # Staff log in with username and password. Set true to also ask for the authenticator code at login (D76).
+    # Risky actions always ask for the code (step-up, T-ROLE-4), whatever this says.
+    login_code_required: bool = False
     # Step-up window for sensitive actions (T-ROLE-4).
     stepup_minutes: int = 10
     # Guide PIN lock-out (T-ROLE-5).

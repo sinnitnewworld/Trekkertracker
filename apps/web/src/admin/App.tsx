@@ -90,9 +90,9 @@ function SitesPage() {
           <TextField id="site-epsg" label="UTM zone (EPSG code)" inputMode="numeric" value={epsg} onChange={(e) => setEpsg(e.target.value.replace(/\D/g, ''))}
             hint="For distances in metres. Most of Karnataka: 32643 (zone 43N). East of 78° E: 32644." required />
           <div><Button type="submit" variant="primary" disabled={name.trim().length < 2}>Add site</Button></div>
-          {prompt}
           <Note m={msg} />
         </form>
+        {prompt}
       </Card>
     </div>
   );
@@ -169,7 +169,7 @@ function CredsView({ c }: { c: Creds }) {
         <dt>Temporary password</dt><dd className="text-data">{c.password}</dd>
         <dt>Authenticator key</dt><dd className="text-data">{c.totp_secret}</dd>
       </dl>
-      <p className="muted text-small">They scan the picture with an authenticator app (or type the key), then log in with the password and the 6-digit code.</p>
+      <p className="muted text-small">They log in with the username and password. They also scan the picture with an authenticator app (or type the key): risky actions, like publishing settings or exporting evidence, ask for its 6-digit code. It works offline.</p>
     </div>
   );
 }
@@ -227,9 +227,9 @@ function PeoplePage({ meId }: { meId: string }) {
                 </label>
               )}
               <div><Button type="submit" variant="primary">Add and make a login</Button></div>
-              {prompt}
               <Note m={msg} />
             </form>
+            {prompt}
           </Card>
       </DashboardGrid>
     </div>
