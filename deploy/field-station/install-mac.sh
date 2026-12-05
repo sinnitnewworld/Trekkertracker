@@ -135,7 +135,29 @@ if [ "$DRY" = 0 ]; then
     i=$((i + 1)); [ "$i" -le 120 ] || die "the station didn't answer; see: $CLI logs"
     sleep 2
   done
-  note "The station answers on https://$IP"
+  # Docker Desktop publishes ports below 1024 (80, 443) only on this Mac's loopback until its privileged helper is
+  # on: https://localhost works, but https://$IP, and so every phone, gets "connection reset" (found on the first
+  # real Mac install, UAT I1c).
+  if curl -skf -o /dev/null --max-time 5 "https://$IP/health"; then
+    note "The station answers on https://$IP"
+  else
+    note "WARNING: the station answers on this Mac but NOT on https://$IP, so phones can't reach it."
+    note "  Fix: Docker Desktop > Settings > Advanced > turn on 'Allow privileged port mapping' (asks for your"
+    note "  password) > Apply & restart. The station starts again by itself; check with: $CLI status"
+  fi
+  # Make this Mac's browsers (Safari, Chrome) trust the station's own certificate authority. macOS asks to approve.
+  ca_tmp="$(mktemp)"
+  if docker cp trekker-station-proxy-1:/data/caddy/pki/authorities/local/root.crt "$ca_tmp" >/dev/null 2>&1 &&
+     security add-trusted-cert -r trustRoot -k "$HOME/Library/Keychains/login.keychain-db" "$ca_tmp"; then
+    cp "$ca_tmp" "$TT_HOME/station-ca.crt"
+    note "This Mac's browsers now trust the station's certificate (Firefox: import $TT_HOME/station-ca.crt)"
+  else
+    note "The station's certificate isn't trusted on this Mac yet: browsers will warn until you open"
+    note "  http://$IP/station-ca.crt and trust it in Keychain Access"
+  fi
+  rm -f "$ca_tmp"
+else
+  note "would check the station answers on https://$IP and make this Mac's browsers trust its certificate"
 fi
 
 step "Person detection"

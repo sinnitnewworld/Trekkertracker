@@ -46,7 +46,10 @@ Before any of them: give the station a fixed address in the site router (for exa
 ### B2. Mac (Intel or Apple silicon, macOS 13 or later)
 
 1. Turn on **FileVault** (System Settings → Privacy & Security → FileVault). The installer refuses a Mac without it unless you add `--allow-unencrypted` on a test machine.
-2. Install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/), start it, and in its Settings → Resources give it at least 4 CPUs and 6 GB of memory (8 GB if the Mac has 16 GB or more). Turn on **Start Docker Desktop when you sign in**.
+2. Install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/) and start it. In its Settings:
+   - **Resources:** give it at least 4 CPUs and 6 GB of memory; 8 CPUs and 8 GB if the Mac has 12 or more processor threads and 16 GB (detection runs faster).
+   - **Advanced:** turn on **Allow privileged port mapping** (asks for your password). Without it the station only answers on the Mac itself and phones get "connection reset".
+   - **General:** turn on **Start Docker Desktop when you sign in**.
 3. Copy this repository onto the Mac, open **Terminal** in it and run (as yourself, not with sudo):
    ```
    deploy/field-station/install-mac.sh
@@ -54,6 +57,7 @@ Before any of them: give the station a fixed address in the site router (for exa
    Same options as Linux: `--demo`, `--ip`, `--no-model`, `--dry-run`. Everything goes in `~/TrekkerStation`; the command is `~/TrekkerStation/bin/trekker-station`.
 4. Create the first admin: `~/TrekkerStation/bin/trekker-station first-admin ravi "Ravi Kumar"`
 5. macOS asks once whether Docker may accept incoming connections: choose **Allow**, or phones can't reach the station.
+6. The installer adds the station's certificate to the Mac's keychain (macOS asks you to approve), so Safari and Chrome open `https://localhost` without a warning. It also checks the station answers on the Mac's network address and says what to change if it doesn't.
 
 The station starts when you sign in, so set the Mac to sign in by itself after a restart only if it is kept somewhere safe; otherwise sign in after a power cut. It keeps the Mac awake while the station runs; keep it on the charger.
 
