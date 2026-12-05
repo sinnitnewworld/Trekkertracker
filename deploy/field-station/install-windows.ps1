@@ -113,7 +113,7 @@ function Keep([string]$name) {
     if ($l) { return $l.Substring($name.Length + 1) } else { return "" }
 }
 function Secret { $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); return (($b | ForEach-Object { $_.ToString("x2") }) -join "") }
-$pg = Keep "POSTGRES_PASSWORD"; if (-not $pg) { $pg = Secret }
+$pg = Keep "POSTGRES_PASSWORD"; $pgKept = [bool]$pg; if (-not $pg) { $pg = Secret }
 $mr = Keep "TT_MEDIA_READ_TOKEN"; if (-not $mr) { $mr = Secret }
 $mt = Keep "TT_METRICS_TOKEN"; if (-not $mt) { $mt = Secret }
 $detector = Keep "TT_DETECTOR"; if (-not $detector) { $detector = "test-marker" }
@@ -128,7 +128,7 @@ $lines = @(
 Run {
     [IO.File]::WriteAllLines($EnvFile, $lines)  # UTF-8 without a byte-order mark
     icacls $EnvFile /inheritance:r /grant:r "Administrators:F" "SYSTEM:F" | Out-Null
-    Note "Written (Administrators only); existing passwords kept"
+    if ($pgKept) { Note "Updated (Administrators only); existing passwords kept" } else { Note "Written with new random passwords (Administrators only)" }
 } "write $EnvFile with new random passwords (kept if it already exists), address $Ip"
 
 # ------------------------------------------------------------------ 4. build and start

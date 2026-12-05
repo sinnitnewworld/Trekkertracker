@@ -93,7 +93,10 @@ case "$cmd" in
     ;;
   demo)
     need_root
-    dc exec -T app python -m tt_server.demo --out /var/lib/trekker/data/demo.json >/dev/null
+    # Its request log goes to the error output; show it only if loading fails.
+    if ! log="$(dc exec -T app python -m tt_server.demo --out /var/lib/trekker/data/demo.json 2>&1 >/dev/null)"; then
+      printf '%s\n' "$log" >&2; die "the demo site didn't load"
+    fi
     install -m 600 /dev/null "$TT_HOME/demo-logins.json"
     dc exec -T app cat /var/lib/trekker/data/demo.json > "$TT_HOME/demo-logins.json"
     dc exec -T app rm -f /var/lib/trekker/data/demo.json

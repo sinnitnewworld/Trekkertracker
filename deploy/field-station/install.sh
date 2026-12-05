@@ -114,7 +114,7 @@ run rsync -a --delete --exclude .git --exclude node_modules --exclude dist --exc
 step "Settings ($ENV_FILE)"
 secret() { openssl rand -hex 24; }
 keep() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
-PG="$(keep POSTGRES_PASSWORD || true)"; PG="${PG:-$(secret)}"
+PG="$(keep POSTGRES_PASSWORD || true)"; PG_KEPT="$PG"; PG="${PG:-$(secret)}"
 MR="$(keep TT_MEDIA_READ_TOKEN || true)"; MR="${MR:-$(secret)}"
 MT="$(keep TT_METRICS_TOKEN || true)"; MT="${MT:-$(secret)}"
 SITE="$(keep TT_SITE_ID || true)"
@@ -138,7 +138,7 @@ if [ "$DRY" = 1 ]; then
   note "would write $ENV_FILE with new random passwords (kept if it already exists), address $IP"
 else
   umask 077; printf '%s\n' "$envtext" > "$ENV_FILE"; chmod 600 "$ENV_FILE"
-  note "Written; existing passwords kept"
+  if [ -n "$PG_KEPT" ]; then note "Updated; existing passwords kept"; else note "Written with new random passwords"; fi
 fi
 
 # ------------------------------------------------------------------ 4. build and start
