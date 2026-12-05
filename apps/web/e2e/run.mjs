@@ -83,7 +83,9 @@ async function check(name, fn) {
   }
 }
 
-const browser = await chromium.launch();
+// Optional, for a watchable recording: E2E_SLOWMO (ms between actions) and E2E_VIDEO (a folder for .webm files).
+const browser = await chromium.launch({ slowMo: Number(process.env.E2E_SLOWMO || 0) });
+const video = process.env.E2E_VIDEO;
 let vision = null;
 /** Stops the analysis runner and its children (uv starts python as a child). */
 function stopVision() {
@@ -91,7 +93,8 @@ function stopVision() {
 }
 const errors = [];
 async function context(opts) {
-  const ctx = await browser.newContext({ baseURL: base, ...opts });
+  const rec = video ? { recordVideo: { dir: video, size: opts.viewport && opts.viewport.width > 600 ? { width: 1280, height: 800 } : { width: 412, height: 860 } } } : {};
+  const ctx = await browser.newContext({ baseURL: base, ...opts, ...rec });
   ctx.on('page', (p) => {
     p.on('pageerror', (e) => errors.push(e.message));
     // The content security policy (T-SEC-9) must not block anything the screens need.
