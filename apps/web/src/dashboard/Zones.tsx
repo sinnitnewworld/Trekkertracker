@@ -11,7 +11,7 @@ export function ZonesCard({ siteId }: { siteId: string }) {
   const [selected, setSelected] = useState<string | undefined>();
   const z = data?.find((x) => x.zone_id === selected);
   return (
-    <Card span="full" title="Zones" loading={!data}>
+    <Card span="wide" title="Zones" loading={!data}>
       {data?.length === 0 ? <EmptyState icon="map" title="No published map" /> : data && (
         <div className="stack">
           <ZoneStrip selectedId={selected} onSelect={setSelected}

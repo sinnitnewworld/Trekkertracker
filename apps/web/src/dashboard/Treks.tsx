@@ -34,8 +34,10 @@ export function TreksPage({ siteId, canSchedule = false }: { siteId: string; can
         <h1 className="text-title">Treks today</h1>
         <Updated at={ov.updatedAt} error={ov.error} />
       </div>
+      {/* Organisers and their trails first: planning a trek is the first thing a site lead does. */}
+      {canSchedule && <PlanTrekCard siteId={siteId} onDone={async () => { setScheduled((n) => n + 1); await ov.reload(); }} />}
       {!ov.data && <Card loading />}
-      {ov.data?.treks.length === 0 && <Card><EmptyState icon="route" title="No treks today" text={canSchedule ? 'Schedule one below.' : 'Treks are scheduled by the site lead.'} /></Card>}
+      {ov.data?.treks.length === 0 && <Card><EmptyState icon="route" title="No treks today" text={canSchedule ? 'Plan one above from the trail list.' : 'Treks are scheduled by the site lead.'} /></Card>}
       {ov.data?.treks.map((t) => {
         const groups = ov.data!.groups.filter((g) => g.trek_id === t.id);
         const onTrail = groups.reduce((n, g) => n + g.on_trail, 0);
@@ -58,7 +60,6 @@ export function TreksPage({ siteId, canSchedule = false }: { siteId: string; can
         );
       })}
       <WearablesCard siteId={siteId} />
-      {canSchedule && <PlanTrekCard siteId={siteId} onDone={async () => { setScheduled((n) => n + 1); await ov.reload(); }} />}
       {canSchedule && <ScheduleCard siteId={siteId} onDone={ov.reload} refresh={scheduled} />}
     </div>
   );
@@ -143,10 +144,22 @@ function ReadinessPanel({ siteId, trekId }: { siteId: string; trekId: string }) 
   }
   if (!r.data) return null;
   const clockItem = r.data.items.find((i) => i.key === 'clock');
+  const item = (i: Readiness['items'][number]) => ({ label: i.label, state: i.state, detail: i.detail ?? undefined });
+  const todo = r.data.items.filter((i) => i.state !== 'ok');
+  const done = r.data.items.filter((i) => i.state === 'ok');
   return (
     <div className="stack">
       <h3 className="text-heading">Ready to start?</h3>
-      <ReadinessChecklist items={r.data.items.map((i) => ({ label: i.label, state: i.state, detail: i.detail ?? undefined }))} />
+      {/* Only what needs doing is listed; everything that is ready folds away. */}
+      {todo.length > 0
+        ? <ReadinessChecklist items={todo.map(item)} />
+        : <p className="notice is-ok">All {done.length} checks are ready.</p>}
+      {todo.length > 0 && done.length > 0 && (
+        <details>
+          <summary className="text-body-strong">{done.length} checks ready</summary>
+          <ReadinessChecklist items={done.map(item)} />
+        </details>
+      )}
       <div className="row">
         <a className="tt-btn tt-btn--secondary text-body-strong" href={siteUrl(siteId, `/treks/${trekId}/paper-pack`)} target="_blank" rel="noreferrer">Print paper pack</a>
         {clockItem?.state !== 'ok' && <Button onClick={checkClock}>The station time matches my phone: confirm clock</Button>}

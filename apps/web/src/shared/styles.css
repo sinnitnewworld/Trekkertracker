@@ -159,3 +159,8 @@ a { color: var(--brand); }
 .lang-picker { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
 .lang-picker .select { width: auto; min-height: var(--control-sm, 32px); font-size: 14px; }
 @media (pointer: coarse) { .lang-picker .select { min-height: var(--control-touch); } }
+
+/* Control room (Overview): on a tablet or phone the side column (alerts, live drone) comes before the map. */
+@media (max-width: 1023px) { .control-side { order: -1; } }
+/* The map card keeps its own height instead of stretching to the side column. */
+.tt-grid > .control-map { align-self: start; }

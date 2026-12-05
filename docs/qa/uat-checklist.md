@@ -28,6 +28,8 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 |---|---|---|---|---|
 | A1 | Platform admin, laptop | Open `/admin.html`, log in as `demo-platform-admin` | Sites page: the demo site, live, with retention and permission to fly | |
 | A1a | Any staff member, laptop | Log in with username and password only | No code box; the dashboard opens. Changing settings, people or exports then asks for the 6-digit code from the authenticator app (works with the phone offline) | |
+| A1b | Operator, laptop | Open Overview while a drone patrol is live | Map on the left; alerts and the drone's live video with boxes on the right, without scrolling on a 1440×900 screen | |
+| A1c | Site lead, laptop | Open Treks | **Plan a trek from the trail list** is the first card: pick an organiser, then a trail; each trek's readiness list shows only items still to do | |
 | A2 | Platform admin | People → Add a person "Ravi (operator)", username `ravi.op` | Asks for your code, then shows the login **once**: temporary password and a QR code for the authenticator app | |
 | A3 | Platform admin | Give Ravi the Operator role at the demo site | The role appears on his row | |
 | A4 | Platform admin | Companies → make an API key for Trek Co, then revoke it | The key is shown once; after revoking it shows "Revoked" | |

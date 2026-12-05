@@ -210,6 +210,10 @@ try {
     await d.goto('/#/treks');
     const ridge = d.getByRole('region', { name: /^Ridge trail/ });
     await ridge.getByText('Ready to start?').waitFor();
+    // Items still to do are listed; the ready ones fold away until opened.
+    await ridge.getByText('Background checks running').waitFor();
+    if (await ridge.getByText('Duty roster').isVisible()) throw new Error('ready items should be folded away');
+    await ridge.getByText(/^\d+ checks ready$/).click();
     await ridge.getByText('Duty roster').waitFor();
     const [pack] = await Promise.all([d.context().waitForEvent('page'), ridge.getByRole('link', { name: 'Print paper pack' }).click()]);
     await pack.getByRole('heading', { name: /Paper pack: Ridge trail/ }).waitFor();
