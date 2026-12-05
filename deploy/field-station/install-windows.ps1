@@ -124,7 +124,7 @@ $lines = @(
     "POSTGRES_PASSWORD=$pg", "TT_MEDIA_READ_TOKEN=$mr", "TT_METRICS_TOKEN=$mt",
     "TT_STATION_IP=$Ip", "TT_STATION_HOST=$HostName", "TT_NODE_ID=field:$($env:COMPUTERNAME.ToLower())",
     "TT_SITE_ID=$(Keep 'TT_SITE_ID')", "TT_GPU=$gpu", "TT_ACCEL=$accel", "TT_DETECTOR=$detector",
-    "TT_LIVE_FPS=$fps", "TT_NIGHT_RULE=true")
+    "TT_HAZARD_DETECTOR=$(Keep 'TT_HAZARD_DETECTOR')", "TT_LIVE_FPS=$fps", "TT_NIGHT_RULE=true")
 Run {
     [IO.File]::WriteAllLines($EnvFile, $lines)  # UTF-8 without a byte-order mark
     icacls $EnvFile /inheritance:r /grant:r "Administrators:F" "SYSTEM:F" | Out-Null

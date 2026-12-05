@@ -1,7 +1,10 @@
-"""Person-detection models the station can install (D74, T-AI-1/T-AI-2), pinned by revision and checksum.
+"""Detection models the station can install (D74, D78, T-AI-1/T-AI-2), pinned by revision and checksum.
 
     tt-admin model list
-    tt-admin model install [dfine-s | dfine-m] [--dir <folder>]
+    tt-admin model install [dfine-s | dfine-m | gdino-tiny] [--dir <folder>]
+
+`gdino-tiny` is the hazard model (falls and smoke, D78): set TT_HAZARD_DETECTOR=gdino-tiny to run it beside the
+person model on one frame every 10 seconds.
 
 The station needs internet once to download a model (from Hugging Face). The file is checked against the checksum
 below before it is registered; a different file is refused. Licences are on the approved list (D39). These are the
@@ -31,6 +34,13 @@ class CatalogueModel:
     input_size: int = 640
     tiles: tuple[int, int] = (3, 2)
     note: str = ""
+    format: str = "detr"
+    # Hazard model only: the phrase and minimum score for each class, and the vocabulary file it needs.
+    prompts: tuple[tuple[str, str, float], ...] = ()
+    vocab: tuple[str, str] | None = None  # (url, sha256)
+
+
+GDINO_REV = "ff690b0a8050566c290287545bd059350f3e9096"
 
 
 def _hf(repo: str, rev: str) -> str:
@@ -54,6 +64,17 @@ CATALOGUE: dict[str, CatalogueModel] = {m.id: m for m in [
         licence="Apache-2.0",
         source="D-FINE (Apache-2.0), ustc-community/dfine-medium-obj2coco, ONNX export by onnx-community",
         note="Finds a few more people; about 1.6x slower than small. For a GPU or a fast desktop"),
+    CatalogueModel(
+        id="gdino-tiny", title="Grounding DINO tiny: falls and smoke from short text prompts",
+        revision=GDINO_REV,
+        url=f"https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX/resolve/{GDINO_REV}/onnx/model.onnx",
+        sha256="267c8b00d269dc2dda0d8592812d3027abd5fb59f1cabf8e3d56f8fdf07f68ec", size_mb=686,
+        licence="Apache-2.0", input_size=800, tiles=(1, 1), format="grounding",
+        source="Grounding DINO (Apache-2.0), IDEA-Research/grounding-dino-tiny, ONNX export by onnx-community",
+        prompts=(("person_lying", "person lying on the ground", 0.5), ("smoke", "smoke", 0.35)),
+        vocab=(f"https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX/resolve/{GDINO_REV}/vocab.txt",
+               "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"),
+        note="Hazard model, not a person counter. About 4-5 s per look on 4 cores, so it looks every 10 s"),
 ]}
 DEFAULT = "dfine-s"
 
@@ -73,6 +94,19 @@ def _sha256(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def _fetch(model_id: str, url: str, sha256: str, final: pathlib.Path) -> None:
+    if final.exists() and _sha256(final) == sha256:
+        return
+    part = final.with_suffix(".part")
+    try:
+        _download(url, part)
+        if _sha256(part) != sha256:
+            raise ModelError(f"{model_id}: the downloaded file's checksum does not match; not installed")
+        part.replace(final)
+    finally:
+        part.unlink(missing_ok=True)
+
+
 def install(model_id: str, folder: str | pathlib.Path) -> pathlib.Path:
     """Download, check and register one catalogue model in `folder`/registry.json. Returns the registry path."""
     m = CATALOGUE.get(model_id)
@@ -81,20 +115,17 @@ def install(model_id: str, folder: str | pathlib.Path) -> pathlib.Path:
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     final = folder / f"{m.id}-{m.revision[:8]}.onnx"
-    if not (final.exists() and _sha256(final) == m.sha256):
-        part = final.with_suffix(".part")
-        try:
-            _download(m.url, part)
-            if _sha256(part) != m.sha256:
-                raise ModelError(f"{m.id}: the downloaded file's checksum does not match; not installed")
-            part.replace(final)
-        finally:
-            part.unlink(missing_ok=True)
+    _fetch(m.id, m.url, m.sha256, final)
     reg_path = folder / "registry.json"
     reg = json.loads(reg_path.read_text()) if reg_path.exists() else {"models": []}
     entry = {"id": m.id, "version": m.revision[:8], "file": final.name, "input_size": m.input_size,
              "classes": ["person"], "class_index": {"person": 0}, "licence": m.licence, "sha256": m.sha256,
-             "format": "detr", "tiles": list(m.tiles), "overlap": 0.2, "source": m.source}
+             "format": m.format, "tiles": list(m.tiles), "overlap": 0.2, "source": m.source}
+    if m.format == "grounding":
+        vocab = folder / f"{m.id}-{m.revision[:8]}-vocab.txt"
+        _fetch(m.id, m.vocab[0], m.vocab[1], vocab)
+        entry.update(classes=[c for c, _, _ in m.prompts], class_index=None, extra={
+            "vocab": vocab.name, "vocab_sha256": m.vocab[1], "prompts": {c: [p, th] for c, p, th in m.prompts}})
     reg["models"] = [x for x in reg["models"] if x.get("id") != m.id] + [entry]
     reg_path.write_text(json.dumps(reg, indent=2) + "\n")
     return reg_path

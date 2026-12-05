@@ -144,7 +144,8 @@ def _analyse_video(db: Session, up: Upload, patrol: Patrol, tz: str, detector: D
     db.flush()
     up.video_source_id = vs.id
     s = get_settings()
-    det = detector or get_detector(s.detector, s.model_registry, s.model_dir, s.release_build)
+    det = detector or get_detector(s.detector, s.model_registry, s.model_dir, s.release_build, s.hazard_detector,
+                       s.hazard_every_s)
     pipe = Pipeline(db, vs.id, det, pose_at=lambda f: pose_of(srt.at_offset(points, f.t - start.timestamp())),
                     live=False)
     n = 0

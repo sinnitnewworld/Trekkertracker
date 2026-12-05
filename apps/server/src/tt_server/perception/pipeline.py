@@ -141,7 +141,8 @@ class Pipeline:
             geom=func.ST_SetSRID(func.ST_MakePoint(p.lon, p.lat), 4326) if p else None,
             geo_quality=p.quality if p else "none", error_radius_m=p.error_radius_m if p else None,
             placement=p.method if p else None, zone_id=zone_id, instruction_id=ctx["id"] if ctx else None,
-            model_id=self.detector.model_id, model_version=self.detector.model_version, evidence_id=evidence_id)
+            model_id=(d.model or (self.detector.model_id, self.detector.model_version))[0],
+            model_version=(d.model or (self.detector.model_id, self.detector.model_version))[1], evidence_id=evidence_id)
         self.db.add(o)
         self.stats["observations"] += 1
         if o.cls != "person":  # fall, wildlife, fire, smoke, obstruction: alert at once, not at the end of the scan

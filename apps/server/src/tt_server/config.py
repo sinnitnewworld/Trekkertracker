@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     detector: str = "test-marker"
     model_registry: str = ""
     model_dir: str = ""
+    # A second, slower model for falls and smoke (A4, A9), run on one frame every `hazard_every_s` seconds. Empty: off.
+    hazard_detector: str = ""
+    hazard_every_s: float = 10.0
     release_build: bool = False
     # Live analysis rate and size (T-VID-2). Frames are dropped, never queued, when the station can't keep up.
     live_fps: float = 1.0  # a laptop processor (D74); 5 with an NVIDIA GPU

@@ -119,6 +119,7 @@ MR="$(keep TT_MEDIA_READ_TOKEN || true)"; MR="${MR:-$(secret)}"
 MT="$(keep TT_METRICS_TOKEN || true)"; MT="${MT:-$(secret)}"
 SITE="$(keep TT_SITE_ID || true)"
 DETECTOR="$(keep TT_DETECTOR || true)"; DETECTOR="${DETECTOR:-test-marker}"
+HAZARD="$(keep TT_HAZARD_DETECTOR || true)"
 FPS="$(keep TT_LIVE_FPS || true)"; [ -n "$FPS" ] || { [ "$GPU" = 1 ] && FPS=5 || FPS=1; }
 ACCEL=cpu; [ "$GPU" = 1 ] && ACCEL=cuda
 envtext="# Written by install.sh. Keep private: it holds the station's passwords.
@@ -132,6 +133,7 @@ TT_SITE_ID=$SITE
 TT_GPU=$GPU
 TT_ACCEL=$ACCEL
 TT_DETECTOR=$DETECTOR
+TT_HAZARD_DETECTOR=$HAZARD
 TT_LIVE_FPS=$FPS
 TT_NIGHT_RULE=true"
 if [ "$DRY" = 1 ]; then

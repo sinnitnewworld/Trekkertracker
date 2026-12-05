@@ -36,6 +36,7 @@ class Detection:
     confidence: float
     bbox: tuple[float, float, float, float]  # pixels: x1, y1, x2, y2
     track_id: int | None = None
+    model: tuple[str, str] | None = None  # (id, version) when several models run side by side
 
 
 class Detector(Protocol):
@@ -389,8 +390,18 @@ def resolve_model(name: str, registry: str = "", model_dir: str = "", release: b
     return entry
 
 
-def get_detector(name: str, registry: str = "", model_dir: str = "", release: bool = False) -> Detector:
-    """`test-marker`, or a model id from the registry manifest."""
+def get_detector(name: str, registry: str = "", model_dir: str = "", release: bool = False, hazard: str = "",
+                 hazard_every_s: float = 10.0) -> Detector:
+    """`test-marker`, or a model id from the registry manifest. With `hazard`, that model also looks at one frame
+    every `hazard_every_s` seconds for falls and smoke (see grounding.py)."""
+    det = _one_detector(name, registry, model_dir, release)
+    if not hazard:
+        return det
+    from .grounding import WithHazards  # noqa: PLC0415
+    return WithHazards(det, _one_detector(hazard, registry, model_dir, release), hazard_every_s)
+
+
+def _one_detector(name: str, registry: str, model_dir: str, release: bool) -> Detector:
     if name == "test-marker":
         if release:
             raise ModelError("test-marker is test-only and cannot run in a release build")
@@ -399,6 +410,9 @@ def get_detector(name: str, registry: str = "", model_dir: str = "", release: bo
     where = pathlib.Path(model_dir or pathlib.Path(registry).parent)
     if entry.format == "detr":
         return DetrOnnxDetector(entry, where)
+    if entry.format == "grounding":
+        from .grounding import GroundingDetector  # noqa: PLC0415
+        return GroundingDetector(entry, where)
     if entry.format != "yolo":
         raise ModelError(f"{entry.id}: unknown model format {entry.format}")
     return OnnxDetector(entry, where)

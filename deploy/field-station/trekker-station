@@ -74,14 +74,20 @@ case "$cmd" in
   admin) dc exec app tt-admin "$@" ;;
   model)
     case "${1:-list}" in
-      list) dc exec -T app tt-admin model list; say ""; say "In use now: $(setting TT_DETECTOR || true)" ;;
+      list) dc exec -T app tt-admin model list; say ""; say "In use now: $(setting TT_DETECTOR || true) $(setting TT_HAZARD_DETECTOR || true)" ;;
       install)
         need_root
         id="${2:-dfine-s}"
         dc exec -T app tt-admin model install "$id" || die "the model wasn't installed (it needs internet once)"
-        set_setting TT_DETECTOR "$id"
-        dc up -d
-        say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+        if [ "$id" = gdino-tiny ]; then
+          set_setting TT_HAZARD_DETECTOR "$id"
+          dc up -d
+          say "Fall and smoke checks are on: $id looks at one frame every 10 seconds beside the person model."
+        else
+          set_setting TT_DETECTOR "$id"
+          dc up -d
+          say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+        fi
         ;;
       *) die "usage: trekker-station model [list | install <id>]" ;;
     esac

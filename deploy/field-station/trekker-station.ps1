@@ -3,7 +3,7 @@ Day-to-day commands for a field station on Windows (TRD T-OPS-1, D74). The same 
 Linux and macOS. Installed as C:\TrekkerStation\bin\trekker-station.ps1 by install-windows.ps1.
 
   trekker-station status | logs [service] | start | stop | restart
-  trekker-station model [list | install <id>]                person-detection model (D74; internet once)
+  trekker-station model [list | install <id>]                detection models (D74, D78; internet once)
   trekker-station first-admin <username> "<Display name>"   first platform admin (asks for a password)
   trekker-station demo                                       load the demo site, save the demo logins
   trekker-station add-phone "<name>"                         set up a checkpoint phone: shows a QR code to scan (D75)
@@ -92,9 +92,15 @@ switch ($Command) {
         elseif ($action -eq "install") {
             $id = if ($Rest.Count -ge 2) { $Rest[1] } else { "dfine-s" }
             try { Dc exec -T app tt-admin model install $id } catch { Die "the model wasn't installed (it needs internet once)" }
-            Set-Setting "TT_DETECTOR" $id
-            Dc up -d
-            Say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+            if ($id -eq "gdino-tiny") {
+                Set-Setting "TT_HAZARD_DETECTOR" $id
+                Dc up -d
+                Say "Fall and smoke checks are on: $id looks at one frame every 10 seconds beside the person model."
+            } else {
+                Set-Setting "TT_DETECTOR" $id
+                Dc up -d
+                Say "Person detection now uses $id. Check this machine's speed: trekker-station admin benchmark --video <clip> --detector $id --fps 1"
+            }
         } else { Die "usage: trekker-station model [list | install <id>]" }
     }
     "first-admin" {

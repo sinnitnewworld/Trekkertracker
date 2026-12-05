@@ -105,6 +105,7 @@ MR="$(keep TT_MEDIA_READ_TOKEN || true)"; MR="${MR:-$(secret)}"
 MT="$(keep TT_METRICS_TOKEN || true)"; MT="${MT:-$(secret)}"
 SITE="$(keep TT_SITE_ID || true)"
 DETECTOR="$(keep TT_DETECTOR || true)"; DETECTOR="${DETECTOR:-test-marker}"
+HAZARD="$(keep TT_HAZARD_DETECTOR || true)"
 FPS="$(keep TT_LIVE_FPS || true)"; FPS="${FPS:-1}"
 envtext="# Written by install-mac.sh. Keep private: it holds the station's passwords.
 POSTGRES_PASSWORD=$PG
@@ -117,6 +118,7 @@ TT_SITE_ID=$SITE
 TT_GPU=0
 TT_ACCEL=cpu
 TT_DETECTOR=$DETECTOR
+TT_HAZARD_DETECTOR=$HAZARD
 TT_LIVE_FPS=$FPS
 TT_NIGHT_RULE=true"
 if [ "$DRY" = 1 ]; then
