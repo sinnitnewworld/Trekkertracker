@@ -158,7 +158,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | F-DRN-13 | Analysis of 360° recordings after landing (Avata 360) as extra coverage near the drone; coverage counted only  | Not built | 360° analysis waits for TQ8 (.OSV conversion). Upload gives a clear message |
 | F-DRN-14 | Per-drone profiles for both test drones: flight time, weather limits, lens, regulatory class, FPV observer rul | Partly built | Profiles for both drones shipped; values need confirming in V1–V7 field checks |
 | F-DRN-15 | **Pilot web page**: next patrol instruction, Start scan and I'm elsewhere, on any phone, tablet or laptop; the | Built and tested | Pilot web page (e2e pilot) |
-| F-AI-1 | Live analysis of incoming video at a configurable frame rate | Built; needs hardware or footage to prove | Live analysis pipeline built; the installers download D-FINE small (D74, pilot only); not yet proven on your own trail footage |
+| F-AI-1 | Live analysis of incoming video at a configurable frame rate | Built; checked on one real clip | D-FINE small checked on the owner's sample clip (a road race, not a trek): clear people found, double boxes fixed ([detection check 1](detection-check-1.md)); still to prove on trek footage |
 | F-AI-2 | Periodic analysis of uploaded clips and images, queued | Built and tested | Queued upload analysis (test_aerial) |
 | F-AI-3 | Detections A1, A2, A3, A6, A7, A11 | Built; needs hardware or footage to prove | Rules built and tested with scripted detections; people found by D-FINE small (D74), not yet measured on your own trail footage |
 | F-AI-4 | Detections A4, A5, A8 | Partly built | A4/A5/A8 rules built and tested (test_r4); no hazard/animal model chosen |

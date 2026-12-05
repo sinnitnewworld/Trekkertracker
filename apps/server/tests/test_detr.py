@@ -160,3 +160,30 @@ def test_install_verifies_and_writes_the_registry(tmp_path, monkeypatch):
         catalogue.install(other, tmp_path)
     assert [x["id"] for x in json.loads((tmp_path / "registry.json").read_text())["models"]] == [spec.id]
     assert not list(tmp_path.glob("*.part"))
+
+
+class BoxesSession(FakeSession):
+    """Returns fixed person boxes (centre x, y, width, height as tile fractions) with fixed scores, in any tile."""
+
+    def __init__(self, found):
+        super().__init__()
+        self.found = found
+
+    def run(self, _names, feeds):
+        logits = np.full((1, 300, 80), -9.0, np.float32)
+        boxes = np.zeros((1, 300, 4), np.float32)
+        for q, (score, box) in enumerate(self.found):
+            logits[0, q, 0] = score
+            boxes[0, q] = box
+        return [logits, boxes]
+
+
+def test_a_part_of_a_person_inside_their_box_is_not_counted_again():
+    # A whole person, their head (inside, smaller, weaker) and a tiny far-away person inside a big wrong box.
+    sess = BoxesSession([(3.0, [0.3, 0.5, 0.1, 0.4]), (0.0, [0.3, 0.35, 0.06, 0.08]),
+                         (2.0, [0.75, 0.5, 0.4, 0.8]), (1.0, [0.75, 0.5, 0.02, 0.04])])
+    det = DetrOnnxDetector(entry(tiles=(1, 1)), None, session=sess, conf=0.3)
+    found = det.infer([frame(400, 400)])[0]
+    assert len(found) == 3  # the head is merged; the far-away person is kept
+    det.contain = 1.0  # the merge can be switched off
+    assert len(det.infer([frame(400, 400)])[0]) == 4

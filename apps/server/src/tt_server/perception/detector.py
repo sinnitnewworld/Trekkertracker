@@ -204,7 +204,7 @@ class DetrOnnxDetector:
     merged. Needs `numpy` and `onnxruntime` (both in the station image)."""
 
     def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.3, iou: float = 0.5,
-                 session=None):
+                 session=None, contain: float = 0.7):
         if session is None:
             path = model_dir / entry.file
             if file_digest(path) != entry.sha256:
@@ -222,6 +222,10 @@ class DetrOnnxDetector:
         self.out_names = names
         self.class_index = entry.class_index or {c: i for i, c in enumerate(entry.classes)}
         self.entry, self.conf, self.iou = entry, conf, iou
+        # A person cut by a tile edge also gets a box for the part in that tile. Such a part box lies mostly
+        # inside the whole-person box from the next tile but overlaps it too little for `iou`, so it would be
+        # counted twice. Drop a smaller box when this share of it is inside a stronger one (1.0 or more: off).
+        self.contain = contain
         self.model_id, self.model_version, self.licence = entry.id, entry.version, entry.licence
         self.modality, self.classes = entry.modality, entry.classes
 
@@ -258,6 +262,12 @@ class DetrOnnxDetector:
                                       float(x0 + (cx + bw / 2) * tw), float(y0 + (cy + bh / 2) * th))))
         return out
 
+    def _part_of(self, a, b) -> bool:
+        """a is a smaller box mostly inside the (stronger) box b: the same person cut by a tile edge."""
+        area = lambda x: (x[2] - x[0]) * (x[3] - x[1])  # noqa: E731
+        # A head or half a body is 5–60 % of the whole box; a far-away person inside a big wrong box is less.
+        return self.contain < 1 and 0.05 * area(b) <= area(a) < 0.6 * area(b) and share_inside(a, b) >= self.contain
+
     def infer(self, frames: list[Frame]) -> list[list[Detection]]:
         import numpy as np  # noqa: PLC0415
         out = []
@@ -266,10 +276,19 @@ class DetrOnnxDetector:
             found = [d for t in self.tile_boxes(f.width, f.height) for d in self._tile(img, *t)]
             kept: list[Detection] = []
             for d in sorted(found, key=lambda d: -d.confidence):
-                if not any(k.cls == d.cls and iou_of(k.bbox, d.bbox) > self.iou for k in kept):
+                if not any(k.cls == d.cls and (iou_of(k.bbox, d.bbox) > self.iou or self._part_of(d.bbox, k.bbox))
+                           for k in kept):
                     kept.append(d)
             out.append(kept)
         return out
+
+
+def share_inside(a, b) -> float:
+    """How much of box a (x1, y1, x2, y2) lies inside box b, from 0 to 1."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    area = (a[2] - a[0]) * (a[3] - a[1])
+    return w * h / area if w > 0 and h > 0 and area > 0 else 0.0
 
 
 def local_providers(ort) -> list[str]:
