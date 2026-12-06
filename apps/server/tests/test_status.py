@@ -45,3 +45,28 @@ def test_status_levels(client, make, db, monkeypatch, tmp_path):
     finally:
         monkeypatch.delenv("TT_DATA_DIR")
         get_settings.cache_clear()
+
+
+def test_the_dashboard_says_when_backups_have_stopped(client, make, monkeypatch, tmp_path):
+    """A backup that failed while Docker was off once left an empty file and no warning."""
+    from tt_server.api.status import backup_path
+
+    monkeypatch.setenv("TT_DATA_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        site = make.site()
+        login_as(client, make, "operator", site)
+        url = f"/app/v1/sites/{site.id}/status"
+
+        def backup():
+            return next(c for c in client.get(url).json()["checks"] if c["key"] == "backup")
+
+        assert backup()["state"] == "warn" and "None made yet" in backup()["detail"]
+        backup_path().write_text((datetime.now(UTC) - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        assert backup()["state"] == "ok"
+        backup_path().write_text((datetime.now(UTC) - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        r = client.get(url).json()
+        assert backup()["state"] == "warn" and "No backup for 3 days" in r["reasons"]
+    finally:
+        monkeypatch.delenv("TT_DATA_DIR")
+        get_settings.cache_clear()

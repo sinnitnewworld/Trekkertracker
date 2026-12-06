@@ -34,6 +34,10 @@ def heartbeat_path() -> pathlib.Path:
     return pathlib.Path(get_settings().data_dir) / "worker.heartbeat"
 
 
+def backup_path() -> pathlib.Path:
+    return pathlib.Path(get_settings().data_dir) / "backup.last"
+
+
 def worker_beat(now: datetime | None = None) -> None:
     """The background worker marks each pass, so the station can tell when rules stop running."""
     p = heartbeat_path()
@@ -85,6 +89,20 @@ def status(db, site_id: uuid.UUID, now: datetime | None = None) -> dict:
             check("disk", "Disk space", "ok", f"{free:.0f}% free")
     except OSError:
         check("disk", "Disk space", "warn", "Couldn't read")
+
+    # Backups: `trekker-station backup` marks each good one. A failed run used to leave an empty file and nobody knew.
+    if s.role != "cloud":
+        try:
+            done = datetime.fromisoformat(backup_path().read_text().strip())
+        except (OSError, ValueError):
+            done = None
+        if done is None:
+            check("backup", "Backups", "warn", "None made yet (trekker-station backup)")
+        elif (age := (now - done).total_seconds() / 3600) > 36:
+            ago = f"{age / 24:.0f} days" if age >= 48 else f"{age:.0f} hours"
+            check("backup", "Backups", "warn", f"Last good backup {ago} ago", 0, f"No backup for {ago}")
+        else:
+            check("backup", "Backups", "ok", f"Last good backup {age:.0f} h ago")
 
     # AI hardware: which accelerator the detector can use (informs O3).
     try:

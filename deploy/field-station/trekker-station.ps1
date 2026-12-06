@@ -52,7 +52,7 @@ function Quiet([scriptblock]$b) { $ErrorActionPreference = "Continue"; & $b 2>$n
 function Running-Treks {
     try {
         $n = Quiet { docker compose --project-directory $Here --env-file $TT_ENV -f (Join-Path $Here "compose.yaml") `
-            exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" }
+            exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek t join platform.site s on s.id = t.site_id where t.status = 'running' and s.name not like 'Demo site%'" }
         return ("$n").Trim()
     } catch { return "?" }
 }
@@ -67,16 +67,40 @@ function Save-Output([string]$path, [string[]]$dcArgs) {
 
 function Backup {
     New-Item -ItemType Directory -Force -Path $TT_BACKUPS | Out-Null
+    # An empty or half-written file is not a backup: remove what failed runs left.
+    Get-ChildItem $TT_BACKUPS -File | Where-Object {
+        ($_.Name -like "tt-*" -or $_.Name -like "files-*") -and ($_.Length -eq 0 -or $_.Name -like "*.partial")
+    } | Remove-Item -Force
+    # After a restart Docker may still be starting: wait up to 10 minutes for the database.
+    for ($i = 0; ; $i++) {
+        Quiet { Dc exec -T db pg_isready -U tt -q } | Out-Null
+        if ($LASTEXITCODE -eq 0) { break }
+        if ($i -ge 60) { Die "backup NOT made: the station's database isn't running (is Docker Desktop started?)" }
+        Start-Sleep -Seconds 10
+    }
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-    Save-Output (Join-Path $TT_BACKUPS "tt-$stamp.dump") @("exec", "-T", "db", "pg_dump", "-U", "tt", "-d", "tt", "-Fc")
-    # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
-    Save-Output (Join-Path $TT_BACKUPS "files-$stamp.tar.gz") @("exec", "-T", "app", "tar", "-C", "/var/lib/trekker/data",
-        "--exclude=./recordings", "-czf", "-", ".")
+    $db = Join-Path $TT_BACKUPS "tt-$stamp.dump"; $files = Join-Path $TT_BACKUPS "files-$stamp.tar.gz"
+    try {
+        Save-Output "$db.partial" @("exec", "-T", "db", "pg_dump", "-U", "tt", "-d", "tt", "-Fc")
+        $head = [System.IO.File]::ReadAllBytes("$db.partial") | Select-Object -First 5
+        if ([System.Text.Encoding]::ASCII.GetString([byte[]]$head) -ne "PGDMP") { throw "the database copy is empty or damaged" }
+        # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
+        Save-Output "$files.partial" @("exec", "-T", "app", "tar", "-C", "/var/lib/trekker/data",
+            "--exclude=./recordings", "-czf", "-", ".")
+        if ((Get-Item "$files.partial").Length -eq 0) { throw "the files copy is empty" }
+    } catch {
+        Remove-Item -Force -ErrorAction SilentlyContinue "$db.partial", "$files.partial"
+        Die "backup NOT made: $_"
+    }
+    Move-Item "$db.partial" $db; Move-Item "$files.partial" $files
+    # Only now drop old ones: failed runs never push out good backups.
     foreach ($kind in @("tt", "files")) {
         Get-ChildItem $TT_BACKUPS -Filter "$kind-*" | Sort-Object LastWriteTime -Descending |
             Select-Object -Skip $KEEP | Remove-Item -Force
     }
-    Say "Backup made: $TT_BACKUPS\tt-$stamp.dump and files-$stamp.tar.gz"
+    # The dashboard warns when the last good backup is more than a day and a half old.
+    Quiet { Dc exec -T app sh -c 'date -u +%Y-%m-%dT%H:%M:%SZ > "${TT_DATA_DIR:-/var/lib/trekker/data}/backup.last"' } | Out-Null
+    Say "Backup made: $db and files-$stamp.tar.gz"
 }
 
 switch ($Command) {

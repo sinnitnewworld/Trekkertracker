@@ -42,22 +42,45 @@ dc() {
   docker compose --project-directory "$here" --env-file "$TT_ENV" "${files[@]}" "$@"
 }
 
+# Treks running on real sites. The demo site's sample treks (`trekker-station demo`) never end, so they don't hold up
+# an update or a restore; `status` lists them separately.
 running_treks() {
-  dc exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek where status = 'running'" 2>/dev/null | tr -d '[:space:]'
+  local demo="${1:-not}"
+  dc exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek t join platform.site s on s.id = t.site_id
+    where t.status = 'running' and s.name $demo like 'Demo site%'" </dev/null 2>/dev/null | tr -d '[:space:]'
 }
 
 backup() {
   need_root
   mkdir -p "$TT_BACKUPS" && chmod 700 "$TT_BACKUPS"
+  # An empty or half-written file is not a backup: remove what failed runs left (one did when Docker was off).
+  find "$TT_BACKUPS" -maxdepth 1 \( -name 'tt-*' -o -name 'files-*' \) \( -size 0 -o -name '*.partial' \) \
+    -exec rm -f {} + 2>/dev/null || true
+  # The Mac runs the daily backup as soon as it wakes, when Docker may still be starting: wait up to 10 minutes.
+  local i=0
+  until dc exec -T db pg_isready -U tt -q </dev/null >/dev/null 2>&1; do
+    i=$((i + 1))
+    [ "$i" -le "${TT_BACKUP_TRIES:-60}" ] || die "backup NOT made: the station's database isn't running (is Docker started?)"
+    sleep "${TT_BACKUP_PAUSE:-10}"
+  done
   local stamp; stamp="$(date +%Y%m%d-%H%M%S)"
-  dc exec -T db pg_dump -U tt -d tt -Fc > "$TT_BACKUPS/tt-$stamp.dump"
+  local db="$TT_BACKUPS/tt-$stamp.dump" files="$TT_BACKUPS/files-$stamp.tar.gz"
+  fail() { rm -f "$db.partial" "$files.partial"; die "backup NOT made: $1"; }
+  dc exec -T db pg_dump -U tt -d tt -Fc </dev/null > "$db.partial" || fail "the database copy failed"
+  [ "$(head -c 5 "$db.partial")" = PGDMP ] || fail "the database copy is empty or damaged"
   # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
-  dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings -czf - . > "$TT_BACKUPS/files-$stamp.tar.gz"
-  # Keep the newest TT_KEEP_BACKUPS of each.
+  dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings -czf - . </dev/null > "$files.partial" ||
+    fail "the files copy failed"
+  [ -s "$files.partial" ] || fail "the files copy is empty"
+  mv "$db.partial" "$db" && mv "$files.partial" "$files"
+  # Only now drop old ones, keeping the newest TT_KEEP_BACKUPS of each: failed runs never push out good backups.
   for kind in tt files; do
     ls -1t "$TT_BACKUPS"/"$kind"-* 2>/dev/null | tail -n +"$((TT_KEEP_BACKUPS + 1))" | while read -r old; do rm -f "$old"; done
   done
-  say "Backup made: $TT_BACKUPS/tt-$stamp.dump and files-$stamp.tar.gz"
+  # The dashboard warns when the last good backup is more than a day and a half old.
+  dc exec -T app sh -c 'date -u +%Y-%m-%dT%H:%M:%SZ > "${TT_DATA_DIR:-/var/lib/trekker/data}/backup.last"' \
+    </dev/null || true
+  say "Backup made: $db and files-$stamp.tar.gz"
 }
 
 cmd="${1:-status}"; shift || true
@@ -65,7 +88,7 @@ case "$cmd" in
   status)
     dc ps
     say ""
-    say "Treks running now: $(running_treks || echo '?')"
+    say "Treks running now: $(running_treks || echo '?') (and $(running_treks '' || echo '?') sample treks on the demo site)"
     ;;
   logs) dc logs --tail 200 -f "$@" ;;
   start) need_root; dc up -d ;;

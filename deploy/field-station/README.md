@@ -80,7 +80,7 @@ What the installer sets up:
 | Passwords | `station.env` (Linux: `/etc/trekker-station`), made at random, readable only by the administrator; kept when you run the installer again |
 | HTTPS | The station's own certificate authority; phones install its certificate once (C) |
 | Start-up | Linux: at boot. Mac and Windows: when you sign in, once Docker Desktop is up. Each part restarts by itself after a crash |
-| Backups | Every day at 02:30 to the `backups` folder (Linux: `/var/lib/trekker-station/backups`) (database and evidence; the newest 14). Copy them off the machine regularly |
+| Backups | Every day at 02:30 to the `backups` folder (Linux: `/var/lib/trekker-station/backups`) (database and evidence; the newest 14). If Docker is still starting it waits up to 10 minutes; a run that fails leaves no file and says "backup NOT made", and never pushes out good backups. The dashboard's status list shows when the last good backup was made and warns after 36 hours. Copy them off the machine regularly |
 | Video | Drone video in on RTMP 1935, RTSP 8554, SRT 8890/udp; live video to the dashboard on 8189/udp. The firewall (ufw on Linux, Windows Firewall) is opened for these |
 | Person detection | D-FINE small, downloaded once and checked (below). 1 frame a second on the processor; 5 with an NVIDIA GPU (Linux with the NVIDIA container toolkit, or Windows) |
 
@@ -91,7 +91,7 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 | `trekker-station status` | Each part's state and how many treks are running |
 | `trekker-station logs [app\|worker\|media\|db\|proxy]` | Recent log lines |
 | `sudo trekker-station backup` / `restore <file.dump>` | Backup now / put a backup back (not while a trek is running) |
-| `sudo trekker-station update <folder>` | Install a newer version from a folder. Refused while a trek is running (T-OPS-2); makes a backup first and goes back to the previous version if the new one doesn't start |
+| `sudo trekker-station update <folder>` | Install a newer version from a folder. Refused while a trek is running on a real site (T-OPS-2; the demo site's sample treks don't count); makes a backup first and goes back to the previous version if the new one doesn't start |
 | `trekker-station admin <command>` | The `tt-admin` tools, e.g. `admin map-pack --site-id <id>` |
 | `trekker-station model list` / `model install <id>` | Detection models, and which are in use. `model install gdino-tiny` adds the fall check (D78) |
 | `trekker-station ca` | Where phones get the certificate |
