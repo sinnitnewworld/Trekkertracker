@@ -29,6 +29,8 @@ def run(source_id: uuid.UUID, input_args: list[str], max_seconds: float | None =
     s = get_settings()
     detector = get_detector(s.detector, s.model_registry, s.model_dir, s.release_build, s.hazard_detector,
                        s.hazard_every_s)
+    if hasattr(detector, "take_late"):
+        detector.background = True  # live: the fall look never holds up person detection
     db = next(get_session())
     vs = db.get(VideoSource, source_id)
     if vs is None or db.get(Patrol, vs.patrol_id).status != "active":

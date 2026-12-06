@@ -157,6 +157,9 @@ switch ($Command) {
             Remove-Item -Recurse -Force $cur; Move-Item $prev $cur; Dc build; Dc up -d
             Die "update failed; the previous version is running again"
         }
+        # This command comes with the new version too (new options, new settings).
+        $newCli = Join-Path $cur "deploy\field-station\trekker-station.ps1"
+        if ((Test-Path $newCli) -and $PSCommandPath) { Copy-Item -Force $newCli $PSCommandPath }
         Say "Updated. The previous version is kept in $prev until the next update."
     }
     "ca" {

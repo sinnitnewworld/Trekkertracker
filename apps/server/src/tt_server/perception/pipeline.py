@@ -75,36 +75,48 @@ class Pipeline:
     def process(self, frames: list[Frame]) -> list[dict]:
         """Runs one batch and returns the overlay messages sent."""
         results = self.detector.infer(frames)
-        sent = []
-        for f, dets in zip(frames, results, strict=True):
-            dets = [d for d in dets if not in_mask(d, f.width, f.height, self.mask)]
-            dets = self.tracker.update(dets)
-            at = datetime.fromtimestamp(f.t, UTC)
-            ctx = instruction_context(self.db, self.patrol.id, at)
-            pose = self.pose_at(f)
-            boxes = []
-            for d in dets:
-                p = self._place(d, f, pose, ctx)
-                boxes.append({"bbox": [round(v / (f.width if i % 2 == 0 else f.height), 4)
-                                       for i, v in enumerate(d.bbox)],
-                              "class": d.cls, "conf": round(d.confidence, 3), "track_id": d.track_id,
-                              "approximate": p is not None and p.quality == "coarse"})
-                last = self._last_store.get(d.track_id, -1e9)
-                if f.t - last >= STORE_EVERY_S:
-                    self._store(d, f, at, p, ctx)
-                    self._last_store[d.track_id] = f.t
-            self.db.commit()
-            now = time.time()
-            latency = int((now - f.arrived) * 1000) if f.arrived else None
-            msg = {"type": "overlay.frame", "msg_id": overlay.new_msg_id(), "video_source_id": str(self.source.id),
-                   "frame_ts": at.isoformat(), "latency_ms": latency, "boxes": boxes}
-            if self.live:
-                overlay.publish(self.db, msg)
-            self.stats["frames"] += 1
-            if latency is not None:
-                self.stats["latency_ms"].append(latency)
-            sent.append(msg)
+        sent = [self._frame(f, dets) for f, dets in zip(frames, results, strict=True)]
+        # A slow hazard look (falls) that finished in the background: stored with the frame it was made on, so its
+        # time and map position are that frame's. Not drawn on the live view, which has moved on; its alert is raised.
+        take_late = getattr(self.detector, "take_late", None)
+        for f, dets in take_late() if take_late else []:
+            self._frame(f, dets, late=True)
         return sent
+
+    def _frame(self, f: Frame, dets: list[Detection], late: bool = False) -> dict:
+        dets = [d for d in dets if not in_mask(d, f.width, f.height, self.mask)]
+        if late:  # its own track ids: feeding an old frame to the tracker would age the people tracked now
+            for d in dets:
+                d.track_id, self.tracker.next_id = self.tracker.next_id, self.tracker.next_id + 1
+        else:
+            dets = self.tracker.update(dets)
+        at = datetime.fromtimestamp(f.t, UTC)
+        ctx = instruction_context(self.db, self.patrol.id, at)
+        pose = self.pose_at(f)
+        boxes = []
+        for d in dets:
+            p = self._place(d, f, pose, ctx)
+            boxes.append({"bbox": [round(v / (f.width if i % 2 == 0 else f.height), 4)
+                                   for i, v in enumerate(d.bbox)],
+                          "class": d.cls, "conf": round(d.confidence, 3), "track_id": d.track_id,
+                          "approximate": p is not None and p.quality == "coarse"})
+            last = self._last_store.get(d.track_id, -1e9)
+            if f.t - last >= STORE_EVERY_S:
+                self._store(d, f, at, p, ctx)
+                self._last_store[d.track_id] = f.t
+        self.db.commit()
+        now = time.time()
+        latency = int((now - f.arrived) * 1000) if f.arrived else None
+        msg = {"type": "overlay.frame", "msg_id": overlay.new_msg_id(), "video_source_id": str(self.source.id),
+               "frame_ts": at.isoformat(), "latency_ms": latency, "boxes": boxes}
+        if late:
+            return msg
+        if self.live:
+            overlay.publish(self.db, msg)
+        self.stats["frames"] += 1
+        if latency is not None:
+            self.stats["latency_ms"].append(latency)
+        return msg
 
     def _terrain(self, pose: Pose | None):
         """Ground heights from the site's map pack (D72), relative to the take-off point. The take-off height is

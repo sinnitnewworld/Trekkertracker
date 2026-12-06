@@ -344,3 +344,45 @@ def test_break_glass_is_asked_approved_time_limited_and_audited(client, make, db
     # Only support engineers can ask.
     login_as(client, make, "operator", site)
     assert client.post(f"{base}/break-glass", json={"reason": "I want to look around"}).status_code == 403
+
+
+def test_a_slow_fall_look_never_holds_up_people_and_still_raises_its_alert(client, make, db):  # D78
+    import threading
+
+    from tt_server.perception.grounding import WithHazards
+
+    class SlowFall:
+        model_id, model_version, licence, modality, classes = "gdino-tiny", "ff690b0a", "Apache-2.0", "rgb", [
+            "person_lying"]
+
+        def __init__(self):
+            self.go = threading.Event()
+
+        def infer(self, frames):
+            self.go.wait(5)  # the look takes a while; people must keep being found meanwhile
+            return [[Detection("person_lying", 0.8, (100, 100, 200, 140))]]
+
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    _scan(client, site, body["patrol_id"])
+    fall = SlowFall()
+    person = ScriptedDetector([[Detection("person", 0.9, (10, 10, 30, 60))]] * 5)
+    both = WithHazards(person, fall, every_s=10, background=True)
+    pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), both)
+    t0 = time.time()
+    first = blank(t0)
+    for i in range(3):
+        pipe.process([first if i == 0 else blank(t0 + i)])
+    assert pipe.stats["frames"] == 3 and time.time() - t0 < 2  # three frames analysed while the look still ran
+    assert "A4" not in _alerts(db, site)
+    fall.go.set()
+    for _ in range(50):
+        if both._pending[1].done():
+            break
+        time.sleep(0.05)
+    pipe.process([blank(t0 + 3)])
+    a = _alerts(db, site)["A4"]
+    lying = db.scalars(select(Observation).where(Observation.cls == "person_lying",
+                                             Observation.video_source_id == pipe.source.id)).one()
+    assert lying.frame_t == datetime.fromtimestamp(first.t, UTC) and lying.model_id == "gdino-tiny"
+    assert a.severity == "critical" and pipe.stats["frames"] == 4  # the late frame is not counted or drawn again

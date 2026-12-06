@@ -146,6 +146,12 @@ case "$cmd" in
       rm -rf "$TT_HOME/src"; mv "$prev" "$TT_HOME/src"; dc build && dc up -d
       die "update failed; the previous version is running again"
     fi
+    # This command itself comes with the new version too (new options, new settings). Swap the file by renaming,
+    # so the copy running now keeps reading the old one to the end.
+    self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+    if [ -f "$TT_HOME/src/deploy/field-station/trekker-station" ] && [ -w "$self" ]; then
+      cp "$TT_HOME/src/deploy/field-station/trekker-station" "$self.new" && chmod 755 "$self.new" && mv "$self.new" "$self"
+    fi
     say "Updated. The previous version is kept in $prev until the next update."
     ;;
   ca)

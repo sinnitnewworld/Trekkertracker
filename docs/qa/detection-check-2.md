@@ -33,4 +33,16 @@ A simple colour check inside the box (grey, blurry) did not separate real smoke 
 
 - Falls seen **from a drone** at 30–120 m. All the fall photos were taken from the ground, and a lying person seen from above looks different. This is the next check, with staged falls (someone lying on a mat) filmed by the Avata and the Atom 2.
 - People sitting or resting on the trail. They may be flagged; the operator dismisses the alert, and the feedback labels (R4) record it.
-- Speed on the Mac station, and whether one look every 10 s slows the person model there.
+- How the fall look affects live person detection on a real drone stream.
+
+## On the owner's Mac (6 Dec 2026)
+
+- Installed with `trekker-station model install gdino-tiny`; checksum passed.
+- **One fall look takes about 10 s** on that Mac (4 processor threads for Docker); a normal frame takes about 1.4 s.
+- Memory while a stream is analysed: about 2.8 GB for both models (of 7.75 GB for Docker).
+- **Fixed after this:** the first version ran the look in line, so person detection stopped for ~10 s every 10 s.
+  Live video now runs the look on its own thread: people keep being found, the fall result arrives a few seconds
+  later and is stored with the time and drone position of the frame it was made on (not drawn on the live view;
+  its alert is raised). Test: `test_a_slow_fall_look_never_holds_up_people_and_still_raises_its_alert`.
+- **Also fixed:** `trekker-station update` now replaces the station's own command as well. The Mac still had the
+  old command, which set the wrong setting on the first install (corrected there by hand).

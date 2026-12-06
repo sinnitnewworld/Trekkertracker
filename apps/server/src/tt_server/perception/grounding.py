@@ -113,22 +113,54 @@ class GroundingDetector:
 
 class WithHazards:
     """The person model on every frame, plus a slow hazard model on one frame every `every_s` seconds of footage.
-    Each detection keeps the id of the model that made it, for the record (T-AI-1)."""
+    Each detection keeps the id of the model that made it, for the record (T-AI-1).
 
-    def __init__(self, person: Detector, hazard: Detector, every_s: float = 10.0):
-        self.person, self.hazard, self.every_s = person, hazard, every_s
+    Live video (`background=True`): the hazard look runs on its own thread, so the person model never waits for it
+    (one look takes ~5–10 s on a laptop). Its result comes back later with the frame it was made on, through
+    `take_late()`, so the pipeline places it with that frame's time and drone position, not the current one. A new
+    look starts only when the last one has finished. Uploads run in order (`background=False`), as nothing is live.
+    """
+
+    def __init__(self, person: Detector, hazard: Detector, every_s: float = 10.0, background: bool = False):
+        self.person, self.hazard, self.every_s, self.background = person, hazard, every_s, background
         self.model_id, self.model_version, self.licence = person.model_id, person.model_version, person.licence
         self.modality, self.classes = person.modality, [*person.classes, *hazard.classes]
         self._last: float | None = None
+        self._pool = None
+        self._pending = None  # (frame, future) of the look running now
+
+    def _look(self, f: Frame) -> list[Detection]:
+        dets = self.hazard.infer([f])[0]
+        for d in dets:
+            d.model = (self.hazard.model_id, self.hazard.model_version)
+        return dets
 
     def infer(self, frames: list[Frame]) -> list[list[Detection]]:
         out = self.person.infer(frames)
         for f, dets in zip(frames, out, strict=True):
             for d in dets:
                 d.model = (self.person.model_id, self.person.model_version)
-            if self._last is None or f.t - self._last >= self.every_s:
-                self._last = f.t
-                for d in self.hazard.infer([f])[0]:
-                    d.model = (self.hazard.model_id, self.hazard.model_version)
-                    dets.append(d)
+            if not (self._last is None or f.t - self._last >= self.every_s) or self._pending is not None:
+                continue
+            self._last = f.t
+            if not self.background:
+                dets += self._look(f)
+                continue
+            if self._pool is None:
+                from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+                self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hazard")
+            self._pending = (f, self._pool.submit(self._look, f))
         return out
+
+    def take_late(self) -> list[tuple[Frame, list[Detection]]]:
+        """A finished background look, with the frame it was made on (empty while none is ready)."""
+        if self._pending is None or not self._pending[1].done():
+            return []
+        f, fut = self._pending
+        self._pending = None
+        try:
+            return [(f, fut.result())]
+        except Exception:  # noqa: BLE001 — a failed look must never stop person detection
+            import logging  # noqa: PLC0415
+            logging.getLogger("tt.vision").exception("hazard look failed")
+            return []
