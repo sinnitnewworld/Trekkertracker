@@ -53,3 +53,7 @@ A simple colour check inside the box (grey, blurry) did not separate real smoke 
   1 a second: person frames **1.0–1.5 s throughout** (before: up to 3.4 s during each look). The fall look itself
   is slower (about 13 s on 1 thread), so a new one starts every ~15 s instead of every 10 s. Test:
   `test_person_and_fall_models_get_their_own_share_of_the_processor`.
+- **On the Mac after the fix** (8 Docker CPUs: 6 threads for people, 2 for the fall look), 15 frames at 1 a second:
+  every frame took **1.2–1.9 s**, with no slowdown during the fall look (before: 3.7–6.4 s). A normal frame is about
+  0.3 s slower than with all 8 threads. One fall look takes about 10 s, so a look about every 10–12 s. Plain person
+  benchmark: 0.71 analysed frames a second (0.69 before).
