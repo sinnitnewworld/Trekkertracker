@@ -98,6 +98,34 @@ def test_tiles_run_once_each_and_duplicates_merge():
     assert sess2.calls == 2 and len(one) == 1
 
 
+class BatchSession(FakeSession):
+    """The same answers as FakeSession, but takes any batch size, like the real D-FINE export."""
+
+    def get_inputs(self):
+        io = _IO("pixel_values")
+        io.shape = ["batch_size", 3, "height", "width"]
+        return [io]
+
+    def run(self, names, feeds):
+        x = feeds["pixel_values"]
+        one = [FakeSession.run(self, names, {"pixel_values": x[i:i + 1]}) for i in range(len(x))]
+        self.calls -= len(x) - 1
+        return [np.concatenate([o[0] for o in one]), np.concatenate([o[1] for o in one])]
+
+
+def test_all_tiles_go_in_one_call_with_the_same_results():
+    w, h = 300, 200
+    one_by_one = DetrOnnxDetector(entry(), None, session=FakeSession())
+    tiles = one_by_one.tile_boxes(w, h)
+    f = frame(w, h, red=[(x + tw // 2, y + th // 2) for x, y, tw, th in tiles[:4]])
+    sess = BatchSession()
+    batched = DetrOnnxDetector(entry(), None, session=sess)
+    assert batched.batched and not one_by_one.batched
+    [a], [b] = one_by_one.infer([f]), batched.infer([f])
+    assert sess.calls == 1 and len(b) == 4
+    assert [(d.confidence, d.bbox) for d in a] == [(d.confidence, d.bbox) for d in b]
+
+
 def test_low_scores_are_dropped():
     det = DetrOnnxDetector(entry(tiles=(1, 1)), None, session=FakeSession(score=-2.0), conf=0.3)
     assert det.infer([frame(red=[(150, 100)])]) == [[]]

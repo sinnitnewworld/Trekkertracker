@@ -57,3 +57,22 @@ A simple colour check inside the box (grey, blurry) did not separate real smoke 
   every frame took **1.2–1.9 s**, with no slowdown during the fall look (before: 3.7–6.4 s). A normal frame is about
   0.3 s slower than with all 8 threads. One fall look takes about 10 s, so a look about every 10–12 s. Plain person
   benchmark: 0.71 analysed frames a second (0.69 before).
+
+## Can person detection get faster on a processor? (6 Dec 2026)
+
+Measured on a 4-core test machine with the 32 frames of the owner's clip (test only, not kept here):
+
+| Try | Speed | People found |
+|---|---|---|
+| Current: 6 tiles, one at a time | 1.05 s per frame | 1528 |
+| All 6 tiles in one call | 1.01–1.07 s | the same 1528, same scores and boxes |
+| 8-bit copy of the same model (`model_uint8`, same publisher and revision) | 1.09 s | 1361 of the 1528 (89 %), plus 370 boxes the current model doesn't make |
+| 8-bit, signed (`model_int8`) | does not run on onnxruntime's processor backend | — |
+
+- Where the time goes: preparing the tiles 0.04 s, the model 1.10 s, reading out the boxes 0.001 s per frame.
+- **The 8-bit model is rejected:** it misses one person in ten and is not faster.
+- **One call for all tiles is kept** (identical results, any model whose batch size is not fixed; a GPU gains from it),
+  but it does not speed up a laptop processor. Test: `test_all_tiles_go_in_one_call_with_the_same_results`.
+- Fewer or smaller tiles would be faster but would miss small, far-away people, so they were not tried.
+- **Conclusion:** on a laptop processor about 0.6–0.7 analysed frames a second is the limit for this model without
+  losing people. More speed needs an NVIDIA graphics card (the station already supports one; about 5 frames a second).

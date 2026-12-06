@@ -222,6 +222,9 @@ class DetrOnnxDetector:
         if "logits" not in names or "pred_boxes" not in names:
             raise ModelError(f"{entry.id}: expected outputs 'logits' and 'pred_boxes', found {names}")
         self.input_name = session.get_inputs()[0].name
+        # A named or missing first dimension means any batch size; a fixed 1 means one tile per call.
+        shape = getattr(session.get_inputs()[0], "shape", None) or [1]
+        self.batched = not isinstance(shape[0], int)
         self.out_names = names
         self.class_index = entry.class_index or {c: i for i, c in enumerate(entry.classes)}
         self.entry, self.conf, self.iou = entry, conf, iou
@@ -245,7 +248,7 @@ class DetrOnnxDetector:
                 out.append((x0, y0, tw, th))
         return out
 
-    def _tile(self, img, x0: int, y0: int, tw: int, th: int) -> list[Detection]:
+    def _pixels(self, img, x0: int, y0: int, tw: int, th: int):
         import numpy as np  # noqa: PLC0415
         from PIL import Image  # noqa: PLC0415
         size = self.entry.input_size
@@ -253,8 +256,22 @@ class DetrOnnxDetector:
         x = np.asarray(crop, dtype=np.float32) / 255.0
         if self.entry.normalize:
             x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
-        res = dict(zip(self.out_names, self.session.run(None, {self.input_name: x.transpose(2, 0, 1)[None]})))
-        logits, boxes = np.asarray(res["logits"])[0], np.asarray(res["pred_boxes"])[0]
+        return x.transpose(2, 0, 1)
+
+    def _run(self, tiles) -> list[tuple]:
+        """(logits, boxes) per tile. All tiles go in one call when the model takes any batch size: the same
+        results; on a laptop processor no faster (the model's own work is 96 % of the time), on a GPU the usual
+        gain of batching (docs/qa/detection-check-2.md)."""
+        import numpy as np  # noqa: PLC0415
+        batches = [np.stack(tiles)] if self.batched else [t[None] for t in tiles]
+        out = []
+        for x in batches:
+            res = dict(zip(self.out_names, self.session.run(None, {self.input_name: x})))
+            out += list(zip(np.asarray(res["logits"]), np.asarray(res["pred_boxes"]), strict=True))
+        return out
+
+    def _found(self, logits, boxes, x0: int, y0: int, tw: int, th: int) -> list[Detection]:
+        import numpy as np  # noqa: PLC0415
         out = []
         for cls, k in self.class_index.items():
             scores = 1 / (1 + np.exp(-logits[:, k]))
@@ -276,7 +293,9 @@ class DetrOnnxDetector:
         out = []
         for f in frames:
             img = np.frombuffer(f.rgb, dtype=np.uint8).reshape(f.height, f.width, 3)
-            found = [d for t in self.tile_boxes(f.width, f.height) for d in self._tile(img, *t)]
+            tiles = self.tile_boxes(f.width, f.height)
+            found = [d for t, (lg, bx) in zip(tiles, self._run([self._pixels(img, *t) for t in tiles]), strict=True)
+                     for d in self._found(lg, bx, *t)]
             kept: list[Detection] = []
             for d in sorted(found, key=lambda d: -d.confidence):
                 if not any(k.cls == d.cls and (iou_of(k.bbox, d.bbox) > self.iou or self._part_of(d.bbox, k.bbox))
