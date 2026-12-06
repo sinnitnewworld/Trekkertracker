@@ -98,7 +98,51 @@ def test_install_registers_the_hazard_model_with_its_vocabulary(tmp_path, monkey
     assert m["format"] == "grounding" and m["classes"] == ["person_lying"]  # smoke left out (D78)
     assert (tmp_path / m["extra"]["vocab"]).read_bytes() == vocab
     # The station builds it from the registry (checksums checked) and runs it beside the person model.
-    monkeypatch.setattr(grounding, "new_session", lambda ort, path: FakeSession())
+    monkeypatch.setattr(grounding, "new_session", lambda ort, path, threads=0: FakeSession())
     reg = tmp_path / "registry.json"
     det = get_detector("test-marker", str(reg), hazard="gdino-tiny")
     assert isinstance(det, WithHazards) and det.hazard.classes == ["person_lying"]
+
+
+def test_person_and_fall_models_get_their_own_share_of_the_processor(tmp_path, monkeypatch):
+    """Left to itself each model takes every core, so they fought and person frames slowed 3-4x during a fall look."""
+    from tt_server.perception import detector
+
+    assert detector.split_threads(8) == (6, 2)
+    assert detector.split_threads(4) == (3, 1)
+    assert detector.split_threads(1) == (1, 1)
+    made = []
+    monkeypatch.setattr(detector, "split_threads", lambda: (6, 2))
+    monkeypatch.setattr(detector, "_one_detector",
+                        lambda name, registry, model_dir, release, threads=0:
+                        made.append((name, threads)) or ScriptedDetector([]))
+    detector.get_detector("dfine-s", "", hazard="gdino-tiny")
+    assert made == [("dfine-s", 6), ("gdino-tiny", 2)]
+    made.clear()
+    detector.get_detector("dfine-s", "")
+    assert made == [("dfine-s", 0)]  # alone, the person model keeps every core
+
+
+class _FakeOrt:
+    class SessionOptions:
+        pass
+
+    def __init__(self):
+        self.calls = []
+
+    def get_available_providers(self):
+        return ["CPUExecutionProvider"]
+
+    def InferenceSession(self, path, **kw):  # noqa: N802
+        self.calls.append(kw)
+
+
+def test_the_thread_cap_reaches_onnxruntime():
+    from tt_server.perception.detector import new_session
+
+    ort = _FakeOrt()
+    new_session(ort, "m.onnx", 2)
+    new_session(ort, "m.onnx")
+    capped, default = ort.calls
+    assert capped["sess_options"].intra_op_num_threads == 2 and capped["sess_options"].inter_op_num_threads == 1
+    assert "sess_options" not in default

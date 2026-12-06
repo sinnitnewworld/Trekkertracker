@@ -46,3 +46,10 @@ A simple colour check inside the box (grey, blurry) did not separate real smoke 
   its alert is raised). Test: `test_a_slow_fall_look_never_holds_up_people_and_still_raises_its_alert`.
 - **Also fixed:** `trekker-station update` now replaces the station's own command as well. The Mac still had the
   old command, which set the wrong setting on the first install (corrected there by hand).
+- **More CPUs did not help** (Mac, Docker raised from 4 to 8): person frames during a fall look still took 3.7–6.4 s,
+  and the plain person benchmark went from 0.78 to 0.69 frames a second. Cause: each model took every core, so the
+  two fought. **Fixed:** when the fall check is on, the person model gets three quarters of the cores and the fall
+  look a quarter (at least 1); alone, the person model keeps all of them. On a 4-core test machine, 15 frames at
+  1 a second: person frames **1.0–1.5 s throughout** (before: up to 3.4 s during each look). The fall look itself
+  is slower (about 13 s on 1 thread), so a new one starts every ~15 s instead of every 10 s. Test:
+  `test_person_and_fall_models_get_their_own_share_of_the_processor`.

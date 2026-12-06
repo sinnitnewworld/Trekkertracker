@@ -13,6 +13,7 @@ No face detection, face crops or re-identification embeddings anywhere (T-AI-8).
 import hashlib
 import json
 import math
+import os
 import pathlib
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -174,7 +175,8 @@ class OnnxDetector:
     """A YOLO-style ONNX detector (output [1, 4 + C, N] or [1, N, 4 + C], boxes as centre x, y, width, height on the
     letterboxed input). Needs `numpy` and `onnxruntime` installed on the field station (`uv sync --extra vision`)."""
 
-    def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.25, iou: float = 0.5):
+    def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.25, iou: float = 0.5,
+                 threads: int = 0):
         path = model_dir / entry.file
         if file_digest(path) != entry.sha256:
             raise ModelError(f"{entry.id}: file checksum does not match the registry")
@@ -182,7 +184,7 @@ class OnnxDetector:
             import onnxruntime as ort  # noqa: PLC0415
         except ImportError as e:
             raise ModelError("onnxruntime is not installed on this station") from e
-        self.session = new_session(ort, path)
+        self.session = new_session(ort, path, threads)
         self.input_name = self.session.get_inputs()[0].name
         self.entry, self.conf, self.iou = entry, conf, iou
         self.model_id, self.model_version, self.licence = entry.id, entry.version, entry.licence
@@ -205,7 +207,7 @@ class DetrOnnxDetector:
     merged. Needs `numpy` and `onnxruntime` (both in the station image)."""
 
     def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, conf: float = 0.3, iou: float = 0.5,
-                 session=None, contain: float = 0.7):
+                 session=None, contain: float = 0.7, threads: int = 0):
         if session is None:
             path = model_dir / entry.file
             if file_digest(path) != entry.sha256:
@@ -214,7 +216,7 @@ class DetrOnnxDetector:
                 import onnxruntime as ort  # noqa: PLC0415
             except ImportError as e:
                 raise ModelError("onnxruntime is not installed on this station") from e
-            session = new_session(ort, path)
+            session = new_session(ort, path, threads)
         self.session = session
         names = [o.name for o in session.get_outputs()]
         if "logits" not in names or "pred_boxes" not in names:
@@ -298,11 +300,29 @@ def local_providers(ort) -> list[str]:
     return [p for p in ort.get_available_providers() if p != "AzureExecutionProvider"]
 
 
-def new_session(ort, path: pathlib.Path):
+def new_session(ort, path: pathlib.Path, threads: int = 0):
+    """`threads` caps the processor threads this model uses (0: onnxruntime's default, every core)."""
     providers = local_providers(ort)
     if "CUDAExecutionProvider" in providers and hasattr(ort, "preload_dlls"):
         ort.preload_dlls()  # the GPU image's CUDA and cuDNN come as Python packages; load them before the session
-    return ort.InferenceSession(str(path), providers=providers)
+    if not threads:
+        return ort.InferenceSession(str(path), providers=providers)
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads, opts.inter_op_num_threads = threads, 1
+    return ort.InferenceSession(str(path), sess_options=opts, providers=providers)
+
+
+def split_threads(cores: int | None = None) -> tuple[int, int]:
+    """Processor threads for (person model, hazard model) when both run at once. Each model left to itself takes
+    every core, so on the owner's Mac they fought: person frames went from 1.3 s to 4–6 s during each fall look, with
+    4 or 8 cores alike. The hazard model gets a quarter (at least 1); its look takes longer but it is not urgent."""
+    if cores is None:
+        try:
+            cores = len(os.sched_getaffinity(0))
+        except AttributeError:  # macOS and Windows have no affinity call
+            cores = os.cpu_count() or 1
+    hazard = max(1, cores // 4)
+    return max(1, cores - hazard), hazard
 
 
 def letterbox(img, size: int):
@@ -394,14 +414,15 @@ def get_detector(name: str, registry: str = "", model_dir: str = "", release: bo
                  hazard_every_s: float = 10.0) -> Detector:
     """`test-marker`, or a model id from the registry manifest. With `hazard`, that model also looks at one frame
     every `hazard_every_s` seconds for falls and smoke (see grounding.py)."""
-    det = _one_detector(name, registry, model_dir, release)
     if not hazard:
-        return det
+        return _one_detector(name, registry, model_dir, release)
     from .grounding import WithHazards  # noqa: PLC0415
-    return WithHazards(det, _one_detector(hazard, registry, model_dir, release), hazard_every_s)
+    person_threads, hazard_threads = split_threads()
+    return WithHazards(_one_detector(name, registry, model_dir, release, person_threads),
+                       _one_detector(hazard, registry, model_dir, release, hazard_threads), hazard_every_s)
 
 
-def _one_detector(name: str, registry: str, model_dir: str, release: bool) -> Detector:
+def _one_detector(name: str, registry: str, model_dir: str, release: bool, threads: int = 0) -> Detector:
     if name == "test-marker":
         if release:
             raise ModelError("test-marker is test-only and cannot run in a release build")
@@ -409,10 +430,10 @@ def _one_detector(name: str, registry: str, model_dir: str, release: bool) -> De
     entry = resolve_model(name, registry, model_dir, release)
     where = pathlib.Path(model_dir or pathlib.Path(registry).parent)
     if entry.format == "detr":
-        return DetrOnnxDetector(entry, where)
+        return DetrOnnxDetector(entry, where, threads=threads)
     if entry.format == "grounding":
         from .grounding import GroundingDetector  # noqa: PLC0415
-        return GroundingDetector(entry, where)
+        return GroundingDetector(entry, where, threads=threads)
     if entry.format != "yolo":
         raise ModelError(f"{entry.id}: unknown model format {entry.format}")
-    return OnnxDetector(entry, where)
+    return OnnxDetector(entry, where, threads=threads)

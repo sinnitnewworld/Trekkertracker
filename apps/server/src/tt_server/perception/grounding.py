@@ -51,7 +51,7 @@ class WordPiece:
 
 class GroundingDetector:
     def __init__(self, entry: ModelEntry, model_dir: pathlib.Path, session=None, vocab: WordPiece | None = None,
-                 iou: float = 0.5):
+                 iou: float = 0.5, threads: int = 0):
         prompts = (entry.extra or {}).get("prompts") or {}
         if not prompts:
             raise ModelError(f"{entry.id}: no prompts in the registry entry")
@@ -66,7 +66,7 @@ class GroundingDetector:
                 import onnxruntime as ort  # noqa: PLC0415
             except ImportError as e:
                 raise ModelError("onnxruntime is not installed on this station") from e
-            session, vocab = new_session(ort, path), WordPiece(vpath)
+            session, vocab = new_session(ort, path, threads), WordPiece(vpath)
         self.session, self.iou = session, iou
         # class -> (token ids, positions of the phrase's own tokens, minimum score)
         self.prompts = {}
