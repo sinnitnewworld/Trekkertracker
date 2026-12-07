@@ -1,0 +1,53 @@
+name: Blog
+
+# Builds blog.trekkertracker.com from blog/posts/*.md and puts the finished site on the
+# `blog-live` branch. Hostinger watches that branch and publishes every push to it.
+# Runs when posts change, and once a day so posts dated in the future go live on their date.
+on:
+  push:
+    branches: [ccr-0764290e-nwsxvq]
+    paths: ["blog/**", "website/assets/fonts/**", ".github/workflows/blog.yml"]
+  schedule:
+    - cron: "41 0 * * *"   # 06:11 in India
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install markdown==3.7 pyyaml==6.0.2
+      - name: Build the blog
+        run: python blog/build.py _site
+      - name: Publish to the blog-live branch
+        env:
+          REPO_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          # Keep a normal, growing history on blog-live (no force pushes), so the host can just pull.
+          if git clone -q --depth 1 --branch blog-live "$REPO_URL" _pub 2>/dev/null; then
+            find _pub -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          else
+            mkdir _pub && git -C _pub init -q -b blog-live && git -C _pub remote add origin "$REPO_URL"
+          fi
+          cp -a _site/. _pub/
+          cd _pub
+          git config user.name "blog-bot"
+          git config user.email "blog-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No change in the built site."
+          else
+            git commit -q -m "Blog build from ${GITHUB_SHA::7}"
+            git push -q origin HEAD:blog-live
+            echo "Published."
+          fi
