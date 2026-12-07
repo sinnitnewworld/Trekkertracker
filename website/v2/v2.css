@@ -147,3 +147,8 @@ body.page .top{background:rgba(8,12,10,.92);backdrop-filter:blur(10px);border-bo
   .row2{grid-template-columns:1fr}
   footer nav{gap:16px}
 }
+
+/* The Blog link stays visible on phones, where the other text links are hidden. */
+.top nav a.keep{display:inline}
+@media (max-width:420px){.top nav{gap:14px}}
+@media (max-width:374px){.logo{gap:7px}.logo span{font-size:15px}.top .btn.small{padding-inline:12px}}
