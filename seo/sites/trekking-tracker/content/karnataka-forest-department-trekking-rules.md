@@ -3,6 +3,8 @@ title: "Karnataka Forest Department Trekking Rules for 2026"
 description: "Karnataka's forest trekking SOP: online booking, mandatory certified nature guides, group limits, check-ins and what to carry. Confirm details before you go."
 date: 2026-12-10
 draft: false
+image: mist
+image_alt: "Green forested hills with low cloud, typical of Karnataka's trekking country"
 tags: [karnataka, regulation, operators]
 sources:
   - https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes
@@ -53,6 +55,10 @@ The SOP sets out how a guided group should be managed, as reported:
 3. Guides keep the group together, with nobody ahead of or behind the guide
 4. Guides contact base camp every 30 minutes, and base camp starts contact if nothing is heard within an hour of the start
 5. Guides and trekkers carry first aid kits
+
+![A guided trek day under the Karnataka SOP, from online booking to headcounts and check-ins every 30 minutes](/assets/img/karnataka-guided-trek-day.svg "How a guided day runs, as reported. Confirm details on the official portal.")
+
+![Trekkers walking in single file along a ridge trail](/assets/img/ridge.webp "A guide keeps the group together, with nobody ahead of or behind the guide. Photo: Pexels.")
 
 ## Other rules to know
 

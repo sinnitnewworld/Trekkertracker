@@ -3,6 +3,8 @@ title: "Altitude Sickness on a Trek: Early Signs and What to Do"
 description: "Learn the early signs of altitude sickness, when to stop climbing, when to descend, and how trek leaders keep a group safe."
 date: 2026-12-08
 draft: false
+image: hero
+image_alt: "Trekkers walking along a narrow green mountain ridge under a cloudy sky"
 tags: [safety, altitude]
 sources:
   - https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html
@@ -55,9 +57,13 @@ A simple rule that works for groups:
 
 The [AAFP summary of Wilderness Medical Society guidance](https://www.aafp.org/afp/2020/0415/p505.html) advises descending 300 to 1,000 m until symptoms resolve, unless terrain, weather or injury prevents it. Never send a symptomatic person down alone.
 
+![The three-step decision for altitude symptoms: stop and rest, descend, or treat as an emergency](/assets/img/altitude-stop-rest-descend.svg "A quick decision guide for trek leaders. General information, not medical advice.")
+
 ## How trek leaders reduce the risk
 
 Pace of ascent matters most. CDC advises that above 3,000 m, sleeping height should rise by no more than 500 m a day, with an extra rest day for every 1,000 m gained. Avoid going from below 1,200 m straight to a 2,750 m sleeping height in one day.
+
+![A trek group walking together on a grassy slope in mist](/assets/img/cta.webp "Keeping a group together makes it easier to notice who is struggling. Photo: Pexels.")
 
 Practical habits for leaders:
 
@@ -70,11 +76,3 @@ Practical habits for leaders:
 ## Where Trekker Tracker fits
 
 Trekker Tracker is a trekking safety platform in development. It is pre-launch, so there are no results to report. The idea is to keep trek registrations, GPS and checkpoint data on one live picture, so a leader or base team can notice a person who has stopped moving or a group that has split, before a rescue is needed. A human approves every escalation. It supports a leader's judgement and does not replace it.
-
-## Frequently asked questions
-
-**At what height does it start?** CDC says risk applies to unacclimatised travellers sleeping at 2,450 m or higher, sometimes lower.
-
-**Should I take medicine?** Ask a doctor before the trek. Do not start medicines on a friend's advice.
-
-**Who do I tell?** Your trek leader first. If the person is getting worse, call your local emergency services and the forest or tourism authority for the route.

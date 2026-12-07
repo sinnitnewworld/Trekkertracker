@@ -24,6 +24,12 @@ def check(path):
     if words < 600 and not meta.get("allow_short"): warns.append(f"only {words} words")
     if len(re.findall(r"^## ", body, re.M)) < 3 and words >= 600: warns.append("fewer than 3 H2 sections")
     if not meta.get("faq"): warns.append("no FAQ block (helps AI answers)")
+    if not meta.get("image"): warns.append("no hero image (set image: and image_alt:)")
+    elif not meta.get("image_alt"): errs.append("image set but image_alt missing")
+    for alt_, src in re.findall(r"!\[([^\]]*)\]\(([^)\s]+)", body):
+        if not alt_.strip(): errs.append(f"inline image without alt text: {src}")
+    if not re.search(r"^!\[", body, re.M): warns.append("no inline figure/diagram in body")
+    if re.search(r"^## (Frequently asked|FAQ)", body, re.M | re.I): errs.append("manual FAQ section in body; use faq: frontmatter only")
     links = re.findall(r"\]\((https?://[^)]+|/[^)]*)\)", body)
     if not links: warns.append("no links at all (add internal + source links)")
     low = body.lower()
