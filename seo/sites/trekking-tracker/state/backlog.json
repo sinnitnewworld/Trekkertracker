@@ -10,7 +10,7 @@
    "seed topic",
    "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
   ],
-  "status": "planned",
+  "status": "published",
   "score": {
    "impact": 9,
    "fit": 9,
@@ -31,7 +31,7 @@
    "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
    "https://indiahikes.com/karnataka-treks-permit-process"
   ],
-  "status": "planned",
+  "status": "published",
   "score": {
    "impact": 9,
    "fit": 8,
@@ -39,7 +39,8 @@
    "ease": 7,
    "total": 8.3
   },
-  "slug": "karnataka-forest-department-trekking-rules"
+  "slug": "karnataka-forest-department-trekking-rules",
+  "role": "state hub (Karnataka)"
  },
  {
   "topic": "Is Kedarkantha safe in December?",
@@ -53,7 +54,7 @@
    "https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek",
    "https://www.tripoto.com/community/is-it-safe-to-visit-kedarkantha-at-december"
   ],
-  "status": "planned",
+  "status": "dropped",
   "score": {
    "impact": 7,
    "fit": 7,
@@ -61,7 +62,8 @@
    "ease": 6,
    "total": 7.3
   },
-  "slug": "is-kedarkantha-safe-in-december"
+  "slug": "is-kedarkantha-safe-in-december",
+  "note": "2026-12-07 SEO review: SERP dominated by Indiahikes/Tripoto/operators; not launch focus"
  },
  {
   "topic": "How to track a family member who is trekking",
@@ -134,7 +136,7 @@
    "WebSearch: trekking emergency guide India",
    "https://apps.apple.com/in/app/112-india/id1441951304"
   ],
-  "status": "planned",
+  "status": "new",
   "score": {
    "impact": 9,
    "fit": 8,
@@ -393,5 +395,262 @@
    "ease": 6,
    "total": 4.9
   }
+ },
+ {
+  "topic": "Kumara Parvatha trek rules and booking 2026",
+  "target_keyword": "kumara parvatha trek booking",
+  "slug": "kumara-parvatha-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
+   "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Kudremukh trek rules and booking 2026",
+  "target_keyword": "kudremukh trek booking",
+  "slug": "kudremukh-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
+   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "How to book a trek on Aranya Vihaara (step by step)",
+  "target_keyword": "aranya vihaara trek booking",
+  "slug": "aranya-vihaara-trek-booking-guide",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "guide, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: Indiahikes 2025 + small blogs",
+   "https://indiahikes.com/karnataka-treks-permit-process"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Netravathi peak trek rules and booking 2026",
+  "target_keyword": "netravathi trek booking",
+  "slug": "netravathi-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Uttarakhand trekking rules and permits",
+  "target_keyword": "uttarakhand trekking permit rules",
+  "slug": "uttarakhand-trekking-rules-permits",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "state hub, hub india",
+  "evidence": [
+   "https://kedarnathwildlife.uk.gov.in/pages/kedarnath-wildlife-division-trek-permit-faq",
+   "https://www.inkl.com/news/uttarakhand-to-provide-gps-wristbands-to-mountaineers"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "What to do if a trekker is unreachable",
+  "target_keyword": "trekker unreachable what to do",
+  "slug": "trekker-unreachable-what-to-do",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+  "type": "searchable",
+  "role": "explainer",
+  "evidence": [
+   "SERP: incident news only (Shivagange, Kedartal, Tadiandamol)"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Himachal trekking rules and the Trekking Management System",
+  "target_keyword": "himachal trekking registration",
+  "slug": "himachal-trekking-rules-registration",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "state hub, hub india",
+  "evidence": [
+   "https://trekking.hp.gov.in"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Tadiandamol trek rules and booking 2026",
+  "target_keyword": "tadiandamol trek booking",
+  "slug": "tadiandamol-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "How drones are used in search and rescue in India",
+  "target_keyword": "drones search and rescue india",
+  "slug": "drones-search-and-rescue-india",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+  "type": "searchable",
+  "role": "explainer",
+  "evidence": [
+   "SERP: incident news only; no explainer ranks"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Trekking rules in India by state",
+  "target_keyword": "trekking rules india by state",
+  "slug": "trekking-rules-india",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "national hub",
+  "evidence": [
+   "Architecture: national hub linking state hubs"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Kodachadri trek rules and booking 2026",
+  "target_keyword": "kodachadri trek booking",
+  "slug": "kodachadri-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Trek SOP check-in sheet for guides (free template)",
+  "target_keyword": "trek check-in sheet template",
+  "slug": "trek-sop-check-in-sheet-template",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "searchable",
+  "role": "operator template, link asset",
+  "evidence": [
+   "Karnataka SOP: 30-min check-ins, headcounts"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "How Indian states track trekkers: Himachal, Uttarakhand, Karnataka",
+  "target_keyword": "how states track trekkers india",
+  "slug": "how-indian-states-track-trekkers",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+  "type": "searchable",
+  "role": "link asset, comparison",
+  "evidence": [
+   "https://trekking.hp.gov.in",
+   "https://newsable.asianetnews.com/amp/karnataka-news/karnataka-chikkamagaluru-trekking-rules-tightened-mandatory-registration-app-tracking-introduced-articleshow-8zg31pe"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Skandagiri trek rules and booking 2026",
+  "target_keyword": "skandagiri trek booking",
+  "slug": "skandagiri-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "https://nammatrip.in/blogs/how-to-book-skandagiri-trek-tickets-on-the-government-portal"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "How SDRF, forest and police teams respond to a missing trekker",
+  "target_keyword": "sdrf rescue missing trekker",
+  "slug": "missing-trekker-rescue-response-india",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+  "type": "searchable",
+  "role": "explainer",
+  "evidence": [
+   "SERP: incident news only"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Narasimha Parvatha trek rules and booking 2026",
+  "target_keyword": "narasimha parvatha trek booking",
+  "slug": "narasimha-parvatha-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Kurinjal peak trek rules and booking 2026",
+  "target_keyword": "kurinjal trek booking",
+  "slug": "kurinjal-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
+ },
+ {
+  "topic": "Gangadikal trek rules and booking 2026",
+  "target_keyword": "gangadikal trek booking",
+  "slug": "gangadikal-trek-rules-booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+  "type": "searchable",
+  "role": "trail spoke, hub karnataka",
+  "evidence": [
+   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+  ],
+  "status": "planned"
  }
 ]

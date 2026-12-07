@@ -1,38 +1,153 @@
 [
  {
   "slug": "altitude-sickness-signs-on-a-trek",
-  "topic": "Altitude sickness signs on a trek: what to do",
-  "date": "2026-12-08",
-  "brief": "briefs/altitude-sickness-signs-on-a-trek.md"
+  "date": "2026-12-07",
+  "status": "published"
  },
  {
   "slug": "karnataka-forest-department-trekking-rules",
-  "topic": "Karnataka forest department trekking rules explained",
+  "date": "2026-12-07",
+  "status": "published",
+  "role": "Karnataka state hub"
+ },
+ {
+  "slug": "kumara-parvatha-trek-rules-booking",
+  "topic": "Kumara Parvatha trek rules and booking 2026",
+  "date": "2026-12-08",
+  "brief": "briefs/kumara-parvatha-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "kudremukh-trek-rules-booking",
+  "topic": "Kudremukh trek rules and booking 2026",
+  "date": "2026-12-08",
+  "brief": "briefs/kudremukh-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "aranya-vihaara-trek-booking-guide",
+  "topic": "How to book a trek on Aranya Vihaara (step by step)",
+  "date": "2026-12-08",
+  "brief": "briefs/aranya-vihaara-trek-booking-guide.md",
+  "role": "guide, hub karnataka"
+ },
+ {
+  "slug": "netravathi-trek-rules-booking",
+  "topic": "Netravathi peak trek rules and booking 2026",
+  "date": "2026-12-09",
+  "brief": "briefs/netravathi-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "uttarakhand-trekking-rules-permits",
+  "topic": "Uttarakhand trekking rules and permits",
+  "date": "2026-12-09",
+  "brief": "briefs/uttarakhand-trekking-rules-permits.md",
+  "role": "state hub, hub india"
+ },
+ {
+  "slug": "trekker-unreachable-what-to-do",
+  "topic": "What to do if a trekker is unreachable",
+  "date": "2026-12-09",
+  "brief": "briefs/trekker-unreachable-what-to-do.md",
+  "role": "explainer"
+ },
+ {
+  "slug": "himachal-trekking-rules-registration",
+  "topic": "Himachal trekking rules and the Trekking Management System",
   "date": "2026-12-10",
-  "brief": null
+  "brief": "briefs/himachal-trekking-rules-registration.md",
+  "role": "state hub, hub india"
  },
  {
-  "slug": "how-to-track-a-family-member-trekking",
-  "topic": "How to track a family member who is trekking",
+  "slug": "tadiandamol-trek-rules-booking",
+  "topic": "Tadiandamol trek rules and booking 2026",
+  "date": "2026-12-10",
+  "brief": "briefs/tadiandamol-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "drones-search-and-rescue-india",
+  "topic": "How drones are used in search and rescue in India",
+  "date": "2026-12-10",
+  "brief": "briefs/drones-search-and-rescue-india.md",
+  "role": "explainer"
+ },
+ {
+  "slug": "trekking-rules-india",
+  "topic": "Trekking rules in India by state",
+  "date": "2026-12-11",
+  "brief": "briefs/trekking-rules-india.md",
+  "role": "national hub"
+ },
+ {
+  "slug": "kodachadri-trek-rules-booking",
+  "topic": "Kodachadri trek rules and booking 2026",
+  "date": "2026-12-11",
+  "brief": "briefs/kodachadri-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "trek-sop-check-in-sheet-template",
+  "topic": "Trek SOP check-in sheet for guides (free template)",
+  "date": "2026-12-11",
+  "brief": "briefs/trek-sop-check-in-sheet-template.md",
+  "role": "operator template, link asset"
+ },
+ {
+  "slug": "how-indian-states-track-trekkers",
+  "topic": "How Indian states track trekkers: Himachal, Uttarakhand, Karnataka",
   "date": "2026-12-12",
-  "brief": null
+  "brief": "briefs/how-indian-states-track-trekkers.md",
+  "role": "link asset, comparison"
  },
  {
-  "slug": "trek-emergency-number-india",
-  "topic": "Who to call in a trek emergency in India (112, forest, SDRF)",
-  "date": "2026-12-15",
-  "brief": null
+  "slug": "skandagiri-trek-rules-booking",
+  "topic": "Skandagiri trek rules and booking 2026",
+  "date": "2026-12-12",
+  "brief": "briefs/skandagiri-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "missing-trekker-rescue-response-india",
+  "topic": "How SDRF, forest and police teams respond to a missing trekker",
+  "date": "2026-12-12",
+  "brief": "briefs/missing-trekker-rescue-response-india.md",
+  "role": "explainer"
+ },
+ {
+  "slug": "narasimha-parvatha-trek-rules-booking",
+  "topic": "Narasimha Parvatha trek rules and booking 2026",
+  "date": "2026-12-13",
+  "brief": "briefs/narasimha-parvatha-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "kurinjal-trek-rules-booking",
+  "topic": "Kurinjal peak trek rules and booking 2026",
+  "date": "2026-12-13",
+  "brief": "briefs/kurinjal-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
  },
  {
   "slug": "trek-leader-emergency-checklist",
   "topic": "Trek leader emergency checklist",
-  "date": "2026-12-17",
-  "brief": null
+  "date": "2026-12-13",
+  "brief": "briefs/trek-leader-emergency-checklist.md",
+  "role": ""
  },
  {
-  "slug": "is-kedarkantha-safe-in-december",
-  "topic": "Is Kedarkantha safe in December?",
-  "date": "2026-12-19",
-  "brief": null
+  "slug": "gangadikal-trek-rules-booking",
+  "topic": "Gangadikal trek rules and booking 2026",
+  "date": "2026-12-14",
+  "brief": "briefs/gangadikal-trek-rules-booking.md",
+  "role": "trail spoke, hub karnataka"
+ },
+ {
+  "slug": "how-to-track-a-family-member-trekking",
+  "topic": "How to track a family member who is trekking",
+  "date": "2026-12-14",
+  "brief": "briefs/how-to-track-a-family-member-trekking.md",
+  "role": ""
  }
 ]

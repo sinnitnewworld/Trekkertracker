@@ -54,6 +54,13 @@ th,td{border:1px solid var(--line);padding:12px 14px;text-align:left;color:var(-
 .more{max-width:1180px;margin:0 auto;padding:40px var(--gut) 96px}.cards.flush{padding-bottom:0}.more h2{font-size:28px;margin:0 0 22px}
 footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;padding:28px var(--gut);border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer nav{display:flex;gap:22px}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
+.crumbs{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;text-shadow:0 1px 8px rgba(0,0,0,.8)}.crumbs a{color:var(--soft);text-decoration:none}.crumbs a:hover{color:var(--ink)}.crumbs i{font-style:normal;opacity:.5}
+.section-h{font-size:clamp(24px,2.6vw,32px);margin:8px 0 22px}.cards+.section-h{margin-top:8px}
+.spokes{margin-top:56px}.spokes h2{margin-top:0}
+.sources{margin-top:48px;font-size:15px}.sources h2{font-size:22px;margin:0 0 10px}.sources ol{padding-left:1.4em}.sources li{margin:6px 0;color:var(--mute)}.sources a{color:var(--soft);word-break:break-word}
+.authorbox{margin-top:40px;padding:22px 24px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}.authorbox b{display:block;color:var(--ink);font-size:17px}.authorbox span{display:block;color:var(--mint);font-size:14px;margin-top:2px}.authorbox p{margin:10px 0 0;font-size:16px}
+.page-head{padding-bottom:8px}.page-head h1{font-size:clamp(36px,5vw,64px);max-width:20ch}
+article.static{padding-top:8px}.updated{font-size:14px;color:var(--mute);margin-top:40px}
 @media(max-width:720px){.top nav a:not(.btn){display:none}article{font-size:18px}article figure{margin-left:0;margin-right:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}"""
 
@@ -97,7 +104,7 @@ def page(site, title, desc, canonical, body, ld=None, og_type="website", og_imag
 <nav aria-label="Main"><a href="{base}/">Blog</a><a href="{site['main_site']}">Main site</a><a class="btn" href="{PARTNER}">Partner with us</a></nav></header>
 <main>{body}</main>
 <footer><span>&copy; {date.today().year} {html.escape(site['name'])}</span><span>Photos: Pexels. Diagrams are original illustrations.</span>
-<nav aria-label="Footer"><a href="{PARTNER}">Partner with us</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav></footer></body></html>"""
+<nav aria-label="Footer"><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{PARTNER}">Partner with us</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav></footer></body></html>"""
 
 IMG_RE = re.compile(r'<p><img alt="([^"]*)" src="([^"]+)"(?: title="([^"]*)")? ?/?></p>')
 def figures(content):
@@ -136,20 +143,42 @@ def build(slug):
         tag = html.escape((p.get("tags") or [""])[0])
         return (f"<a class='pcard' href='{base}/{p['slug']}/'>{im}<div><span class='tag'>{tag}</span>"
                 f"<h2>{html.escape(p['title'])}</h2><p>{html.escape(p['description'])}</p></div></a>")
+    by_slug = {p["slug"]: p for p in posts}
+    authors = site.get("authors") or {}
+    def chain(p):
+        out_, seen, h = [], {p["slug"]}, p.get("hub")
+        while h and h in by_slug and h not in seen:
+            out_.insert(0, by_slug[h]); seen.add(h); h = by_slug[h].get("hub")
+        return out_
+    def spokes_of(p):
+        return [q for q in posts if q.get("hub") == p["slug"]]
+    img_urls = {}
     for p in posts:
         md.reset(); content = figures(md.convert(p["body_md"]))
         url = f"{base}/{p['slug']}/"
-        mod = str(p.get("updated") or p["date"])
-        author = p.get("author") or site["name"]
+        reviewed = str(p["reviewed"]) if p.get("reviewed") else None
+        mod = max(str(p.get("updated") or p["date"]), reviewed or "")
+        a_key = p.get("author")
+        a_info = authors.get(a_key) if a_key else None
+        if a_info:
+            author_name = a_info["name"]
+            author_ld = {"@type": "Person", "name": a_info["name"], "jobTitle": a_info.get("role", ""), "url": a_info.get("url") or f"{base}/about/"}
+        else:
+            author_name = f"{site['name']} editorial team"
+            author_ld = {"@type": "Organization", "name": author_name, "url": f"{base}/editorial-policy/"}
         hero, hero_og = img_url(p.get("image")), img_url(p.get("image"), "og")
+        crumbs = chain(p)
+        bl = [{"@type": "ListItem", "position": 1, "name": f"{site['name']} Blog", "item": base + "/"}]
+        for i, c in enumerate(crumbs):
+            bl.append({"@type": "ListItem", "position": i + 2, "name": c["title"], "item": f"{base}/{c['slug']}/"})
+        bl.append({"@type": "ListItem", "position": len(bl) + 1, "name": p["title"], "item": url})
         ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"],
                "description": p["description"], "datePublished": p["date"], "dateModified": mod,
-               "mainEntityOfPage": url, "author": {"@type": "Organization", "name": author},
-               "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"]}},
-              {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-                  {"@type": "ListItem", "position": 1, "name": site["name"], "item": base + "/"},
-                  {"@type": "ListItem", "position": 2, "name": p["title"], "item": url}]}]
+               "mainEntityOfPage": url, "author": author_ld,
+               "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"], "logo": {"@type": "ImageObject", "url": base + "/assets/favicon.svg"}}},
+              {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": bl}]
         if hero_og: ld[0]["image"] = base + hero_og
+        if p.get("sources"): ld[0]["citation"] = list(p["sources"])
         faq = p.get("faq") or []
         faq_html = ""
         if faq:
@@ -157,29 +186,72 @@ def build(slug):
                 {"@type": "Question", "name": q["q"], "acceptedAnswer": {"@type": "Answer", "text": q["a"]}} for q in faq]})
             faq_html = "<section class='faq'><h2>Frequently asked questions</h2>" + "".join(
                 f"<details><summary>{html.escape(q['q'])}</summary><p>{html.escape(q['a'])}</p></details>" for q in faq) + "</section>"
+        sp = spokes_of(p)
+        spokes_html = (f"<section class='spokes'><h2>{html.escape(p.get('spokes_title') or 'Guides in this section')}</h2><div class='cards flush'>"
+                       + "".join(card(q) for q in sp) + "</div></section>") if sp else ""
+        src = p.get("sources") or []
+        src_html = ("<section class='sources'><h2>Sources</h2><ol>" + "".join(
+            f"<li><a href='{html.escape(u)}' rel='noopener'>{html.escape(re.sub(r'^https?://(www\.)?', '', u)[:90])}</a></li>" for u in src) + "</ol></section>") if src else ""
+        bio = html.escape(a_info.get("bio", "")) if a_info else "Written and fact-checked against the sources listed above, then approved by a person before publishing."
+        author_box = (f"<aside class='authorbox'><b>{html.escape(author_name)}</b>"
+                      + (f"<span>{html.escape(a_info.get('role',''))}</span>" if a_info and a_info.get('role') else "")
+                      + f"<p>{bio} <a href='{base}/editorial-policy/'>How we write and check our guides</a>.</p></aside>")
+        subj = "Partnering%20with%20Trekker%20Tracker%20-%20blog%3A%20" + p["slug"]
         cta = (f"<aside class='cta'><h2>Safer treks, <em class='s'>before</em> something goes wrong.</h2>"
                f"<p>Trekker Tracker is a trekking safety platform for operators, families and forest authorities. If you run treks or manage trails, we would like to hear from you.</p>"
-               f"<a class='btn' href='{PARTNER}'>Partner with us</a></aside>")
-        meta = f"<div class='meta'><span>{p['date']}</span>" + (f"<i>·</i><span>Updated {mod}</span>" if mod != p["date"] else "") + f"<i>·</i><span>{reading_time(p['body_md'])} min read</span><i>·</i><span>{html.escape(author)}</span></div>"
+               f"<a class='btn' href='mailto:hello@trekkertracker.com?subject={subj}'>Partner with us</a></aside>")
+        meta = (f"<div class='meta'><span>{p['date']}</span>"
+                + (f"<i>·</i><span>Reviewed {reviewed}</span>" if reviewed and reviewed != p["date"] else "")
+                + f"<i>·</i><span>{reading_time(p['body_md'])} min read</span><i>·</i><span>{html.escape(author_name)}</span></div>")
         tag = html.escape((p.get("tags") or [""])[0])
+        crumb_html = ("<nav class='crumbs' aria-label='Breadcrumb'><a href='" + base + "/'>Blog</a>"
+                      + "".join(f"<i>›</i><a href='{base}/{c['slug']}/'>{html.escape(c.get('short_title') or c['title'])}</a>" for c in crumbs) + "</nav>")
         im = f'<img src="{hero}" alt="{html.escape(p.get("image_alt") or "")}" fetchpriority="high" width="1600">' if hero else ""
-        head = f"<div class='phero'>{im}<div class='wrap'><span class='tag'>{tag}</span><h1>{html.escape(p['title'])}</h1>{meta}</div></div>"
-        others = [q for q in posts if q["slug"] != p["slug"]][:3]
+        head = f"<div class='phero'>{im}<div class='wrap'>{crumb_html}<span class='tag'>{tag}</span><h1>{html.escape(p['title'])}</h1>{meta}</div></div>"
+        same = [q for q in posts if q["slug"] != p["slug"] and (q.get("hub") == p.get("hub") and p.get("hub") or q["slug"] == p.get("hub"))]
+        rest = [q for q in posts if q["slug"] != p["slug"] and q not in same and q not in sp]
+        others = (same + rest)[:3]
         more = ("<section class='more'><h2>Keep reading</h2><div class='cards flush'>" + "".join(card(q) for q in others) + "</div></section>") if others else ""
-        body = f"{head}<article>{content}{faq_html}{cta}</article>{more}"
+        body = f"{head}<article>{content}{spokes_html}{faq_html}{src_html}{author_box}{cta}</article>{more}"
         d = out / p["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page(site, p["title"], p["description"], url, body, ld, "article", base + hero_og if hero_og else None, hero), encoding="utf-8")
         urls.append((url, mod))
-    cards = "".join(card(p) for p in posts)
-    home_ld = [{"@context": "https://schema.org", "@type": "Blog", "name": site["name"] + " Blog", "url": base + "/"}]
+        imgs = [base + hero] if hero else []
+        imgs += [base + m for m in re.findall(r'<img src="(/assets/img/[^"]+)"', content)]
+        img_urls[url] = imgs
+    # static pages (about, editorial policy)
+    pdir = ROOT / "sites" / slug / "pages"
+    for f in sorted(pdir.glob("*.md")) if pdir.exists() else []:
+        m = FM.match(f.read_text(encoding="utf-8"))
+        meta_ = yaml.safe_load(m.group(1)) or {}
+        md.reset(); content = md.convert(m.group(2))
+        url = f"{base}/{f.stem}/"
+        upd = str(meta_.get("updated") or date.today())
+        body = (f"<div class='wrap'><section class='bhero page-head'><p class='eyebrow'>{html.escape(meta_.get('eyebrow',''))}</p>"
+                f"<h1>{html.escape(meta_['title'])}</h1><p>{html.escape(meta_['description'])}</p></section></div>"
+                f"<article class='static'>{content}<p class='updated'>Last updated {upd}</p></article>")
+        ld = [{"@context": "https://schema.org", "@type": meta_.get("schema", "WebPage"), "name": meta_["title"], "url": url,
+               "description": meta_["description"], "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"]}}]
+        dd = out / f.stem; dd.mkdir(parents=True, exist_ok=True)
+        (dd / "index.html").write_text(page(site, meta_.get("seo_title") or meta_["title"], meta_["description"], url, body, ld, "website", base + "/assets/img/hero-og.jpg"), encoding="utf-8")
+        urls.append((url, upd))
+    hubs = [p for p in posts if p.get("pillar")]
+    latest = [p for p in posts if not p.get("pillar")]
+    hub_html = ("<h2 class='section-h'>Start here: rules and guides by state</h2><div class='cards'>" + "".join(card(p) for p in hubs) + "</div>") if hubs else ""
+    latest_html = ("<h2 class='section-h'>Latest</h2><div class='cards'>" + "".join(card(p) for p in latest) + "</div>") if latest else ""
+    home_ld = [{"@context": "https://schema.org", "@type": "Blog", "name": site["name"] + " Blog", "url": base + "/",
+                "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"]}}]
     hero_body = ("<div class='wrap'><section class='bhero'><p class='eyebrow'>The Trekker Tracker blog</p>"
                  "<h1>Every trekker, <em>home safe.</em></h1>"
-                 "<p>Practical trek safety for operators, families and forest authorities. Route rules, field checklists and plain answers, with sources.</p></section>"
-                 f"<div class='cards'>{cards or '<p>Coming soon.</p>'}</div></div>")
+                 "<p>Practical trek safety for operators, families and forest authorities. Trekking rules by state and trail, field checklists and plain answers, with sources.</p></section>"
+                 f"{hub_html}{latest_html or ('' if hubs else '<p>Coming soon.</p>')}</div>")
     (out / "index.html").write_text(page(site, f"{site['name']} Blog: trek safety stories and guides", "Stories and guidance on keeping every trekker safe on India's trails.",
                                          base + "/", hero_body, home_ld, "website", (base + "/assets/img/hero-og.jpg")), encoding="utf-8")
-    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + "".join(f"<url><loc>{u}</loc><lastmod>{m}</lastmod></url>" for u, m in urls) + "</urlset>")
+    def sm_entry(u, m_):
+        ims = "".join(f"<image:image><image:loc>{i}</image:loc></image:image>" for i in img_urls.get(u, []))
+        return f"<url><loc>{u}</loc><lastmod>{m_}</lastmod>{ims}</url>"
+    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+        + "".join(sm_entry(u, m_) for u, m_ in urls) + "</urlset>")
     # robots: allow search AND AI crawlers deliberately (GEO)
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n")
     llms = [f"# {site['name']}", f"> {site['audience']}", "", "## Articles"]

@@ -1,8 +1,9 @@
 ---
 title: "Altitude Sickness on a Trek: Early Signs and What to Do"
 description: "Learn the early signs of altitude sickness, when to stop climbing, when to descend, and how trek leaders keep a group safe."
-date: 2026-12-08
+date: 2026-12-07
 draft: false
+reviewed: 2026-12-07
 image: hero
 image_alt: "Trekkers walking along a narrow green mountain ridge under a cloudy sky"
 tags: [safety, altitude]

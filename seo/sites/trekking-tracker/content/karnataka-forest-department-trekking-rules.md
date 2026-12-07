@@ -1,8 +1,13 @@
 ---
 title: "Karnataka Forest Department Trekking Rules for 2026"
 description: "Karnataka's forest trekking SOP: online booking, mandatory certified nature guides, group limits, check-ins and what to carry. Confirm details before you go."
-date: 2026-12-10
+date: 2026-12-07
 draft: false
+pillar: true
+hub: trekking-rules-india
+short_title: "Karnataka"
+spokes_title: "Karnataka trail guides"
+reviewed: 2026-12-07
 image: mist
 image_alt: "Green forested hills with low cloud, typical of Karnataka's trekking country"
 tags: [karnataka, regulation, operators]

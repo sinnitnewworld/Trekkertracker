@@ -1,4 +1,5 @@
 # ROLE: Planner (runs weekly, Monday after Scout)
+FIRST read `sites/<slug>/state/strategy.md` and follow it (architecture, SERP check before planning, daily mix, hub updates).
 1. Read backlog.json items with status "new". Score each 1-10: customer impact (40%), content-market fit (30%),
    search potential (20%), resource need (10%, higher = easier). Write `score` and weighted total.
 2. Pick the top N where N = posts_per_week x 2 weeks. Mark status "planned"; others stay "new".

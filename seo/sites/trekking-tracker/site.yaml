@@ -13,19 +13,26 @@ audience: Trek operators and trek leaders (buyers), trekkers and their families 
 stage: pre-launch   # DO NOT claim customers, deployments, results or testimonials. Describe the approach, not outcomes.
 launch_focus: Karnataka first (forest-department permits, guides and GPS monitoring on notified trails; MM Hills pilgrim-route drone surveillance), then Uttarakhand/Himachal, then Nepal.
 pillars:
-  - Trek safety guides by route and season (Karnataka first)
+  - Trekking rules by state and trail (all India, built state by state; Karnataka first)
+  - Trek safety guides by route and season
   - Aerial trail intelligence (what drone patrols can and cannot see)
   - Operator playbooks and templates (check-in sheets, incident logs, group protocols)
   - Family and parent guides (how to follow a trek safely, what to do if unreachable)
   - Rescue and response explainers (who to call, how forest/SDRF/police response works)
-competitors: [indiahikes.com, trekupindia.com]
+competitors: [indiahikes.com, trekupindia.com, tripoto.com, thrillophilia.com]   # SERP competitors only; big operators are also potential partners
 seed_topics:
-  - is kedarkantha safe in december
-  - altitude sickness signs on a trek
-  - how to track a family member trekking
+  - karnataka trekking rules 2026
+  - kumara parvatha trek booking
+  - kudremukh trek booking
+  - aranya vihaara booking
+  - uttarakhand trekking rules permit
+  - himachal trekking management system registration
+  - how drones are used in search and rescue india
+  - what to do if a trekker is unreachable
   - trek leader emergency checklist
-  - karnataka forest department trekking rules
-  - how drones are used in mountain rescue India
+# Named author(s) for E-E-A-T. OWNER: fill in real people only (name, role, short bio of real trekking/rescue experience).
+# Posts use `author: <key>`; until a real author exists, posts are credited to the editorial team.
+authors: {}
 brand_facts:
   - Trekker Tracker is a trekking safety platform: trek registrations, GPS and checkpoint data, and AI analysis of drone video on one live picture per trek.
   - It is proactive. It flags someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.

@@ -9,3 +9,4 @@
 - 2026-12-07 added 8 Pexels photos to library (LIBRARY.md); altitude post inline photo swapped to tungnath
 - 2026-12-07 Search Console HTML verification file added at site root (sites/trekking-tracker/root/)
 - 2026-12-07 DNS: added Google site-verification TXT on trekkertracker.com (domain property)
+- 2026-12-07 SEO restructure (owner approved): strategy.md; all-India rules architecture (national hub > state hubs > trail spokes); Kedarkantha dropped; 20-post plan Dec 8-14 with briefs; template: breadcrumbs, hubs, spokes, sources list, author box, reviewed dates, image sitemap, About + Editorial policy pages; fixed future publish dates; main-site buyer page drafts on branch

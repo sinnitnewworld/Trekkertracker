@@ -16,3 +16,9 @@
 - Never download photos from the web, never use photos of public figures, never invent photo credits. Need a new photo? Ask the owner in the approval message.
 - Do NOT write a manual FAQ section in the body. `faq:` frontmatter renders the accordion and FAQ schema automatically.
 - Do NOT add a "Where Trekker Tracker fits" CTA by hand; the template adds a partner call-to-action. A short brand paragraph is fine, approach only, no results.
+
+## Structure fields (see state/strategy.md)
+- `reviewed: <today>` on every post. Dates must never be in the future: `date:` is the day the post actually goes live.
+- Trail and state pages: `hub: <parent slug>` (only if that page is published; otherwise omit and add it when the hub goes live). State hubs and the national hub: `pillar: true`, `short_title:` (breadcrumb label, e.g. "Karnataka"), `spokes_title:`. The template auto-lists spokes on a hub, builds breadcrumbs, a Sources list and the author box; do not write those by hand.
+- `author: <key>` only if that key exists in site.yaml `authors` (real people supplied by the owner). Otherwise omit; the editorial team is credited.
+- When a spoke is published, edit its hub in the same batch: add the trail to the hub's text/table where relevant and bump the hub's `reviewed:`.
