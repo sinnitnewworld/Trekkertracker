@@ -37,9 +37,12 @@ The partner form posts to `contact.php`, which emails `hello@trekkertracker.com`
 
 `.htaccess` is for Hostinger. It forces HTTPS on the bare domain, adds security headers, compression and caching, and serves `404.html`. `/404.html` at the top of this folder is a copy of `v2/404.html`, so the GitHub preview shows it too.
 
-To go live on Hostinger, upload into `public_html`:
-- the contents of `v2/`, including `.htaccess`;
-- `assets/`;
-- `site.css`, because `v2.css` imports it.
+## Live site: trekkertracker.com
 
-Pages refer to `../assets` and `../site.css`, which resolve to the site root.
+V2 went live on 7 Dec 2026 on Hostinger (Premium plan, `public_html` of trekkertracker.com). The launch copy has **no contact form and no Privacy/Terms pages** until the company details are in and the legal pages are reviewed. "Partner with us" opens an email to hello@trekkertracker.com instead.
+
+To update the live site:
+1. `website/build-launch.sh <folder>` builds the launch copy: V2 without `partner.*`, `contact.php`, `privacy.html` and `terms.html`, paths moved to the site root, only the photos the page uses, a one-page sitemap. It fails if any link to a left-out page remains.
+2. Zip the folder's contents (including `.htaccess`), upload the zip to `public_html` and unpack it with Hostinger's "deploy static site archive". That replaces everything in `public_html`.
+
+To turn the form and legal pages back on later: fill the `<mark>` blanks in `v2/privacy.html` and `v2/terms.html`, remove the "Draft" banners, make sure the hello@ mailbox exists, then stop the build script from leaving those files out.
