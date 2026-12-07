@@ -2,3 +2,4 @@
 - 2026-12-07 scout+planner+writer+qa: 20 backlog topics, 6 planned, 1 post drafted (altitude, draft:true awaiting owner example)
 - 2026-12-07 writer: karnataka rules post drafted on branch; indexing deferred (no merge, domain placeholder)
 - 2026-12-07 tech: domain set to blog.trekkertracker.com on branch
+- Owner approved direct publishing 2026-12-07: pushed to seo-engine, deployed dist to Hostinger (blog.trekkertracker.com), IndexNow pinged for 3 URLs. Search Console still manual.

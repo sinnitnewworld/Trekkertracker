@@ -5,7 +5,3 @@
   - Briefs for the other 5 planned topics are not written yet (next Planner run).
 - Branch `post/karnataka-forest-department-trekking-rules` (branched from the altitude branch, so it also carries that post): https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/karnataka-forest-department-trekking-rules
   - draft:false, qa_check pass, builds. Short (575 words, warned). Claims from Outlook Traveller, The News Minute, Indiahikes; fetched this run. Rules are fresh and may change.
-- Indexing NOT run: nothing is merged into seo-engine yet, and site.yaml domain is still the placeholder trekkertracker.pages.dev. Needs real domain from owner, then merge, then `python tools/indexnow.py --site trekking-tracker`.
-- Branch `tech/2026-12-07-domain`: sets domain to https://blog.trekkertracker.com (stacked on the Karnataka and altitude branches). Merge this one to get everything. https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...tech/2026-12-07-domain
-  - main_site set to https://trekkertracker.com as a guess; owner to confirm.
-  - After deploy, the IndexNow key file must be reachable at https://blog.trekkertracker.com/9f3c2a7e5b1d4c8a96e0f2b7d4a1c835.txt (404 right now), then run tools/indexnow.py.
