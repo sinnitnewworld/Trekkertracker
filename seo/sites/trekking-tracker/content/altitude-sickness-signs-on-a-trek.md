@@ -63,7 +63,7 @@ The [AAFP summary of Wilderness Medical Society guidance](https://www.aafp.org/a
 
 Pace of ascent matters most. CDC advises that above 3,000 m, sleeping height should rise by no more than 500 m a day, with an extra rest day for every 1,000 m gained. Avoid going from below 1,200 m straight to a 2,750 m sleeping height in one day.
 
-![A trek group walking together on a grassy slope in mist](/assets/img/cta.webp "Keeping a group together makes it easier to notice who is struggling. Photo: Pexels.")
+![A group of trekkers on a narrow mountain path above a misty green valley](/assets/img/tungnath.webp "Keeping a group together makes it easier to notice who is struggling. Photo: Pexels.")
 
 Practical habits for leaders:
 
