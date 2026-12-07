@@ -53,3 +53,30 @@ html:not(.js) .promise .big,html:not(.js) .promise .small{opacity:1;transform:no
   .journey .prog li{font-size:15.5px}
   .tally{width:112px}
 }
+
+/* Scene 3 gets a photo too: the ridge from the drone scene, blurred and dimmed,
+   so the alert sits in the same place the trekker was seen. */
+#alert .stage::before{content:"";position:absolute;inset:-60px;background:url(../assets/img/ridge.webp) 50% 40%/cover;filter:blur(18px) brightness(.42) saturate(.85)}
+#alert .stage::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 70% 45%,rgba(11,15,13,0),rgba(11,15,13,.65))}
+#alert .card,#alert .journey{z-index:5}
+
+/* Tall screens that are not narrow (a phone in "desktop site" mode, a tablet held upright):
+   use the stacked phone layout so nothing floats in a huge empty space. */
+@media (min-width:901px) and (max-aspect-ratio:4/5){
+  .top nav a:not(.btn){display:none}
+  .card.left,.card.right,#droneCard2{top:auto;bottom:0;transform:none;max-width:none;padding:40px var(--gut) 64px;background:linear-gradient(rgba(6,10,9,0),rgba(6,10,9,.92) 20%)}
+  .card h2{font-size:56px}
+  .card p{font-size:22px}
+  .shade.side,.shade{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 25%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.85))}
+  .feed-wrap{right:50%;top:14vh;transform:translateX(50%);align-items:flex-start}
+  .feed{height:auto;width:56vw}
+  .tally{width:22vw}
+  .journey{right:50%;top:16vh;transform:translateX(50%);width:80vw;gap:22px}
+  .journey .alertcard b{font-size:26px}
+  .journey .prog li{font-size:24px}
+  .caption{left:var(--gut);right:var(--gut);bottom:auto;top:16vh;font-size:1.4em}
+  #hero .hero-copy{bottom:14vh}
+  .lines .line{font-size:64px}
+  .promise .big{font-size:80px}
+  .scrollhint{display:none}
+}
