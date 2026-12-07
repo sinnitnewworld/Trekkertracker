@@ -35,8 +35,8 @@ seed_topics:
 authors:
   nitin:
     name: Nitin Sharma
-    role: ""        # OWNER: add exact title (e.g. Founder) and any real trekking/rescue experience
-    bio: "Nitin Sharma runs Trekker Tracker. He reviews and approves every guide on this blog before it is published."
+    role: "Founder, Trekker Tracker"
+    bio: "Nitin Sharma is the founder of Trekker Tracker."
 default_author: nitin
 brand_facts:
   - Trekker Tracker is a trekking safety platform: trek registrations, GPS and checkpoint data, and AI analysis of drone video on one live picture per trek.
