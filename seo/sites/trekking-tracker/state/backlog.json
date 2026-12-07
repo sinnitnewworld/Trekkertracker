@@ -1,1 +1,397 @@
-[]
+[
+ {
+  "topic": "Altitude sickness signs on a trek: what to do",
+  "target_keyword": "altitude sickness signs on a trek",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "seed topic",
+   "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 9,
+   "fit": 9,
+   "search": 8,
+   "ease": 9,
+   "total": 8.8
+  },
+  "slug": "altitude-sickness-signs-on-a-trek"
+ },
+ {
+  "topic": "Karnataka forest department trekking rules explained",
+  "target_keyword": "karnataka forest department trekking rules",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+   "https://indiahikes.com/karnataka-treks-permit-process"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 9,
+   "fit": 8,
+   "search": 8,
+   "ease": 7,
+   "total": 8.3
+  },
+  "slug": "karnataka-forest-department-trekking-rules"
+ },
+ {
+  "topic": "Is Kedarkantha safe in December?",
+  "target_keyword": "is kedarkantha safe in december",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "seed topic",
+   "https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek",
+   "https://www.tripoto.com/community/is-it-safe-to-visit-kedarkantha-at-december"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 7,
+   "fit": 7,
+   "search": 9,
+   "ease": 6,
+   "total": 7.3
+  },
+  "slug": "is-kedarkantha-safe-in-december"
+ },
+ {
+  "topic": "How to track a family member who is trekking",
+  "target_keyword": "how to track a family member trekking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+  "type": "both",
+  "evidence": [
+   "seed topic",
+   "WebSearch: family tracking no network India"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 9,
+   "fit": 9,
+   "search": 6,
+   "ease": 8,
+   "total": 8.3
+  },
+  "slug": "how-to-track-a-family-member-trekking"
+ },
+ {
+  "topic": "Trek leader emergency checklist",
+  "target_keyword": "trek leader emergency checklist",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "both",
+  "evidence": [
+   "seed topic"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 8,
+   "fit": 9,
+   "search": 5,
+   "ease": 8,
+   "total": 7.7
+  },
+  "slug": "trek-leader-emergency-checklist"
+ },
+ {
+  "topic": "How drones are used in mountain rescue in India",
+  "target_keyword": "how drones are used in mountain rescue India",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+  "type": "searchable",
+  "evidence": [
+   "seed topic"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 6,
+   "fit": 7,
+   "search": 6,
+   "ease": 6,
+   "total": 6.3
+  }
+ },
+ {
+  "topic": "Who to call in a trek emergency in India (112, forest, SDRF)",
+  "target_keyword": "trek emergency number india",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+  "type": "both",
+  "evidence": [
+   "WebSearch: trekking emergency guide India",
+   "https://apps.apple.com/in/app/112-india/id1441951304"
+  ],
+  "status": "planned",
+  "score": {
+   "impact": 9,
+   "fit": 8,
+   "search": 7,
+   "ease": 6,
+   "total": 8.0
+  },
+  "slug": "trek-emergency-number-india"
+ },
+ {
+  "topic": "Kudremukh trail reopening and booking rules",
+  "target_keyword": "kudremukh trek booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+   "https://indiahikes.com/karnataka-treks-permit-process"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 7,
+   "fit": 7,
+   "search": 6,
+   "ease": 7,
+   "total": 6.8
+  }
+ },
+ {
+  "topic": "Kumara Parvatha online booking and overnight stay ban",
+  "target_keyword": "kumara parvatha trek booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 7,
+   "fit": 7,
+   "search": 6,
+   "ease": 7,
+   "total": 6.8
+  }
+ },
+ {
+  "topic": "Certified nature guides mandatory in Karnataka: what operators must do",
+  "target_keyword": "karnataka nature guide mandatory trekking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "searchable",
+  "evidence": [
+   "https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 7,
+   "fit": 6,
+   "search": 5,
+   "ease": 7,
+   "total": 6.3
+  }
+ },
+ {
+  "topic": "Group check-in sheet template for trek operators",
+  "target_keyword": "trek group check-in sheet",
+  "intent": "transactional",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "shareable",
+  "evidence": [
+   "competitor gap"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Incident log template for trek operators",
+  "target_keyword": "trek incident log template",
+  "intent": "transactional",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "shareable",
+  "evidence": [
+   "competitor gap"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "What a drone can and cannot see on a forest trail",
+  "target_keyword": "drone trail monitoring limits",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+  "type": "both",
+  "evidence": [
+   "PRD scope"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "What to do if your trekking group is unreachable",
+  "target_keyword": "family trek no network what to do",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+  "type": "searchable",
+  "evidence": [
+   "WebSearch: family tracking"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Winter trek packing and cold risk basics",
+  "target_keyword": "winter trek safety checklist",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "https://www.trekupindia.com/?p=5273"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Acclimatization schedule: why rest days matter",
+  "target_keyword": "trek acclimatization rest day",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "seed topic",
+   "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "How forest department and SDRF rescue response works",
+  "target_keyword": "sdrf rescue trekking how it works",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+  "type": "searchable",
+  "evidence": [
+   "WebSearch: SDRF trekking"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Trek leader headcount protocol at rest points",
+  "target_keyword": "trek headcount protocol",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+  "type": "both",
+  "evidence": [
+   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Is Karnataka trekking safe for beginners and families",
+  "target_keyword": "karnataka trekking beginners family safe",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+  "type": "searchable",
+  "evidence": [
+   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+   "https://indiahikes.com/karnataka-treks-permit-process"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ },
+ {
+  "topic": "Best Karnataka treks by season with permit notes",
+  "target_keyword": "karnataka treks by season",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trek safety guides by route and season (Karnataka first)",
+  "type": "searchable",
+  "evidence": [
+   "https://indiahikes.com/karnataka-treks-permit-process"
+  ],
+  "status": "new",
+  "score": {
+   "impact": 5,
+   "fit": 5,
+   "search": 4,
+   "ease": 6,
+   "total": 4.9
+  }
+ }
+]

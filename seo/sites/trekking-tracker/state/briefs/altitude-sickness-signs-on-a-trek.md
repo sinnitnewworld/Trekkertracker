@@ -1,0 +1,11 @@
+# Brief: altitude-sickness-signs-on-a-trek
+- Target keyword: altitude sickness signs on a trek
+- Intent: informational, safety. Searchable.
+- Working title: Altitude Sickness on a Trek: Early Signs and What to Do
+- Meta angle: early signs, when to stop, when to descend, for trek groups.
+- GEO direct answer: Headache plus nausea, dizziness, fatigue or poor sleep after gaining height is likely AMS. Stop climbing; if it worsens, descend.
+- H2s: Early signs; Serious signs (HACE/HAPE); Stop, rest or descend; How leaders reduce the risk; Where Trekker Tracker fits (approach only, pre-launch); FAQ
+- FAQs: what height; how long; can you keep going; when descend; who should be told
+- Internal links: none published yet (add when Karnataka rules / emergency-number posts go live)
+- Sources: CDC Yellow Book high-altitude page; AAFP WMS 2020 guideline
+- Owner example needed: a real trek-leader practice (marked in post)
