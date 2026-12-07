@@ -20,7 +20,7 @@ from ..models.platform import Site
 from . import srt
 from .checks import zone_check_for_instruction
 from .detector import Detector, get_detector
-from .frames import file_frames
+from .frames import UPLOAD_INPUT_LIMITS, file_frames
 from .georef import Pose, place
 from .pipeline import Pipeline, zone_at
 
@@ -122,8 +122,8 @@ def process(db: Session, up: Upload, detector: Detector | None = None) -> None:
 
 def _probe_creation(path: str) -> datetime | None:
     try:
-        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=creation_time", "-of",
-                              "default=nw=1:nk=1", path], capture_output=True, text=True, timeout=30).stdout.strip()
+        out = subprocess.run(["ffprobe", "-v", "error", *UPLOAD_INPUT_LIMITS, "-show_entries",
+                              "format_tags=creation_time", "-of", "default=nw=1:nk=1", path], capture_output=True, text=True, timeout=30).stdout.strip()
         return datetime.fromisoformat(out.replace("Z", "+00:00")) if out else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None

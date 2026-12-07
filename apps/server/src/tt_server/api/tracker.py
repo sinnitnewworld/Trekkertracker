@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -52,9 +52,14 @@ def _session(authorization: str = Header(""), db: Session = Depends(get_session)
 
 
 @router.post("/sessions", status_code=201)
-def start(body: SessionIn, db: Session = Depends(get_session)):
+def start(body: SessionIn, request: Request, db: Session = Depends(get_session)):
+    # Wrong wristband codes count with wrong logins from the same address, so codes can't be guessed (VAPT F6).
+    from .session import FAILURES, _client_ip, _ip_throttled  # noqa: PLC0415
+
+    _ip_throttled(request)
     cred = db.scalars(select(Credential).where(Credential.token == body.credential_token)).first()
     if cred is None or cred.revoked_at is not None:
+        FAILURES.add(_client_ip(request))
         raise problem(401, "unauthenticated", "That wristband isn't active")
     tk = db.get(Trekker, cred.trekker_id)
     token, h = new_token()

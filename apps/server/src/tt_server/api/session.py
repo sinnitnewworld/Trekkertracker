@@ -1,15 +1,18 @@
 """Login, guide PIN login, step-up, logout, me (App API §2.1, T-SEC-1, T-ROLE-4, T-ROLE-5)."""
+import threading
+import time
 import uuid
+from collections import deque
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..auth.principal import Principal
-from ..auth.security import new_token, token_hash, valid_pin, verify_secret, verify_totp
+from ..auth.security import burn_time_like_a_password_check, new_token, token_hash, totp_step, valid_pin, verify_secret
 from ..config import get_settings
 from ..db import get_session
 from ..models.operations import AuditEvent
@@ -70,20 +73,81 @@ def _throttled(db: Session, action: str, actor_id: str) -> None:
                       "Too many wrong tries. Wait 15 minutes, then try again.")
 
 
+class _FailuresByAddress:
+    """Wrong logins, PINs and codes per client address in the last 15 minutes, in this process (VAPT F4).
+
+    The per-username limit stops guessing one account; this one stops one address from trying many usernames."""
+
+    def __init__(self) -> None:
+        self.seen: dict[str, deque] = {}
+        self.lock = threading.Lock()
+
+    def _recent(self, ip: str, now: float) -> deque:
+        q = self.seen.setdefault(ip, deque())
+        while q and q[0] < now - THROTTLE_WINDOW.total_seconds():
+            q.popleft()
+        return q
+
+    def blocked(self, ip: str) -> bool:
+        with self.lock:
+            return len(self._recent(ip, time.monotonic())) >= get_settings().login_ip_max_failures
+
+    def add(self, ip: str) -> None:
+        with self.lock:
+            now = time.monotonic()
+            self._recent(ip, now).append(now)
+            if len(self.seen) > 10_000:  # forget quiet addresses so the table can't grow without end
+                for k in [k for k, q in self.seen.items() if not q][:5000]:
+                    del self.seen[k]
+
+
+FAILURES = _FailuresByAddress()
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _ip_throttled(request: Request) -> None:
+    if FAILURES.blocked(_client_ip(request)):
+        raise problem(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts",
+                      "Too many wrong tries from this device. Wait 15 minutes, then try again.")
+
+
+def take_totp(db: Session, user: User, code: str) -> bool:
+    """Checks the code and spends it: the same code can't be used again, for login or step-up (VAPT F4)."""
+    step = totp_step(user.totp_secret, code)
+    if step is None:
+        return False
+    used = db.scalar(select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == "totp.used", AuditEvent.actor_id == str(user.id), AuditEvent.entity_id == str(step),
+        AuditEvent.at > datetime.now(UTC) - timedelta(minutes=5)))
+    if used:
+        return False
+    audit.record(db, action="totp.used", actor_kind="user", actor_id=str(user.id), entity="totp_step",
+                 entity_id=str(step))
+    return True
+
+
 def _set_cookie(response: Response, token: str) -> None:
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=get_settings().cookie_secure)
 
 
 @router.post("/login", response_model=MeOut)
-def login(body: LoginIn, response: Response, db: Session = Depends(get_session)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_session)):
+    _ip_throttled(request)
     _throttled(db, "login.failed", body.username[:64])
     user = db.scalars(select(User).where(User.username == body.username)).first()
     code = (body.totp or "").strip()
     if not code and get_settings().login_code_required:
         raise problem(status.HTTP_401_UNAUTHORIZED, "code_required", "This station also needs the authenticator code")
-    if not _usable(user) or not verify_secret(user.password_hash, body.password) or (
-        code and not verify_totp(user.totp_secret, code)
-    ):
+    if not _usable(user) or not user.password_hash:
+        burn_time_like_a_password_check(body.password)
+        ok = False
+    else:
+        ok = verify_secret(user.password_hash, body.password) and (not code or take_totp(db, user, code))
+    if not ok:
+        FAILURES.add(_client_ip(request))
         audit.record(db, action="login.failed", actor_kind="user", actor_id=body.username[:64])
         db.commit()
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated",
@@ -96,13 +160,16 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_session))
 
 
 @router.post("/pin", response_model=MeOut)
-def pin_login(body: PinIn, response: Response, db: Session = Depends(get_session)):
+def pin_login(body: PinIn, request: Request, response: Response, db: Session = Depends(get_session)):
     """Guide PIN on a shared, enrolled Checkpoint device (T-ROLE-5)."""
+    _ip_throttled(request)
     device = db.scalars(select(DeviceEnrolment).where(DeviceEnrolment.token_hash == token_hash(body.device_token))).first()
     if device is None or device.revoked_at is not None or device.kind != "checkpoint":
+        FAILURES.add(_client_ip(request))
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "This device isn't enrolled")
     user = db.scalars(select(User).where(User.username == body.username)).first()
     if not _usable(user):
+        FAILURES.add(_client_ip(request))
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong guide or PIN")
     att = db.scalars(select(PinAttempt).where(PinAttempt.user_id == user.id, PinAttempt.device_id == device.id)).first()
     if att is None:
@@ -111,6 +178,7 @@ def pin_login(body: PinIn, response: Response, db: Session = Depends(get_session
     if att.locked:
         raise problem(status.HTTP_423_LOCKED, "pin_locked", "Too many wrong PINs on this device. Ask the site lead.")
     if not valid_pin(body.pin) or not verify_secret(user.pin_hash, body.pin):
+        FAILURES.add(_client_ip(request))
         att.failures += 1
         att.locked = att.failures >= get_settings().pin_max_attempts
         audit.record(db, action="pin.failed", actor_kind="user", actor_id=str(user.id), entity="device",
@@ -131,7 +199,7 @@ def pin_login(body: PinIn, response: Response, db: Session = Depends(get_session
 def step_up(body: StepUpIn, sess: AuthSession = Depends(current_session), db: Session = Depends(get_session)):
     user = db.get(User, sess.user_id)
     _throttled(db, "stepup.failed", str(user.id))
-    if not verify_totp(user.totp_secret, body.totp):
+    if not take_totp(db, user, body.totp.strip()):
         audit.record(db, action="stepup.failed", actor_kind="user", actor_id=str(user.id))
         db.commit()
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated", "Wrong code")

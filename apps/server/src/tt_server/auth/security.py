@@ -1,6 +1,9 @@
 """Password, TOTP, PIN and token helpers (T-SEC-1, T-ROLE-5)."""
 import hashlib
+import hmac
 import secrets
+import time
+from functools import lru_cache
 
 import pyotp
 from argon2 import PasswordHasher
@@ -27,7 +30,30 @@ def new_totp_secret() -> str:
 
 
 def verify_totp(secret: str | None, code: str) -> bool:
-    return bool(secret) and pyotp.TOTP(secret).verify(code, valid_window=1)
+    return totp_step(secret, code) is not None
+
+
+def totp_step(secret: str | None, code: str | None, now: float | None = None) -> int | None:
+    """The 30-second step the code belongs to (now, or one step either side), or None. Callers that must not accept
+    the same code twice record the step (VAPT F4)."""
+    if not secret or not code or not code.isdigit():
+        return None
+    t = pyotp.TOTP(secret)
+    cur = int((now if now is not None else time.time()) // t.interval)
+    for step in (cur, cur - 1, cur + 1):
+        if hmac.compare_digest(t.generate_otp(step), code):
+            return step
+    return None
+
+
+@lru_cache(maxsize=1)
+def _dummy_hash() -> str:
+    return _ph.hash(secrets.token_urlsafe(16))
+
+
+def burn_time_like_a_password_check(value: str) -> None:
+    """For a username that doesn't exist: do the same work as a real check, so the answer takes as long (VAPT F4)."""
+    verify_secret(_dummy_hash(), value)
 
 
 def valid_pin(pin: str) -> bool:

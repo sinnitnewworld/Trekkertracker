@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     session_hours: int = 12
     # Wrong logins or step-up codes allowed per username in 15 minutes before it waits (brute-force guard).
     login_max_failures: int = 8
+    # Wrong logins, PINs or codes from one client address in 15 minutes, across all usernames (VAPT F4).
+    login_ip_max_failures: int = 30
     # Logs: "json" (one JSON object per line, T-OPS-6) or "text". /metrics needs this token from other machines.
     log_format: str = "json"
     metrics_token: str | None = None
@@ -25,6 +27,9 @@ class Settings(BaseSettings):
     # Mark the session cookie Secure. Turn on wherever the app is served over HTTPS (T-SEC-4); off only for plain
     # HTTP on a test machine.
     cookie_secure: bool = False
+    # Real deployments (compose sets it; the cloud role always): refuse to start with default secrets, a short media
+    # token or insecure cookies (VAPT F3). Off only for tests and a developer's own machine.
+    strict_config: bool = False
     # Staff log in with username and password. Set true to also ask for the authenticator code at login (D76).
     # Risky actions always ask for the code (step-up, T-ROLE-4), whatever this says.
     login_code_required: bool = False
@@ -59,13 +64,15 @@ class Settings(BaseSettings):
     media_rtsp_internal: str = "rtsp://127.0.0.1:8554"
     media_webrtc_internal: str = "http://127.0.0.1:8889"
     # Shared secret the station's own readers (analysis, dashboard playback) use with the media server.
-    media_read_token: str = "change-me-station-read-token"
+    media_read_token: str = "change-me-station-read-token"  # = DEFAULT_MEDIA_READ_TOKEN
     # Where the media server asks the station whether a stream may publish or play (in the installer's containers the
     # app is not on 127.0.0.1 as seen from the media server).
     media_auth_url: str = "http://127.0.0.1:8000/media/auth"
     # Networks the station's own video readers come from (analysis and dashboard playback). Loopback by default; the
     # installer adds its private container network.
     media_reader_networks: str = "127.0.0.0/8,::1/128"
+    # Who may call /media/auth (the media server). Empty allows anyone: only for a developer's machine and tests.
+    media_auth_callers: str = ""
     # Detector: "test-marker" (pipeline tests only) or a model id from the registry manifest (T-AI-1).
     detector: str = "test-marker"
     model_registry: str = ""
@@ -106,6 +113,34 @@ class Settings(BaseSettings):
     weather: str = ""
     satellite_every_h: float = 6
     satellite_max_chars: int = 160
+
+
+DEFAULT_MEDIA_READ_TOKEN = "change-me-station-read-token"
+
+
+def config_problems(s: Settings) -> list[str]:
+    """Settings that are unsafe for a real deployment."""
+    out = []
+    if s.media_read_token == DEFAULT_MEDIA_READ_TOKEN or len(s.media_read_token) < 16:
+        out.append("TT_MEDIA_READ_TOKEN is the default or shorter than 16 characters")
+    if not s.cookie_secure:
+        out.append("TT_COOKIE_SECURE is off (session cookies would be sent over plain HTTP)")
+    if s.metrics_token is not None and 0 < len(s.metrics_token) < 16:
+        out.append("TT_METRICS_TOKEN is shorter than 16 characters")
+    if s.role != "cloud" and not s.media_auth_callers:
+        out.append("TT_MEDIA_AUTH_CALLERS is empty (anyone could ask /media/auth)")
+    if s.webhook_allow_private and s.role == "cloud":
+        out.append("TT_WEBHOOK_ALLOW_PRIVATE is on in the cloud")
+    return out
+
+
+def check_config(s: Settings) -> None:
+    """Stops startup when a real deployment has unsafe settings."""
+    if not (s.strict_config or s.role == "cloud"):
+        return
+    problems = config_problems(s)
+    if problems:
+        raise SystemExit("Refusing to start with unsafe settings: " + "; ".join(problems))
 
 
 @lru_cache

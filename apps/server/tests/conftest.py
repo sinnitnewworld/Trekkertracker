@@ -23,6 +23,8 @@ os.environ["TT_DATABASE_URL"] = TEST_URL
 os.environ.pop("TT_SITE_ID", None)
 # Most tests skip the trek-start clock check (T-EDGE-8); test_operations turns it on.
 os.environ["TT_REQUIRE_CLOCK_CHECK"] = "false"
+# The whole suite runs from one client address; failed-login tests would otherwise trip the per-address limit.
+os.environ.setdefault("TT_LOGIN_IP_MAX_FAILURES", "100000")
 os.environ.setdefault("TT_DATA_DIR", tempfile.mkdtemp(prefix="tt-test-"))
 
 from tt_server.auth.security import hash_secret, new_token  # noqa: E402
@@ -113,8 +115,18 @@ def make(db) -> Factory:
     return Factory(db)
 
 
+_TOTP_USES: dict[str, int] = {}
+
+
 def totp_now(secret: str) -> str:
-    return pyotp.TOTP(secret).now()
+    """A valid code the server hasn't seen yet. A code works once (VAPT F4), so each call for the same secret takes
+    the next of the three steps the server accepts (now, next, previous)."""
+    import time
+
+    t = pyotp.TOTP(secret)
+    n = _TOTP_USES.get(secret, 0)
+    _TOTP_USES[secret] = n + 1
+    return t.generate_otp(int(time.time() // t.interval) + (0, 1, -1)[n % 3])
 
 
 def past(minutes: int) -> datetime:

@@ -10,11 +10,11 @@ Payloads carry booking refs, counts and statuses only: no personal data, no evid
 """
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import socket
-import urllib.error
-import urllib.request
+import ssl
 import uuid
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
@@ -41,25 +41,47 @@ def sign(secret: str, t: int, body: bytes) -> str:
     return f"t={t},v1=" + hmac.new(secret.encode(), f"{t}.".encode() + body, hashlib.sha256).hexdigest()
 
 
-def check_url(url: str) -> str | None:
-    """Why this URL can't be used, or None. HTTPS to a public address only (no requests into private networks)."""
+def _public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """A globally routable unicast address. Covers private, loopback, link-local, carrier-grade NAT (100.64/10),
+    192.0.0/24, documentation, benchmarking and reserved ranges, and IPv4 addresses written in IPv6 form."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        for embedded in (ip.ipv4_mapped, ip.sixtofour, (ip.teredo or (None, None))[1]):
+            if embedded is not None:
+                return _public(embedded)
+        if ip in ipaddress.ip_network("64:ff9b::/96"):  # NAT64: the IPv4 address in the last 32 bits decides
+            return _public(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    return ip.is_global and not ip.is_multicast
+
+
+def resolve(url: str) -> tuple[str | None, str | None]:
+    """(address to connect to, None) or (None, why this URL can't be used). HTTPS to a public address only.
+
+    Delivery connects to the address returned here, so the check and the connection see the same address (no DNS
+    rebinding between them, VAPT F2)."""
     u = urlparse(url)
     s = get_settings()
     if u.scheme != "https" and not (s.webhook_allow_private and u.scheme == "http"):
-        return "Use an https:// URL"
+        return None, "Use an https:// URL"
     if not u.hostname:
-        return "The URL has no host"
-    if s.webhook_allow_private:
-        return None
+        return None, "The URL has no host"
+    if s.webhook_allow_private:  # tests and local demos only: any address, resolved when sending
+        return u.hostname, None
     try:
-        addrs = {a[4][0] for a in socket.getaddrinfo(u.hostname, u.port or 443)}
+        addrs = [a[4][0] for a in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80),
+                                                       proto=socket.IPPROTO_TCP)]
     except OSError:
-        return "The host name does not resolve"
+        return None, "The host name does not resolve"
+    if not addrs:
+        return None, "The host name does not resolve"
     for a in addrs:
-        ip = ipaddress.ip_address(a)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-            return "The URL points to a private network address"
-    return None
+        if not _public(ipaddress.ip_address(a.split("%")[0])):
+            return None, "The URL points to a private network address"
+    return addrs[0], None
+
+
+def check_url(url: str) -> str | None:
+    """Why this URL can't be used, or None."""
+    return resolve(url)[1]
 
 
 def _counts(db: Session, reg_id: uuid.UUID) -> tuple[int, int]:
@@ -188,15 +210,44 @@ def applied(db: Session, records: list[dict]) -> int:
     return n
 
 
+class _PinnedHTTPS(http.client.HTTPSConnection):
+    """HTTPS to a fixed address, still checking the certificate against the host name in the URL."""
+
+    def __init__(self, host: str, port: int, address: str, timeout: float):
+        super().__init__(host, port, timeout=timeout, context=ssl.create_default_context())
+        self._address = address
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self._address, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
+class _PinnedHTTP(http.client.HTTPConnection):
+    def __init__(self, host: str, port: int, address: str, timeout: float):
+        super().__init__(host, port, timeout=timeout)
+        self._address = address
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection((self._address, self.port), self.timeout)
+
+
 def _post(url: str, body: bytes, headers: dict, timeout: float = 10) -> tuple[int, str]:
-    req = urllib.request.Request(url, data=body, method="POST", headers=headers)
+    """One POST to the address that passed the check. Redirects are not followed: a 3xx is a failed delivery."""
+    address, why = resolve(url)
+    if why:
+        return 0, why
+    u = urlparse(url)
+    conn_cls = _PinnedHTTPS if u.scheme == "https" else _PinnedHTTP
+    conn = conn_cls(u.hostname, u.port or (443 if u.scheme == "https" else 80), address, timeout)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, ""
-    except urllib.error.HTTPError as e:
-        return e.code, f"HTTP {e.code}"
-    except (urllib.error.URLError, OSError) as e:
-        return 0, str(getattr(e, "reason", e))[:200]
+        path = (u.path or "/") + (f"?{u.query}" if u.query else "")
+        conn.request("POST", path, body=body, headers={**headers, "Host": u.netloc})
+        status = conn.getresponse().status
+        return status, "" if 200 <= status < 300 else f"HTTP {status}"
+    except (OSError, http.client.HTTPException) as e:
+        return 0, str(e)[:200]
+    finally:
+        conn.close()
 
 
 def deliver_due(db: Session, now: datetime | None = None, post=_post, limit: int = 100) -> dict:

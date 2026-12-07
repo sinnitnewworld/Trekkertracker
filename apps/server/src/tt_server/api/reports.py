@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import csv_safe
 from ..auth.principal import Principal
 from ..db import get_session
 from ..models.operations import Alert, BillingCount, Incident, ZoneCheck
@@ -105,7 +106,7 @@ def _csv(rows: list[dict], name: str) -> Response:
     if rows:
         w = csv.DictWriter(buf, fieldnames=list(rows[0]))
         w.writeheader()
-        w.writerows(rows)
+        w.writerows(csv_safe.record(r) for r in rows)
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

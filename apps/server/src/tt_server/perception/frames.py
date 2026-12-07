@@ -115,12 +115,19 @@ class LiveFrames:
                 self.proc.kill()
 
 
+# Uploaded files are opened as local media only (VAPT F7): no network protocols (an uploaded playlist could otherwise
+# make ffmpeg fetch URLs) and only video and picture formats (no playlist or concat formats that read other files).
+UPLOAD_INPUT_LIMITS = ["-protocol_whitelist", "file", "-format_whitelist",
+                       "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpegts,flv,h264,hevc,image2,jpeg_pipe,png_pipe,"
+                       "tiff_pipe,webp_pipe,bmp_pipe"]
+
+
 def file_frames(path: str, fps: float, start_t: float, w: int | None = None, h: int | None = None
                 ) -> Iterator[tuple[float, Frame]]:
     """Every sampled frame of a file: (offset seconds from the start, frame)."""
     s = get_settings()
     w, h = w or s.analysis_width, h or s.analysis_height
-    proc = _ffmpeg(["-i", path], fps, w, h, live=False)
+    proc = _ffmpeg([*UPLOAD_INPUT_LIMITS, "-i", path], fps, w, h, live=False)
     size, i = w * h * 3, 0
     assert proc.stdout is not None
     try:

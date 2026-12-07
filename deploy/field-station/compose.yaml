@@ -20,6 +20,10 @@ x-app: &app
     TT_SITE_ID: ${TT_SITE_ID:-}
     TT_NODE_ID: ${TT_NODE_ID:-field:station}
     TT_COOKIE_SECURE: "true"
+    # Refuse to start with default secrets or insecure cookies (VAPT F3).
+    TT_STRICT_CONFIG: "true"
+    # Trust X-Forwarded-For only from the station network (the HTTPS proxy), not from anyone.
+    FORWARDED_ALLOW_IPS: 172.31.250.0/24
     TT_LOG_FORMAT: json
     TT_METRICS_TOKEN: ${TT_METRICS_TOKEN:-}
     TT_MEDIA_HOST: ${TT_STATION_IP:?set TT_STATION_IP}
@@ -28,6 +32,8 @@ x-app: &app
     TT_MEDIA_RTSP_INTERNAL: rtsp://media:8554
     TT_MEDIA_WEBRTC_INTERNAL: http://media:8889
     TT_MEDIA_READER_NETWORKS: 127.0.0.0/8,::1/128,172.31.250.0/24
+    # Only the media server on the station network may call /media/auth (VAPT F5).
+    TT_MEDIA_AUTH_CALLERS: 127.0.0.0/8,::1/128,172.31.250.0/24
     TT_SMS_PROVIDER: ${TT_SMS_PROVIDER:-log}
     TT_NIGHT_RULE: ${TT_NIGHT_RULE:-true}
     TT_CLOUD_URL: ${TT_CLOUD_URL:-}

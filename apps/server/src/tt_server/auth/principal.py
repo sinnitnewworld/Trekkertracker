@@ -9,6 +9,11 @@ from sqlalchemy.orm import Session
 from ..models.platform import RoleAssignment, User
 from .roles import ROLE_PERMISSIONS
 
+# A company-scope grant (company_manager, company_viewer) is not tied to one site. At a given site it gives only the
+# permissions whose endpoints filter by the caller's own company (VAPT F1). Site-wide data such as the site's reports,
+# billing and detections stays with site staff: those endpoints read every company's data at the site.
+COMPANY_PERMISSIONS_AT_A_SITE = frozenset({"company.view", "company.users"})
+
 
 @dataclass(frozen=True)
 class Grant:
@@ -40,8 +45,11 @@ class Principal:
         for g in self.grants:
             if g.scope_type == "platform" or (
                 site_id is not None and g.site_id == site_id and g.scope_type in {"site", "control_point", "company_site"}
-            ) or g.scope_type == "company":
+            ):
                 perms |= ROLE_PERMISSIONS[g.role]
+            elif g.scope_type == "company":
+                perms |= ROLE_PERMISSIONS[g.role] if site_id is None else \
+                    ROLE_PERMISSIONS[g.role] & COMPANY_PERMISSIONS_AT_A_SITE
         return perms
 
     def can(self, permission: str, site_id: uuid.UUID | None = None) -> bool:

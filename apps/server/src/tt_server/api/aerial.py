@@ -6,6 +6,7 @@ import base64
 import pathlib
 import urllib.request
 import uuid
+from urllib.parse import urlparse
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -637,7 +638,12 @@ async def whep(site_id: uuid.UUID, vs_id: uuid.UUID, request: Request, db: Sessi
 
 
 def _ws_principal(ws: WebSocket, db: Session) -> Principal | None:
-    token = ws.cookies.get(COOKIE) or ws.query_params.get("token", "")
+    # Browsers send Origin on every WebSocket: a page on another site (even a sibling subdomain, which SameSite
+    # cookies treat as the same site) must not open the stream with the user's cookie (VAPT F12).
+    origin = ws.headers.get("origin")
+    if origin and urlparse(origin).netloc.lower() != (ws.headers.get("host") or "").lower():
+        return None
+    token = ws.cookies.get(COOKIE)  # cookie only: a token in the URL ends up in logs and browser history
     if not token:
         return None
     sess = db.scalars(select(AuthSession).where(AuthSession.token_hash == token_hash(token))).first()
