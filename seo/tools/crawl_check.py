@@ -33,7 +33,7 @@ def run(slug):
             u = urlparse(href)
             if u.netloc and not href.startswith(base): continue
             path = (u.path if u.netloc else href).lstrip("/")
-            if path.endswith(".xml") or path.endswith(".txt"): continue
+            if path.endswith(".xml") or path.endswith(".txt") or (path and (dist / path).is_file()): continue
             target = (path.rstrip("/") + "/index.html").lstrip("/") if path else "index.html"
             if target in pages: inlinks[target] += 1
             elif u.netloc or href.startswith("/"): issues.append(f"{rel}: broken internal link {href}")
