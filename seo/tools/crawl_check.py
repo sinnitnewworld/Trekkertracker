@@ -33,7 +33,7 @@ def run(slug):
         for href in re.findall(r'href="([^"#]+)"', h):
             u = urlparse(href)
             if u.netloc and not href.startswith(base): continue
-            path = (u.path if u.netloc else href).lstrip("/")
+            path = (u.path if u.netloc else href.split("?")[0]).lstrip("/")
             if path.endswith(".xml") or path.endswith(".txt") or (path and (dist / path).is_file()): continue
             target = (path.rstrip("/") + "/index.html").lstrip("/") if path else "index.html"
             if target in pages: inlinks[target] += 1
