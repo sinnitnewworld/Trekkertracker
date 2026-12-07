@@ -5,6 +5,8 @@ A static site: no build step, no tracking, no requests to other sites.
 - `index.html`, `site.css`, `main.js`, `assets/`: the main page. It is a scroll story in nine scenes. The photo stays on screen while you scroll, and the scroll drives what happens: people get marked in the hero photo, the route draws itself up a forest trail, a guide's phone checks a group in, a drone feed counts 10 of 11, and the control room works the alert through to "Resolved". No libraries are used.
 - `plain.html`, `style.css`: a plain, fast text version, linked from the main page.
 
+Preview: https://sinnitnewworld.github.io/Trekkertracker/ (published from this folder by `.github/workflows/website.yml` on every change).
+
 Upload everything in this folder to the domain's `public_html`, keeping the folder layout.
 
 ## Assets and licences
