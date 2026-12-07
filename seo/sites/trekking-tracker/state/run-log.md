@@ -8,3 +8,4 @@
 - 2026-12-07 fix: host CSP blocked inline CSS (unstyled live page); CSS moved to /assets/blog.css; crawl_check guards inline styles
 - 2026-12-07 added 8 Pexels photos to library (LIBRARY.md); altitude post inline photo swapped to tungnath
 - 2026-12-07 Search Console HTML verification file added at site root (sites/trekking-tracker/root/)
+- 2026-12-07 DNS: added Google site-verification TXT on trekkertracker.com (domain property)
