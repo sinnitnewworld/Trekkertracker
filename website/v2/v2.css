@@ -1,4 +1,4 @@
-@import url("../site.css?v=3");
+@import url("../site.css?v=4");
 
 /* V2: fewer details, bigger statements */
 h1{font-size:clamp(46px,7.4vw,118px);letter-spacing:-.035em}
@@ -80,3 +80,14 @@ html:not(.js) .promise .big,html:not(.js) .promise .small{opacity:1;transform:no
   .promise .big{font-size:80px}
   .scrollhint{display:none}
 }
+
+/* The alert card changes with each milestone. */
+.journey .alertcard{transition:all .5s cubic-bezier(.2,.9,.3,1.2),border-color .4s}
+.journey .alertcard .badge{transition:background .4s}
+.journey .alertcard[data-state=alerted]{border-color:#f3d6a6;border-left-color:#d98a00}
+.journey .alertcard[data-state=alerted] .badge{background:#d98a00}
+.journey .alertcard[data-state=moving],.journey .alertcard[data-state=with]{border-color:#c4d6ef;border-left-color:#1d5ca8}
+.journey .alertcard[data-state=moving] .badge,.journey .alertcard[data-state=with] .badge{background:#1d5ca8}
+.journey .alertcard[data-state=safe]{border-color:#b9e6cd;border-left-color:#1aa058}
+.journey .alertcard[data-state=safe] .badge{background:#1aa058}
+@media (max-width:900px),(min-width:901px) and (max-aspect-ratio:4/5){.journey .prog{grid-template-columns:1fr}}

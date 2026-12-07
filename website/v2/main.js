@@ -48,6 +48,12 @@
     pan._W = W; pan._H = H; pan._w = w;
   }
 
+  const STATES = [
+    ["spotted", "Needs a look", "One trekker behind the group", "Ridge trail"],
+    ["alerted", "Team alerted", "Place and picture sent", "Ridge trail"],
+    ["moving", "Help on the way", "Guides heading up the ridge", "Ridge trail"],
+    ["with", "Team with them", "Guides have reached them", "Ridge trail"],
+    ["safe", "Safe", "Back with the group", "Ridge trail"]];
   const set = (el, on, cls = "on") => el && el.classList.toggle(cls, !!on);
   const fade = (el, o, dy = 0) => { el.style.opacity = o; if (dy) el.style.translate = `0 ${dy}px`; };
   const update = {
@@ -84,7 +90,14 @@
     },
     alert(p) {
       set($("#aCard"), p > .1);
-      $$("#prog li").forEach((li, i) => { set(li, p > [.18, .34, .5, .66, .82][i]); li.classList.toggle("last", i === 4); });
+      const at = [.18, .34, .5, .66, .82];
+      $$("#prog li").forEach((li, i) => { set(li, p > at[i]); li.classList.toggle("last", i === 4); });
+      /* The card follows the same milestones as the list. */
+      const k = Math.max(0, at.filter(a => p > a).length - 1);
+      if (k !== this._k) {
+        this._k = k; const st = STATES[k], card = $("#aCard");
+        card.dataset.state = st[0]; $("#aBadge").textContent = st[1]; $("#aTitle").textContent = st[2]; $("#aSub").textContent = st[3];
+      }
     },
     promise(p) {
       zoom("promise", 1 + .08 * p);
