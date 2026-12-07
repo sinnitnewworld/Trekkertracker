@@ -1,0 +1,37 @@
+# Settings for Hostinger (Apache/LiteSpeed). GitHub Pages ignores this file.
+ErrorDocument 404 /404.html
+
+# Always use HTTPS and the bare domain.
+RewriteEngine On
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://trekkertracker.com%{REQUEST_URI} [L,R=301]
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # No inline code except three exact snippets allowed by hash (VAPT F9): the "js" class flag on the home page,
+  # the 404 page's style block and script, and one footer style attribute. Changing any of them needs a new hash.
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-hashes' 'sha256-t38XTEnZgh8RWkMQFKimCq5wC+eqFPZx2iC14sETnhs=' 'sha256-1VL1KIH9+6Y3jI9ihY5OjvhIo7UR0hTLHt3y1jPEXQA='; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'sha256-qva7Yjhv0sobS9teX/6y4JrOhZOtWqvoR32++eG0bkA='; font-src 'self'; connect-src 'self'; form-action 'self' mailto:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/xml text/plain application/manifest+json
+</IfModule>
+
+# Photos and fonts rarely change: cache for a year. Pages, styles and scripts: a short time,
+# and the ?v= numbers in the pages make browsers fetch new versions after an update.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType text/html "access plus 10 minutes"
+</IfModule>

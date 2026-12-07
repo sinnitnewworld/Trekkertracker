@@ -129,9 +129,8 @@ def build(slug):
     assets = ROOT / "sites" / slug / "assets"
     if assets.exists(): shutil.copytree(assets, out / "assets")
     rootdir = ROOT / "sites" / slug / "root"
-    if rootdir.exists():
-        for f in rootdir.iterdir():
-            if f.is_file(): shutil.copy(f, out / f.name)
+    if rootdir.exists():  # files served at the site root as they are: .htaccess, .well-known/security.txt, verification
+        shutil.copytree(rootdir, out, dirs_exist_ok=True)
     (out / "assets").mkdir(exist_ok=True); (out / "assets" / "blog.css").write_text(CSS, encoding="utf-8")
     def img_url(name, kind=""):
         if not name: return None

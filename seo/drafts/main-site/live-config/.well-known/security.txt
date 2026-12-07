@@ -1,0 +1,5 @@
+Contact: mailto:hello@trekkertracker.com
+Expires: 2027-12-07T00:00:00.000Z
+Preferred-Languages: en, hi, kn
+Policy: https://trekkertracker.com/about/
+Canonical: https://trekkertracker.com/.well-known/security.txt
