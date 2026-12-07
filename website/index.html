@@ -3,75 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trekker Tracker: are your trekkers where they should be?</title>
-<meta name="description" content="Trekker Tracker watches a trek route with drones, GPS and checkpoint scans, and warns the control room before a problem becomes an emergency. Works with the drone you already have, and with no internet.">
-<link rel="stylesheet" href="style.css">
+<title>Trekker Tracker: know your trekkers are safe</title>
+<meta name="description" content="Trekker Tracker follows a trek with drones, GPS and checkpoint scans and warns the control room when someone is off the trail, not moving or overdue. Works with the drone you already have, and with no internet.">
+<meta name="theme-color" content="#0d1a16">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#">Trekker <span>Tracker</span></a>
-  <nav><a href="#how">How it works</a><a href="#why">Why it's different</a><a href="#privacy">Privacy</a><a class="cta" href="#demo">Request a demo</a></nav>
-</div></header>
+<a class="skip" href="#story">Skip to the content</a>
+<div id="boot" role="status">Loading the trail…</div>
 
-<div class="hero"><div class="wrap">
-  <h1>Know your trekkers are safe, before anyone has to ask.</h1>
-  <p>Trekker Tracker follows a trek with drones, GPS and checkpoint scans, compares what it sees with what is expected, and warns the control room when someone is off the trail, not moving, or overdue.</p>
-  <a class="btn" href="#demo">Request a demo</a><a class="btn ghost" href="#how">See how it works</a>
-</div></div>
+<header class="top">
+  <a class="brand" href="#hero">Trekker <b>Tracker</b></a>
+  <nav><a href="plain.html">Plain version</a><a href="#why">How it works</a><a class="btn-s" href="#demo">Request a demo</a></nav>
+</header>
+<div class="dots" id="dots" aria-hidden="true"></div>
 
-<section><div class="wrap">
-  <h2>Drones are usually sent after something goes wrong.</h2>
-  <p class="lead">On forest and pilgrim trails, help often starts only when someone is reported missing, and by then the search area is large. Trekker Tracker is built to notice the early signs instead.</p>
-  <div class="grid">
-    <div class="card"><h3>Off the route</h3><p>A person or group outside the trail corridor.</p></div>
-    <div class="card"><h3>Not moving</h3><p>Someone who has stopped for too long, or a person lying on the ground.</p></div>
-    <div class="card"><h3>Group split</h3><p>A group that has spread out, or a leader away from their group.</p></div>
-    <div class="card"><h3>Overdue</h3><p>A trekker who has missed a checkpoint, or a group running late.</p></div>
-  </div>
-</div></section>
+<main id="story">
+  <section class="panel" id="hero" data-stage="0"><div class="card">
+    <p class="kicker">Trek safety, with drones</p>
+    <h1>Know your trekkers are safe, before anyone has to ask.</h1>
+    <p>Trekker Tracker follows a trek with drones, GPS and checkpoint scans, compares what it sees with what is expected, and warns the control room when something is wrong.</p>
+    <div class="btns"><a class="btn" href="#demo">Request a demo</a><a class="btn ghost" href="#trail">Scroll to see how</a></div>
+  </div></section>
 
-<section id="how" class="alt"><div class="wrap">
-  <h2>How it works</h2>
-  <p class="lead">One control-room screen brings registrations, positions and drone video together.</p>
-  <div class="grid">
-    <div class="card"><div class="num">1</div><h3>Draw the trail</h3><p>Mark the route, zones, checkpoints and restricted areas on a map. Pick from a list of well-known trails to start faster.</p></div>
-    <div class="card"><div class="num">2</div><h3>Register the group</h3><p>Bookings come in without personal details. Guides scan trekkers at checkpoints on a phone.</p></div>
-    <div class="card"><div class="num">3</div><h3>Fly and watch</h3><p>A drone patrols the route. The station counts people in the video and places them on the map.</p></div>
-    <div class="card"><div class="num">4</div><h3>Alert, with evidence</h3><p>When something looks wrong, the control room gets an alert with a picture and a confidence level. A person decides what happens next.</p></div>
-  </div>
-</div></section>
+  <section class="panel" id="trail" data-stage="1"><div class="card">
+    <p class="kicker">1 · The trail</p>
+    <h2>Every trek is a line on a map.</h2>
+    <p>You mark the route, its zones, checkpoints and restricted areas. Bookings come in without personal details, and guides scan trekkers through each checkpoint on a phone.</p>
+    <p>The station always knows who should be where, and roughly when.</p>
+    <div class="legend"><span><i style="background:#ffa63d"></i>Group A</span><span><i style="background:#35d6c3"></i>Group B</span><span><i style="background:#7dffc4"></i>Checkpoint</span></div>
+  </div></section>
 
-<section id="why"><div class="wrap">
-  <h2>Why it's different</h2>
-  <ul class="tick">
-    <li><strong>Works with the drone you already have.</strong> It does not depend on one drone model. We test with a Potensic Atom 2 and a DJI Avata 360.</li>
-    <li><strong>Works without internet.</strong> The station runs on site and syncs when a connection comes back. Trails often have no signal.</li>
-    <li><strong>Built around a trek, not just a drone.</strong> Registrations, checkpoints, groups, zones and escalation are part of the product.</li>
-    <li><strong>A person stays in charge.</strong> The system raises alerts. People approve any escalation.</li>
-    <li><strong>Managed service.</strong> Our team can run the drones and the control room at your site. You pay per trekker or per trek.</li>
-  </ul>
-</div></section>
+  <section class="panel" id="why" data-stage="2"><div class="card">
+    <p class="kicker">2 · The patrol</p>
+    <h2>A drone patrols. The station counts.</h2>
+    <p>The drone flies the route and streams video to the station on site. The station finds people in the picture and places them on the map.</p>
+    <ul class="tick">
+      <li><strong>Any drone.</strong> We test with a Potensic Atom 2 and a DJI Avata 360.</li>
+      <li><strong>No internet needed.</strong> It runs on site and syncs when a signal returns.</li>
+    </ul>
+  </div></section>
 
-<section id="privacy" class="alt"><div class="wrap">
-  <h2>Privacy by design</h2>
-  <ul class="tick">
-    <li>No facial recognition and no identification of people from video.</li>
-    <li>Bookings are imported without personal data.</li>
-    <li>Control-room screens, live positions and video stay on the station at the site. They are not on this website.</li>
-  </ul>
-</div></section>
+  <section class="panel" id="alert" data-stage="3"><div class="card">
+    <p class="kicker">3 · The alert</p>
+    <h2>Then it tells you when something is wrong.</h2>
+    <div class="alert"><b>Off route</b> · Group B, one trekker<br>Left the trail corridor and has stopped.<small>Illustration, not real data</small></div>
+    <p>The control room gets the alert with a picture. It can also flag a group that has split up, someone who missed a checkpoint, or a person lying on the ground. A person decides what happens next.</p>
+  </div></section>
 
-<section><div class="wrap">
-  <h2>Where we are</h2>
-  <p class="status">Trekker Tracker is in pilot stage. The software runs end to end on our test station and we are preparing live drone tests. We are looking for trek operators and forest or tourism authorities to try it with. We do not yet have field results to show, and we will not pretend otherwise.</p>
-</div></section>
+  <section class="panel" id="privacy" data-stage="4"><div class="card">
+    <p class="kicker">4 · Built for the trail</p>
+    <h2>Private by design. Run for you.</h2>
+    <ul class="tick">
+      <li>No facial recognition, and no identifying people from video.</li>
+      <li>Bookings are imported without personal data.</li>
+      <li>Live positions and video stay on the station at the site, not on this website.</li>
+      <li>A managed service: our team can run the drones and the control room for you. You pay per trekker or per trek.</li>
+    </ul>
+  </div></section>
 
-<section id="demo" class="alt"><div class="wrap">
-  <h2>Request a demo</h2>
-  <p class="lead">Tell us about your trek or trail and we will show you the control room with sample data.</p>
-  <p><a class="btn" href="mailto:hello@trekkertracker.com?subject=Trekker%20Tracker%20demo&body=Name%3A%0AOrganisation%3A%0ATrail%20or%20region%3A%0APhone%3A">Email hello@trekkertracker.com</a></p>
-</div></section>
+  <section class="panel" id="demo" data-stage="5"><div class="card">
+    <p class="kicker">5 · Where we are</p>
+    <h2>Pilot stage. Let's try it on your trail.</h2>
+    <p>The software runs end to end on our test station and we are preparing live drone tests. We have no field results yet, and we will not pretend otherwise. We are looking for trek operators and forest or tourism authorities to try it with.</p>
+    <div class="btns"><a class="btn" href="mailto:hello@trekkertracker.com?subject=Trekker%20Tracker%20demo&body=Name%3A%0AOrganisation%3A%0ATrail%20or%20region%3A%0APhone%3A">Request a demo</a><a class="btn ghost" href="plain.html">Read the plain version</a></div>
+  </div></section>
+</main>
+<footer>© 2026 Trekker Tracker · trekkertracker.com · The 3D trail is an illustration made for this page. <a href="plain.html">Plain version</a></footer>
 
-<footer><div class="wrap">© 2026 Trekker Tracker · trekkertracker.com</div></footer>
+<noscript><style>#boot{display:none}</style></noscript>
+<script>
+(function () {
+  var boot = document.getElementById("boot"), panels = [].slice.call(document.querySelectorAll(".panel"));
+  window.TT_STAGE = 0;
+  // Progress dots, and the stage follows whichever panel is on screen.
+  var dots = document.getElementById("dots");
+  panels.forEach(function (p, i) { var a = document.createElement("a"); a.href = "#" + p.id; dots.appendChild(a); });
+  function mark(i) { window.TT_STAGE = i; [].forEach.call(dots.children, function (d, k) { d.className = k === i ? "on" : ""; }); }
+  mark(0);
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) mark(panels.indexOf(e.target)); });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    panels.forEach(function (p) { io.observe(p); });
+  }
+  function plain(msg) { document.body.classList.add("nogl"); boot.classList.add("gone"); if (msg) console.info(msg); }
+  // Only load the 3D scene when the browser can draw it. Otherwise the page is the same text on a plain background.
+  var c = document.createElement("canvas"), gl = null;
+  try { gl = c.getContext("webgl2") || c.getContext("webgl"); } catch (e) {}
+  if (!gl) return plain("No WebGL: showing the text only.");
+  window.addEventListener("tt-ready", function () { setTimeout(function () { boot.classList.add("gone"); }, 400); });
+  function load(src, then) { var s = document.createElement("script"); s.src = src; s.onload = then;
+    s.onerror = function () { plain("Couldn't load " + src); }; document.head.appendChild(s); }
+  load("vendor/aframe.min.js", function () {
+    load("scene.js", function () {
+      var sc = document.createElement("a-scene");
+      sc.setAttribute("embedded", ""); sc.setAttribute("tt-world", ""); sc.setAttribute("aria-hidden", "true");
+      sc.setAttribute("loading-screen", "enabled: false");
+      sc.setAttribute("renderer", "antialias: true; maxCanvasWidth: 1920; maxCanvasHeight: 1920");
+      sc.setAttribute("fog", "type: linear; color: #f0b98f; near: 90; far: 330");
+      sc.setAttribute("device-orientation-permission-ui", "enabled: false");
+      sc.innerHTML = '<a-entity id="rig" position="-88 44 86"><a-entity id="cam" camera="fov: 58; near: 0.5; far: 1500" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity></a-entity>';
+      document.body.insertBefore(sc, document.body.firstChild);
+    });
+  });
+  setTimeout(function () { if (!boot.classList.contains("gone")) boot.classList.add("gone"); }, 9000);
+})();
+</script>
 </body>
 </html>
