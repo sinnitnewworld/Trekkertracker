@@ -31,7 +31,7 @@ Trekker Tracker is pre-launch. We do not have customers or field results to repo
 
 <h2 id="author-nitin">Who writes this blog</h2>
 
-The guides on this blog are written by Nitin Sharma. Every guide follows our [editorial policy](/editorial-policy/): sources first, checked before publishing.
+The guides on this blog are written under Nitin Sharma, who runs Trekker Tracker. He reviews and approves every guide before it is published. Every guide follows our [editorial policy](/editorial-policy/): sources first, checked before publishing.
 
 ## Why this blog exists
 

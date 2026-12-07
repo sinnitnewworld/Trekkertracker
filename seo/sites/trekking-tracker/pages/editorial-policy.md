@@ -19,7 +19,7 @@ Trek safety information has to be right. This page explains how every guide on t
 1. We research the question and fetch the sources.
 2. We draft the guide. We use AI tools to help with research and drafting.
 3. Every claim is checked against its source before the guide is considered.
-4. A person at Trekker Tracker reads and approves every guide before it is published.
+4. Nitin Sharma, who runs Trekker Tracker, reads and approves every guide before it is published.
 
 ## Keeping guides current
 

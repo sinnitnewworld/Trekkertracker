@@ -12,3 +12,4 @@
 - 2026-12-07 SEO restructure (owner approved): strategy.md; all-India rules architecture (national hub > state hubs > trail spokes); Kedarkantha dropped; 20-post plan Dec 8-14 with briefs; template: breadcrumbs, hubs, spokes, sources list, author box, reviewed dates, image sitemap, About + Editorial policy pages; fixed future publish dates; main-site buyer page drafts on branch
 - 2026-12-07 author Nitin Sharma (owner-supplied name) on all posts; About author section; blog Organization @id + WebSite schema
 - 2026-12-07 MAIN SITE (owner approved): live homepage gets Organization @id/alternateName + WebSite schema and footer links; 4 new pages live (/how-it-works/, /for-forest-departments/, /for-trek-operators/, /about/) + pages.css; sitemap 5 URLs; IndexNow key on main domain; backups in seo/drafts/main-site/backup-2026-12-07/. Inferred claims removed before publishing.
+- 2026-12-07 owner confirmed he is Nitin Sharma; bio/About/editorial policy updated
