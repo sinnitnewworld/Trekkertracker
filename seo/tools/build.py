@@ -51,12 +51,14 @@ th,td{border:1px solid var(--line);padding:12px 14px;text-align:left;color:var(-
 .faq summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:18px}.faq details p{margin:12px 0 0}
 .cta{margin:64px 0 24px;padding:36px clamp(22px,4vw,44px);border-radius:24px;border:1px solid rgba(110,242,181,.35);background:linear-gradient(135deg,rgba(110,242,181,.12),rgba(255,181,71,.07))}
 .cta h2{margin:0 0 10px;font-size:clamp(24px,2.6vw,32px)}.cta p{margin:0 0 22px}
-.more{max-width:1180px;margin:0 auto;padding:40px var(--gut) 96px}.more h2{font-size:28px;margin:0 0 22px}
+.more{max-width:1180px;margin:0 auto;padding:40px var(--gut) 96px}.cards.flush{padding-bottom:0}.more h2{font-size:28px;margin:0 0 22px}
 footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;padding:28px var(--gut);border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer nav{display:flex;gap:22px}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
 @media(max-width:720px){.top nav a:not(.btn){display:none}article{font-size:18px}article figure{margin-left:0;margin-right:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}"""
 
+import hashlib
+CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
 LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg>'
 PARTNER = "mailto:hello@trekkertracker.com?subject=Partnering%20with%20Trekker%20Tracker"
 
@@ -90,7 +92,7 @@ def page(site, title, desc, canonical, body, ld=None, og_type="website", og_imag
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" href="{base}/rss.xml">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>{pre}
-<style>{CSS}</style>{ld_tags}</head><body>
+<link rel="stylesheet" href="/assets/blog.css?v={CSS_V}">{ld_tags}</head><body>
 <header class="top"><a class="logo" href="{base}/" aria-label="{html.escape(site['name'])} Blog home">{LOGO}<span>Trekker <b>Tracker</b></span></a>
 <nav aria-label="Main"><a href="{base}/">Blog</a><a href="{site['main_site']}">Main site</a><a class="btn" href="{PARTNER}">Partner with us</a></nav></header>
 <main>{body}</main>
@@ -119,6 +121,7 @@ def build(slug):
     urls = [(base + "/", date.today().isoformat())]
     assets = ROOT / "sites" / slug / "assets"
     if assets.exists(): shutil.copytree(assets, out / "assets")
+    (out / "assets").mkdir(exist_ok=True); (out / "assets" / "blog.css").write_text(CSS, encoding="utf-8")
     def img_url(name, kind=""):
         if not name: return None
         suffix = {"thumb": "-thumb.webp", "og": "-og.jpg"}.get(kind, ".webp")
@@ -158,7 +161,7 @@ def build(slug):
         im = f'<img src="{hero}" alt="{html.escape(p.get("image_alt") or "")}" fetchpriority="high" width="1600">' if hero else ""
         head = f"<div class='phero'>{im}<div class='wrap'><span class='tag'>{tag}</span><h1>{html.escape(p['title'])}</h1>{meta}</div></div>"
         others = [q for q in posts if q["slug"] != p["slug"]][:3]
-        more = ("<section class='more'><h2>Keep reading</h2><div class='cards' style='padding-bottom:0'>" + "".join(card(q) for q in others) + "</div></section>") if others else ""
+        more = ("<section class='more'><h2>Keep reading</h2><div class='cards flush'>" + "".join(card(q) for q in others) + "</div></section>") if others else ""
         body = f"{head}<article>{content}{faq_html}{cta}</article>{more}"
         d = out / p["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page(site, p["title"], p["description"], url, body, ld, "article", base + hero_og if hero_og else None, hero), encoding="utf-8")

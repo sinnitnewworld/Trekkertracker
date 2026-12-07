@@ -29,6 +29,7 @@ def run(slug):
         for blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>', h, re.S):
             try: json.loads(blob)
             except Exception: issues.append(f"{rel}: invalid JSON-LD")
+        if re.search(r"<style\b|\sstyle=|<script(?![^>]*ld\+json)", h): issues.append(f"{rel}: inline <style>/style=/<script> (host CSP blocks it; use /assets/blog.css)")
         for href in re.findall(r'href="([^"#]+)"', h):
             u = urlparse(href)
             if u.netloc and not href.startswith(base): continue

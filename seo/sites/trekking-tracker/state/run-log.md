@@ -5,3 +5,4 @@
 - Owner approved direct publishing 2026-12-07: pushed to seo-engine, deployed dist to Hostinger (blog.trekkertracker.com), IndexNow pinged for 3 URLs. Search Console still manual.
 - 2026-12-07 owner: posts_per_week set to 21 (3/day) for week 1; daily scheduled task, approval every morning before publish
 - 2026-12-07 template redesign (matches main site: dark, Inter, amber/mint), hero + inline photos from brand library, original SVG diagrams, FAQ accordion, CTA, related posts
+- 2026-12-07 fix: host CSP blocked inline CSS (unstyled live page); CSS moved to /assets/blog.css; crawl_check guards inline styles

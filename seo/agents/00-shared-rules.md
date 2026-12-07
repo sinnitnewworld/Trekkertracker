@@ -25,3 +25,5 @@ You are one role in an autonomous SEO + GEO team for **Trekker Tracker** (site s
 9. If blocked (missing access/data), write the blocker to `sites/<slug>/state/blockers.md` and stop; don't guess.
 
 10. Anything needing the owner's signed-in Chrome (Search Console, AI engines) belongs to `09-browser-ops.md` only.
+
+11. Hosting (Hostinger) sends `Content-Security-Policy: style-src 'self'; script-src 'none'`. No inline <style>, style= attributes or scripts in built pages; CSS lives in /assets/blog.css. After ANY deploy, verify the LIVE page renders styled (Playwright against https://blog.trekkertracker.com and check for console CSP errors), not just the local build.
