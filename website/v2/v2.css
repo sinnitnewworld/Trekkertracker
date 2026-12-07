@@ -1,4 +1,4 @@
-@import url("../site.css?v=4");
+@import url("../site.css?v=5");
 
 /* V2: fewer details, bigger statements */
 h1{font-size:clamp(46px,7.4vw,118px);letter-spacing:-.035em}
@@ -91,3 +91,59 @@ html:not(.js) .promise .big,html:not(.js) .promise .small{opacity:1;transform:no
 .journey .alertcard[data-state=safe]{border-color:#b9e6cd;border-left-color:#1aa058}
 .journey .alertcard[data-state=safe] .badge{background:#1aa058}
 @media (max-width:900px),(min-width:901px) and (max-aspect-ratio:4/5){.journey .prog{grid-template-columns:1fr}}
+
+/* Footer links */
+footer nav{display:flex;gap:22px}
+footer nav a{color:var(--mute);text-decoration:none}
+footer nav a:hover,footer nav a[aria-current]{color:var(--ink)}
+
+/* Inner pages: partner form, privacy, terms */
+body.page{min-height:100vh;display:flex;flex-direction:column}
+body.page main{flex:1}
+body.page .top{background:rgba(8,12,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.partner{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,80px);padding:clamp(110px,16vh,160px) var(--gut) 80px;max-width:1280px;margin:0 auto;width:100%;align-items:start;position:relative}
+.partner-photo{position:fixed;inset:0;z-index:-1;opacity:.22}
+.partner-photo img{width:100%;height:100%;object-fit:cover;object-position:30% 70%;filter:saturate(.8)}
+.partner-copy{position:sticky;top:130px}
+.partner-copy h1{font-size:clamp(40px,5vw,72px)}
+.partner-copy .lede{color:var(--soft);margin-top:22px;font-size:1.1em;max-width:520px}
+.form{background:rgba(12,17,15,.78);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:22px;padding:clamp(22px,3vw,36px);display:grid;gap:18px}
+.field{display:grid;gap:7px}
+.field label{font-size:14px;font-weight:600}
+.field label span{color:var(--mute);font-weight:400}
+.field input,.field select,.field textarea{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 14px;width:100%}
+.field select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 20px) 52%,calc(100% - 15px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.field select option{color:#111}
+.field textarea{resize:vertical;min-height:130px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(110,242,181,.2)}
+[aria-invalid]{border-color:var(--red)!important}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--soft);line-height:1.5}
+.consent input{width:20px;height:20px;margin-top:1px;accent-color:var(--mint);flex:none}
+.consent a{color:var(--mint)}
+.form .btn{justify-self:start;border:0;cursor:pointer;font-family:inherit}
+.form .btn:disabled{opacity:.6;cursor:wait}
+.form-msg{font-size:15px;min-height:1.5em}
+.form-msg.ok{color:var(--mint);font-weight:600}
+.form-msg.err{color:#ffc2bc}
+.form-msg a{color:var(--amber)}
+
+.legal{max-width:760px;margin:0 auto;padding:clamp(110px,15vh,150px) var(--gut) 90px;width:100%}
+.legal h1{font-size:clamp(38px,5vw,60px);margin-bottom:10px}
+.legal .updated{color:var(--mute);font-size:14px;margin-bottom:34px}
+.legal h2{font-size:24px;margin:40px 0 12px;letter-spacing:-.015em}
+.legal p,.legal li{color:var(--soft)}
+.legal p{margin-bottom:14px}
+.legal ul{padding-left:22px;margin-bottom:14px;display:grid;gap:8px}
+.legal a{color:var(--mint)}
+.legal b{color:var(--ink)}
+.legal mark{background:rgba(255,181,71,.22);color:var(--ink);padding:0 4px;border-radius:4px}
+.draft{background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.5);border-radius:14px;padding:14px 18px;margin-bottom:34px;font-size:15px}
+
+@media (max-width:900px){
+  .partner{grid-template-columns:1fr;padding-top:100px;gap:28px}
+  .partner-copy{position:static}
+  .row2{grid-template-columns:1fr}
+  footer nav{gap:16px}
+}

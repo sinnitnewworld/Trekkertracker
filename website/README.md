@@ -28,3 +28,18 @@ Checked in Chromium at 1440×900 and 390×844, at several points in every scene.
 Not tested: Safari, real phones, and slow connections. Total images are about 2.3 MB, and phones load the smaller versions.
 
 Before it goes live, check the contact address (`hello@trekkertracker.com`) exists as a mailbox.
+
+## V2 (`v2/`): ready for trekkertracker.com
+Pages: `index.html` (story), `partner.html` (partner form), `privacy.html` and `terms.html` (drafts, to be reviewed by a lawyer, placeholders marked), `404.html`.
+Also: `sitemap.xml`, `robots.txt`, share image `og.jpg`, icons and `site.webmanifest`, and Organization details for search engines in `index.html`.
+
+The partner form posts to `contact.php`, which emails `hello@trekkertracker.com` (change `$to` in the file) and keeps no copy. It has spam traps, checks every field, and blocks header injection. Where PHP isn't available (the GitHub preview), the page offers to open the visitor's email app with the message already written.
+
+`.htaccess` is for Hostinger. It forces HTTPS on the bare domain, adds security headers, compression and caching, and serves `404.html`. `/404.html` at the top of this folder is a copy of `v2/404.html`, so the GitHub preview shows it too.
+
+To go live on Hostinger, upload into `public_html`:
+- the contents of `v2/`, including `.htaccess`;
+- `assets/`;
+- `site.css`, because `v2.css` imports it.
+
+Pages refer to `../assets` and `../site.css`, which resolve to the site root.
