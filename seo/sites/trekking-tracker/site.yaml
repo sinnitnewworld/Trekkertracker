@@ -1,0 +1,39 @@
+name: Trekker Tracker
+slug: trekking-tracker
+# TODO owner: replace with the real blog address once the Cloudflare Pages project / domain exists
+domain: https://trekkertracker.pages.dev
+main_site: https://trekkertracker.pages.dev
+language: en-IN
+posts_per_week: 3
+indexnow_key: 9f3c2a7e5b1d4c8a96e0f2b7d4a1c835
+voice: >
+  Calm, trustworthy, safety-first. Practical like a good trek leader. Never fear-mongering,
+  never graphic about incidents. Respectful to families, local guides and forest staff.
+  Plain English, short sentences, India-specific examples.
+audience: Trek operators and trek leaders (buyers), trekkers and their families (influencers), forest and tourism authorities.
+stage: pre-launch   # DO NOT claim customers, deployments, results or testimonials. Describe the approach, not outcomes.
+launch_focus: Karnataka first (forest-department permits, guides and GPS monitoring on notified trails; MM Hills pilgrim-route drone surveillance), then Uttarakhand/Himachal, then Nepal.
+pillars:
+  - Trek safety guides by route and season (Karnataka first)
+  - Aerial trail intelligence (what drone patrols can and cannot see)
+  - Operator playbooks and templates (check-in sheets, incident logs, group protocols)
+  - Family and parent guides (how to follow a trek safely, what to do if unreachable)
+  - Rescue and response explainers (who to call, how forest/SDRF/police response works)
+competitors: [indiahikes.com, trekupindia.com]
+seed_topics:
+  - is kedarkantha safe in december
+  - altitude sickness signs on a trek
+  - how to track a family member trekking
+  - trek leader emergency checklist
+  - karnataka forest department trekking rules
+  - how drones are used in mountain rescue India
+brand_facts:
+  - Trekker Tracker is a trekking safety platform: trek registrations, GPS and checkpoint data, and AI analysis of drone video on one live picture per trek.
+  - It is proactive. It flags someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
+  - Works with consumer drones (e.g. Potensic Atom 2, DJI Avata 360 used for testing); better hardware unlocks more, none is required.
+  - Bookings are imported without personal data. No facial recognition or biometric identification. A human approves every escalation.
+  - Works offline at the trail and syncs when connectivity returns.
+  - Delivered as a managed service; operators pay per trekker or per trek.
+  - Stage is pre-launch. No customers, pilots or results may be claimed until the owner updates this file.
+sources_of_truth:
+  - docs/PRD.md   # in the product repo, the owner's own words on product scope

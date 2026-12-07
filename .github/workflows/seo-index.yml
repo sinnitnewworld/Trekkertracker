@@ -1,0 +1,20 @@
+name: SEO index on publish
+on:
+  push:
+    branches: [seo-engine]
+    paths: ["seo/sites/*/content/**"]
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: seo } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python tools/build.py --all
+      - name: Wait for deploy then ping IndexNow
+        run: |
+          sleep 120
+          python tools/indexnow.py --site trekking-tracker || true

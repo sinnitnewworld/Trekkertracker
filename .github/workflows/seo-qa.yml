@@ -1,0 +1,17 @@
+name: SEO QA gate
+on:
+  pull_request:
+    branches: [seo-engine]
+    paths: ["seo/**"]
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: seo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python tools/qa_check.py
+      - run: python tools/build.py --all
+      - run: python tools/crawl_check.py --site trekking-tracker
