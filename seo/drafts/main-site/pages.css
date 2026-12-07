@@ -1,0 +1,102 @@
+/* Inner buyer pages (for-forest-departments, for-trek-operators, how-it-works, about).
+   Loaded after v2.css, which imports site.css. Reuses its tokens: --bg, --ink, --soft,
+   --mute, --mint, --amber, --line, --gut, --serif. No JavaScript needed. */
+
+/* Page hero: a photo band with the H1 */
+.phero{position:relative;overflow:hidden;min-height:min(78vh,720px);display:flex;align-items:flex-end;padding:clamp(120px,18vh,180px) var(--gut) clamp(48px,8vh,90px)}
+.phero-img{position:absolute;inset:0;z-index:0}
+.phero-img img{width:100%;height:100%;object-fit:cover}
+.phero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(6,10,9,.55),rgba(6,10,9,.35) 35%,rgba(6,10,9,.88) 85%,var(--bg))}
+.phero-copy{position:relative;z-index:2;max-width:860px;text-shadow:0 1px 18px rgba(0,0,0,.45)}
+.phero h1{font-size:clamp(38px,5.4vw,78px);letter-spacing:-.03em}
+.phero .lede{color:var(--soft);margin-top:22px;max-width:640px;font-size:1.08em}
+.crumbs{font-size:13.5px;color:var(--mute);margin-bottom:18px}
+.crumbs a{color:var(--soft);text-decoration:none}
+.crumbs a:hover{color:var(--ink)}
+
+/* Content sections */
+.sec{padding:clamp(64px,10vh,120px) var(--gut);max-width:1280px;margin:0 auto}
+.sec+.sec{border-top:1px solid var(--line)}
+.sec>h2{max-width:900px;margin-bottom:22px;font-size:clamp(28px,3.2vw,48px)}
+.sec .intro{color:var(--soft);max-width:720px;margin-bottom:44px}
+.sec .intro a,.prose a,.cards a,.note a{color:var(--mint)}
+.prose{max-width:760px}
+.prose p,.prose li{color:var(--soft)}
+.prose p{margin-bottom:16px}
+.prose ul{padding-left:22px;margin:0 0 16px;display:grid;gap:10px}
+.prose b,.prose strong{color:var(--ink)}
+.prose h3{margin:30px 0 10px}
+
+/* Card grid, same look as the home page partner cards */
+.cards{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:18px}
+.cards article{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:20px;padding:28px 24px 30px}
+.cards article h3{font-size:21px;margin-bottom:12px;line-height:1.2}
+.cards article h3::before{content:"";display:block;width:34px;height:3px;border-radius:2px;background:var(--mint);margin-bottom:20px}
+.cards article p{color:var(--soft);font-size:.95em}
+.cards article p+p{margin-top:10px}
+.cards.two{--cols:2}
+.cards.four{--cols:4}
+
+/* Numbered steps reuse .steps from site.css; add room for a longer body */
+.steps li p+p{margin-top:10px}
+.steps.big{grid-template-columns:repeat(2,1fr)}
+.steps.big li{padding:30px 28px 32px}
+.steps.big h3{font-size:24px}
+
+/* Two-column "can / cannot" lists */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.split>div{border:1px solid var(--line);border-radius:20px;padding:28px 26px 26px;background:rgba(255,255,255,.03)}
+.split h3{margin-bottom:16px;font-size:21px}
+.split ul{list-style:none;padding:0;display:grid;gap:12px}
+.split li{position:relative;padding-left:28px;color:var(--soft);font-size:.95em}
+.split li::before{content:"";position:absolute;left:0;top:.5em;width:12px;height:12px;border-radius:50%;background:var(--mint)}
+.split .no li::before{background:transparent;border:2px solid var(--amber)}
+.split .no h3{color:var(--amber)}
+.split .yes h3{color:var(--mint)}
+
+/* Rule list: the SOP points, each with how we help */
+.rules{list-style:none;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.rules li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;padding:22px 0;border-bottom:1px solid var(--line)}
+.rules b{display:block;color:var(--ink);font-weight:600}
+.rules span{color:var(--soft)}
+.rules .lab{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;font-weight:600}
+
+/* Honest note boxes */
+.note{border:1px solid rgba(255,181,71,.5);background:rgba(255,181,71,.1);border-radius:16px;padding:18px 22px;color:var(--soft);max-width:860px}
+.note b{color:var(--ink)}
+.note+.note{margin-top:14px}
+.src{font-size:14px;color:var(--mute);margin-top:22px;max-width:860px}
+.src a{color:var(--soft)}
+
+/* Closing call to action */
+.pcta{position:relative;overflow:hidden;padding:clamp(90px,14vh,150px) var(--gut);border-top:1px solid var(--line)}
+.pcta-img{position:absolute;inset:0;z-index:0;opacity:.35}
+.pcta-img img{width:100%;height:100%;object-fit:cover;object-position:30% 70%}
+.pcta::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(6,10,9,.92),rgba(6,10,9,.6))}
+.pcta-inner{position:relative;z-index:2;max-width:760px}
+.pcta-inner h2{font-size:clamp(30px,3.6vw,54px)}
+.pcta-inner p:not(.kicker){color:var(--soft);margin-top:20px;max-width:620px}
+.pcta-inner .mail{font-size:15px;color:var(--mute)}
+.pcta-inner .mail a{color:var(--soft)}
+
+/* Related pages */
+.related{display:flex;flex-wrap:wrap;gap:12px}
+
+/* Footer: more links than the home page */
+body.page footer nav{flex-wrap:wrap;gap:10px 22px}
+
+@media (max-width:900px){
+  .cards,.cards.two,.cards.four,.steps.big,.split{grid-template-columns:1fr}
+  .rules li{grid-template-columns:1fr;gap:8px}
+  .phero{min-height:0;padding-top:120px}
+  .pcta::after{background:rgba(6,10,9,.78)}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .cards.four{--cols:2}
+}
+
+/* Small helpers (kept here, not inline) */
+.cards+.cards{margin-top:18px}
+.mt{margin-top:28px}
+.pos-hero{object-position:46% 62%}
+.pos-trail{object-position:50% 40%}
