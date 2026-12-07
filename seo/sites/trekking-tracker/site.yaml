@@ -32,7 +32,12 @@ seed_topics:
   - trek leader emergency checklist
 # Named author(s) for E-E-A-T. OWNER: fill in real people only (name, role, short bio of real trekking/rescue experience).
 # Posts use `author: <key>`; until a real author exists, posts are credited to the editorial team.
-authors: {}
+authors:
+  nitin:
+    name: Nitin Sharma
+    role: ""        # OWNER: add role (e.g. founder) and real trekking/rescue experience
+    bio: "Nitin Sharma writes for the Trekker Tracker blog."
+default_author: nitin
 brand_facts:
   - Trekker Tracker is a trekking safety platform: trek registrations, GPS and checkpoint data, and AI analysis of drone video on one live picture per trek.
   - It is proactive. It flags someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.

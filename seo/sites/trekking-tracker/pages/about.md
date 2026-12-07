@@ -29,6 +29,10 @@ A person approves every escalation. The system supports guides, trek leaders and
 
 Trekker Tracker is pre-launch. We do not have customers or field results to report, and we will not pretend otherwise. We are starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal.
 
+<h2 id="author-nitin">Who writes this blog</h2>
+
+The guides on this blog are written by Nitin Sharma. Every guide follows our [editorial policy](/editorial-policy/): sources first, checked before publishing.
+
 ## Why this blog exists
 
 Trek safety rules in India are changing fast, and the details are scattered across news reports and official portals. This blog keeps them in one place, by state and by trail, in plain English, with sources. It also shares practical checklists for trek leaders and guidance for families.

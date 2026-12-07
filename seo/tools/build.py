@@ -158,11 +158,12 @@ def build(slug):
         url = f"{base}/{p['slug']}/"
         reviewed = str(p["reviewed"]) if p.get("reviewed") else None
         mod = max(str(p.get("updated") or p["date"]), reviewed or "")
-        a_key = p.get("author")
+        a_key = p.get("author") or site.get("default_author")
         a_info = authors.get(a_key) if a_key else None
         if a_info:
             author_name = a_info["name"]
-            author_ld = {"@type": "Person", "name": a_info["name"], "jobTitle": a_info.get("role", ""), "url": a_info.get("url") or f"{base}/about/"}
+            author_ld = {"@type": "Person", "name": a_info["name"], "url": a_info.get("url") or f"{base}/about/#author-{a_key}"}
+            if a_info.get("role"): author_ld["jobTitle"] = a_info["role"]
         else:
             author_name = f"{site['name']} editorial team"
             author_ld = {"@type": "Organization", "name": author_name, "url": f"{base}/editorial-policy/"}
@@ -175,7 +176,7 @@ def build(slug):
         ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"],
                "description": p["description"], "datePublished": p["date"], "dateModified": mod,
                "mainEntityOfPage": url, "author": author_ld,
-               "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"], "logo": {"@type": "ImageObject", "url": base + "/assets/favicon.svg"}}},
+               "publisher": {"@type": "Organization", "@id": site["main_site"].rstrip("/") + "/#organization", "name": site["name"], "url": site["main_site"], "logo": {"@type": "ImageObject", "url": base + "/assets/favicon.svg"}}},
               {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": bl}]
         if hero_og: ld[0]["image"] = base + hero_og
         if p.get("sources"): ld[0]["citation"] = list(p["sources"])
@@ -239,8 +240,11 @@ def build(slug):
     latest = [p for p in posts if not p.get("pillar")]
     hub_html = ("<h2 class='section-h'>Start here: rules and guides by state</h2><div class='cards'>" + "".join(card(p) for p in hubs) + "</div>") if hubs else ""
     latest_html = ("<h2 class='section-h'>Latest</h2><div class='cards'>" + "".join(card(p) for p in latest) + "</div>") if latest else ""
+    org_id = site["main_site"].rstrip("/") + "/#organization"
     home_ld = [{"@context": "https://schema.org", "@type": "Blog", "name": site["name"] + " Blog", "url": base + "/",
-                "publisher": {"@type": "Organization", "name": site["name"], "url": site["main_site"]}}]
+                "publisher": {"@type": "Organization", "@id": org_id, "name": site["name"], "url": site["main_site"]}},
+               {"@context": "https://schema.org", "@type": "WebSite", "name": site["name"] + " Blog", "url": base + "/",
+                "publisher": {"@id": org_id}}]
     hero_body = ("<div class='wrap'><section class='bhero'><p class='eyebrow'>The Trekker Tracker blog</p>"
                  "<h1>Every trekker, <em>home safe.</em></h1>"
                  "<p>Practical trek safety for operators, families and forest authorities. Trekking rules by state and trail, field checklists and plain answers, with sources.</p></section>"

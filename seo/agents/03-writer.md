@@ -20,5 +20,5 @@
 ## Structure fields (see state/strategy.md)
 - `reviewed: <today>` on every post. Dates must never be in the future: `date:` is the day the post actually goes live.
 - Trail and state pages: `hub: <parent slug>` (only if that page is published; otherwise omit and add it when the hub goes live). State hubs and the national hub: `pillar: true`, `short_title:` (breadcrumb label, e.g. "Karnataka"), `spokes_title:`. The template auto-lists spokes on a hub, builds breadcrumbs, a Sources list and the author box; do not write those by hand.
-- `author: <key>` only if that key exists in site.yaml `authors` (real people supplied by the owner). Otherwise omit; the editorial team is credited.
+- `author: nitin` (Nitin Sharma, site.yaml `authors`). Never invent authors or credentials.
 - When a spoke is published, edit its hub in the same batch: add the trail to the hub's text/table where relevant and bump the hub's `reviewed:`.
