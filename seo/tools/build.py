@@ -56,6 +56,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;p
 footer nav{display:flex;gap:22px}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
 .crumbs{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;text-shadow:0 1px 8px rgba(0,0,0,.8)}.crumbs a{color:var(--soft);text-decoration:none}.crumbs a:hover{color:var(--ink)}.crumbs i{font-style:normal;opacity:.5}
 .section-h{font-size:clamp(24px,2.6vw,32px);margin:8px 0 22px}.cards+.section-h{margin-top:8px}
+.glance{margin:32px 0;padding:22px 24px;border:1px solid rgba(110,242,181,.35);border-radius:18px;background:rgba(110,242,181,.06)}.glance h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--mint);margin:0 0 12px}.glance dl{margin:0;display:grid;gap:10px}.glance dl div{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:14px;border-top:1px solid var(--line);padding-top:10px}.glance dt{color:var(--mute);font-size:15px}.glance dd{margin:0;color:var(--ink);font-size:16px;overflow-wrap:anywhere}@media(max-width:520px){.glance dl div{grid-template-columns:1fr;gap:2px}}
 .spokes{margin-top:56px}.spokes h2{margin-top:0}
 .sources{margin-top:48px;font-size:15px}.sources h2{font-size:22px;margin:0 0 10px}.sources ol{padding-left:1.4em}.sources li{margin:6px 0;color:var(--mute)}.sources a{color:var(--soft);word-break:break-word}
 .authorbox{margin-top:40px;padding:22px 24px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}.authorbox b{display:block;color:var(--ink);font-size:17px}.authorbox span{display:block;color:var(--mint);font-size:14px;margin-top:2px}.authorbox p{margin:10px 0 0;font-size:16px}
@@ -154,6 +155,12 @@ def build(slug):
     img_urls = {}
     for p in posts:
         md.reset(); content = figures(md.convert(p["body_md"]))
+        glance = p.get("glance") or []
+        if glance:
+            rows = "".join(f"<div><dt>{html.escape(str(k))}</dt><dd>{html.escape(str(v))}</dd></div>" for item in glance for k, v in item.items())
+            box = f"<aside class='glance' aria-label='Key facts'><h2>At a glance</h2><dl>{rows}</dl></aside>"
+            i = content.find("</p>")
+            content = content[:i+4] + box + content[i+4:] if i != -1 else box + content
         url = f"{base}/{p['slug']}/"
         reviewed = str(p["reviewed"]) if p.get("reviewed") else None
         mod = max(str(p.get("updated") or p["date"]), reviewed or "")
@@ -257,9 +264,28 @@ def build(slug):
         + "".join(sm_entry(u, m_) for u, m_ in urls) + "</urlset>")
     # robots: allow search AND AI crawlers deliberately (GEO)
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n")
-    llms = [f"# {site['name']}", f"> {site['audience']}", "", "## Articles"]
-    llms += [f"- [{p['title']}]({base}/{p['slug']}/): {p['description']}" for p in posts]
+    entity = site.get("entity_description", "")
+    llms = [f"# {site['name']} Blog", f"> {entity or site['audience']}", "",
+            f"Main site: {site['main_site']}. Contact: hello@trekkertracker.com. Every guide cites its sources and shows when it was last reviewed.", ""]
+    hubs_ = [p for p in posts if p.get("pillar")]
+    if hubs_:
+        llms += ["## Trekking rules by state and trail"]
+        for h in hubs_:
+            llms.append(f"- [{h['title']}]({base}/{h['slug']}/): {h['description']}")
+            llms += [f"  - [{q['title']}]({base}/{q['slug']}/): {q['description']}" for q in posts if q.get("hub") == h["slug"]]
+        llms.append("")
+    rest_ = [p for p in posts if not p.get("pillar") and not (p.get("hub") and p.get("hub") in by_slug)]
+    if rest_:
+        llms += ["## Guides"] + [f"- [{p['title']}]({base}/{p['slug']}/): {p['description']}" for p in rest_] + [""]
+    llms += ["## About", f"- [About]({base}/about/)", f"- [Editorial policy]({base}/editorial-policy/)", f"- [Full text for AI tools]({base}/llms-full.txt)"]
     (out / "llms.txt").write_text("\n".join(llms) + "\n")
+    full = [f"# {site['name']} Blog: full text", f"> {entity}", ""]
+    for p in posts:
+        full += [f"---", f"# {p['title']}", f"URL: {base}/{p['slug']}/", f"Published: {p['date']}" + (f" | Last reviewed: {p['reviewed']}" if p.get("reviewed") else ""),
+                 f"Author: {(authors.get(p.get('author') or site.get('default_author') or '') or {}).get('name', site['name'])}", "", p["body_md"].strip(), ""]
+        if p.get("faq"): full += ["## FAQ"] + [f"Q: {q['q']}\nA: {q['a']}" for q in p["faq"]] + [""]
+        if p.get("sources"): full += ["## Sources"] + [f"- {u}" for u in p["sources"]] + [""]
+    (out / "llms-full.txt").write_text("\n".join(full) + "\n")
     items = "".join(f"<item><title>{html.escape(p['title'])}</title><link>{base}/{p['slug']}/</link>"
                     f"<guid>{base}/{p['slug']}/</guid><description>{html.escape(p['description'])}</description></item>" for p in posts[:20])
     (out / "rss.xml").write_text(f'<?xml version="1.0"?><rss version="2.0"><channel><title>{html.escape(site["name"])}</title>'

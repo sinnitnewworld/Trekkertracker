@@ -9,6 +9,7 @@ voice: >
   Calm, trustworthy, safety-first. Practical like a good trek leader. Never fear-mongering,
   never graphic about incidents. Respectful to families, local guides and forest staff.
   Plain English, short sentences, India-specific examples.
+entity_description: "Trekker Tracker is a trekking safety platform for India. It brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed. The blog publishes sourced trekking rules by state and trail, starting with Karnataka."
 audience: Trek operators and trek leaders (buyers), trekkers and their families (influencers), forest and tourism authorities.
 stage: pre-launch   # DO NOT claim customers, deployments, results or testimonials. Describe the approach, not outcomes.
 launch_focus: Karnataka first (forest-department permits, guides and GPS monitoring on notified trails; MM Hills pilgrim-route drone surveillance), then Uttarakhand/Himachal, then Nepal.

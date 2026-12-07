@@ -12,6 +12,13 @@ reviewed: 2026-12-07
 image: mist
 image_alt: "Green forested hills with low cloud, typical of Karnataka's trekking country"
 tags: [karnataka, regulation, operators]
+glance:
+  - Booking: "Online, on the Forest Department's Aranya Vihaara portal (aranyavihaara.karnataka.gov.in)"
+  - Guide: "Certified nature guide mandatory on all approved routes, even for one trekker"
+  - Group size: "1 guide per 10 trekkers; up to 150 trekkers per batch"
+  - Check-ins: "Guide contacts base camp every 30 minutes"
+  - Minors and seniors: "Minors need written parental consent; senior citizens need a fitness certificate"
+  - Rules in force: "Forest Department trekking SOP, announced April 2026"
 sources:
   - https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes
   - https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails

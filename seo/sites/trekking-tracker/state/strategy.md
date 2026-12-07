@@ -39,3 +39,13 @@ explainers -> relevant hubs, every post -> 3+ related posts where they exist.
 ## Measure
 Search Console: impressions and top-10 queries for trail and state-rules pages, indexed vs published,
 referring domains, enquiries (mailto subject carries the post slug).
+
+## GEO (AI answers: ChatGPT, Perplexity, Gemini, Google AI Overviews, Copilot, Claude)
+- Goal: be the source AI tools quote for Indian trekking rules and trek-safety questions, and be named when people ask about trek-safety monitoring.
+- Every rule/trail page has a `glance:` fact box (booking, guide rule, group size, check-ins, season/status, rules in force) with dated, sourced facts. AI tools lift these.
+- First paragraph = a 1-2 sentence direct answer that stands alone. Use question-style H2s that match how people ask (see state/geo-prompts.json), each followed by a 40-60 word self-contained answer, then detail.
+- State numbers with units and dates ("1 guide per 10 trekkers", "announced April 2026"). Name the authority. Link the official source in-text.
+- Use the same entity sentence for the brand everywhere (site.yaml `entity_description`). Never vary the product description.
+- Bing matters: ChatGPT search and Copilot lean on Bing's index. IndexNow runs on every publish.
+- Off-site mentions drive brand answers: LinkedIn, Crunchbase, Reddit/Quora answers, trekking community sites and press using the entity sentence and linking the site.
+- Measure weekly with state/geo-prompts.json in each engine (09-browser-ops Mode C, needs owner's Chrome); log to state/geo-log.csv; never fabricate results.

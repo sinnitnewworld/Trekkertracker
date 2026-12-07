@@ -8,6 +8,12 @@ reviewed: 2026-12-07
 image: hero
 image_alt: "Trekkers walking along a narrow green mountain ridge under a cloudy sky"
 tags: [safety, altitude]
+glance:
+  - Risk starts: "Sleeping at about 2,450 m or higher (CDC), sometimes lower"
+  - Main early sign: "Headache plus nausea, dizziness, tiredness or poor sleep"
+  - First rule: "Do not go higher to sleep with any symptoms"
+  - If worse: "Descend at least 300 m"
+  - Emergency signs: "Confusion, stumbling or breathless at rest: descend with help now"
 sources:
   - https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html
   - https://www.aafp.org/afp/2020/0415/p505.html

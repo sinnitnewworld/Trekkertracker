@@ -22,3 +22,4 @@
 - Trail and state pages: `hub: <parent slug>` (only if that page is published; otherwise omit and add it when the hub goes live). State hubs and the national hub: `pillar: true`, `short_title:` (breadcrumb label, e.g. "Karnataka"), `spokes_title:`. The template auto-lists spokes on a hub, builds breadcrumbs, a Sources list and the author box; do not write those by hand.
 - `author: nitin` (Nitin Sharma, site.yaml `authors`). Never invent authors or credentials.
 - When a spoke is published, edit its hub in the same batch: add the trail to the hub's text/table where relevant and bump the hub's `reviewed:`.
+- GEO: add a `glance:` fact box (list of `Label: "value"`) to every rule/trail/state page; first paragraph answers directly; question-style H2s each opened by a 40-60 word stand-alone answer (see state/strategy.md GEO).

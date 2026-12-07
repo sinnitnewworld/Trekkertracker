@@ -14,3 +14,4 @@
 - 2026-12-07 MAIN SITE (owner approved): live homepage gets Organization @id/alternateName + WebSite schema and footer links; 4 new pages live (/how-it-works/, /for-forest-departments/, /for-trek-operators/, /about/) + pages.css; sitemap 5 URLs; IndexNow key on main domain; backups in seo/drafts/main-site/backup-2026-12-07/. Inferred claims removed before publishing.
 - 2026-12-07 owner confirmed he is Nitin Sharma; bio/About/editorial policy updated
 - 2026-12-07 owner: author shown as Founder
+- 2026-12-07 GEO: llms.txt restructured + llms-full.txt; entity_description; 'At a glance' fact boxes on both posts; geo-prompts.json (20); GEO rules in strategy/writer; main-site llms.txt
