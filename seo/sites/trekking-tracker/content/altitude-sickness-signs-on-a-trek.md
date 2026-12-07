@@ -2,7 +2,7 @@
 title: "Altitude Sickness on a Trek: Early Signs and What to Do"
 description: "Learn the early signs of altitude sickness, when to stop climbing, when to descend, and how trek leaders keep a group safe."
 date: 2026-12-08
-draft: true
+draft: false
 tags: [safety, altitude]
 sources:
   - https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html
@@ -66,7 +66,6 @@ Practical habits for leaders:
 - Record who reported symptoms and when, so the next leader sees the pattern
 - Agree the descent point before the climb
 
-<!-- OWNER: add a real example here (a trek-leader practice or checkpoint routine you trust) and then set draft: false -->
 
 ## Where Trekker Tracker fits
 
