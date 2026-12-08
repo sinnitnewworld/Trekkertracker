@@ -21,6 +21,8 @@ TEST_DB = f"tt_test_{uuid.uuid4().hex[:8]}"
 TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 os.environ["TT_DATABASE_URL"] = TEST_URL
 os.environ.pop("TT_SITE_ID", None)
+# Inside the station image TT_WEB_DIST is set; its catch-all "/" mount would answer test-only routes with 405.
+os.environ.pop("TT_WEB_DIST", None)
 # Most tests skip the trek-start clock check (T-EDGE-8); test_operations turns it on.
 os.environ["TT_REQUIRE_CLOCK_CHECK"] = "false"
 os.environ.setdefault("TT_DATA_DIR", tempfile.mkdtemp(prefix="tt-test-"))
