@@ -37,7 +37,7 @@
   "date": "2026-12-08",
   "brief": "briefs/netravathi-trek-rules-booking.md",
   "role": "trail spoke, hub karnataka",
-  "status": "awaiting-approval"
+  "status": "published"
  },
  {
   "slug": "uttarakhand-trekking-rules-permits",
@@ -45,7 +45,7 @@
   "date": "2026-12-08",
   "brief": "briefs/uttarakhand-trekking-rules-permits.md",
   "role": "state hub, hub india",
-  "status": "awaiting-approval"
+  "status": "published"
  },
  {
   "slug": "trekker-unreachable-what-to-do",
@@ -53,7 +53,7 @@
   "date": "2026-12-08",
   "brief": "briefs/trekker-unreachable-what-to-do.md",
   "role": "explainer",
-  "status": "awaiting-approval"
+  "status": "published"
  },
  {
   "slug": "himachal-trekking-rules-registration",
