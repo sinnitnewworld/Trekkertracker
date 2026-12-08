@@ -15,3 +15,4 @@
 - 2026-12-07 owner confirmed he is Nitin Sharma; bio/About/editorial policy updated
 - 2026-12-07 owner: author shown as Founder
 - 2026-12-07 GEO: llms.txt restructured + llms-full.txt; entity_description; 'At a glance' fact boxes on both posts; geo-prompts.json (20); GEO rules in strategy/writer; main-site llms.txt
+- 2026-12-08 writer: BLOCKED, WebFetch denied unattended; no posts written (see blockers.md)
