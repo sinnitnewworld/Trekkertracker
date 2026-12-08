@@ -9,7 +9,7 @@ Safety monitoring for trekking routes: bookings without personal data, wristband
 | [`packages/ui/`](packages/ui/) | Design system and React component library |
 | [`deploy/field-station/`](deploy/field-station/) | One-command installers for the field station on Linux, Mac and Windows with person detection (D74), a try-it setup for any laptop with Docker, and a try-it-on-GitHub setup (Codespaces, README part D) |
 
-**How to use it:** a step-by-step [guide for each role](docs/guides/ROLE-GUIDE.md), and [one complete flow from install to the end of a trek day](docs/guides/COMPLETE-FLOW.md).
+**How to use it:** illustrated step-by-step [guides for each role](docs/guides/README.md) (first time, second time, every time after), and [everyone together](docs/guides/TOGETHER.md): one season with all roles in sync.
 
 Where we stand against the original plan: [`docs/DIRECTION-CHECK.md`](docs/DIRECTION-CHECK.md). How the second look and the Review page work: [`docs/SECOND-LOOK-AND-REVIEW.md`](docs/SECOND-LOOK-AND-REVIEW.md).
 
