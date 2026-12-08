@@ -143,7 +143,7 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
       <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
       <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
     </div>
-    <footer class="foot"><span>© Trekker Tracker</span><span>Footage: real drone video from Pexels, free to use under the <a href="https://www.pexels.com/license/">Pexels licence</a> (videos 12220519, 4763911, 4763824, 3028398, 4763783, 4933712, 4120588, 6989014). The dawn and tea-hill shots are from Kerala; the others were filmed elsewhere. The story is an illustration, but the boxes are real: our own person detector run on these clips, analysed four times a second and shown when it is at least 45% sure. Nothing was drawn or moved by hand.</span></footer>
+    <footer class="foot"><span>© Trekker Tracker</span><span>Footage: real drone video from Pexels, free to use under the <a href="https://www.pexels.com/license/">Pexels licence</a> (videos 12220519, 4763911, 4763824, 3028398, 4763783, 4933712, 4120588, 6989014). The dawn and tea-hill shots are from Kerala; the others were filmed elsewhere. The story is an illustration, but the boxes are real: our own person detector run on these clips, analysed four times a second and shown when it is at least 50% sure. In the fog shot the person is too small for it to find, so that shot has no boxes. Nothing was drawn or moved by hand.</span></footer>
   </div>
 </section>
 </main>
@@ -154,7 +154,7 @@ const SCENES = [
   { s: "dawn",   a: 0,    b: .14, place: "Munnar, Western Ghats · sunrise" },
   { s: "ridge",  a: .14,  b: .27, hud: 1, det: "ridge" },
   { s: "cloud",  a: .27,  b: .40 },
-  { s: "fog",    a: .40,  b: .53, hud: 1, det: "fog", lost: 1, label: "Behind" },
+  { s: "fog",    a: .40,  b: .53 },
   { s: "search", a: .53,  b: .70, hud: 1, det: "search" },
   { s: "found",  a: .70,  b: .80, hud: 1, det: "found", label: "Found" },
   { s: "trail",  a: .80,  b: .91, place: "Munnar, Kerala · tea hills" },
