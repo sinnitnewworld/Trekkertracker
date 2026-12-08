@@ -34,23 +34,26 @@
  {
   "slug": "netravathi-trek-rules-booking",
   "topic": "Netravathi peak trek rules and booking 2026",
-  "date": "2026-12-09",
+  "date": "2026-12-08",
   "brief": "briefs/netravathi-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "status": "awaiting-approval"
  },
  {
   "slug": "uttarakhand-trekking-rules-permits",
   "topic": "Uttarakhand trekking rules and permits",
-  "date": "2026-12-09",
+  "date": "2026-12-08",
   "brief": "briefs/uttarakhand-trekking-rules-permits.md",
-  "role": "state hub, hub india"
+  "role": "state hub, hub india",
+  "status": "awaiting-approval"
  },
  {
   "slug": "trekker-unreachable-what-to-do",
   "topic": "What to do if a trekker is unreachable",
-  "date": "2026-12-09",
+  "date": "2026-12-08",
   "brief": "briefs/trekker-unreachable-what-to-do.md",
-  "role": "explainer"
+  "role": "explainer",
+  "status": "awaiting-approval"
  },
  {
   "slug": "himachal-trekking-rules-registration",
