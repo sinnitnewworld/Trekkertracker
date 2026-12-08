@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A · Ascent · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/hero.webp" as="image" media="(min-width: 761px)">
+<link rel="preload" href="assets/hero-s.webp" as="image" media="(max-width: 760px)">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--bg:#0a0d0b;--ink:#f4f2ec;--soft:rgba(244,242,236,.78);--mute:rgba(244,242,236,.5);--mint:#7af0bb;--amber:#ffb547;--gut:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);overflow-x:clip}
+a{color:inherit}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.005em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:18px var(--gut);mix-blend-mode:normal}
+.logo{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.logo svg{width:24px;height:24px;color:var(--mint)}
+.top nav{display:flex;gap:26px;align-items:center;font-size:14px}
+.top nav a{text-decoration:none;color:var(--soft)}
+.top nav a.cta{color:var(--ink);border:1px solid rgba(255,255,255,.35);padding:9px 16px;border-radius:999px;backdrop-filter:blur(6px);background:rgba(0,0,0,.15)}
+@media (max-width:700px){.top nav a:not(.cta){display:none}}
+
+/* the film */
+#film{height:1100vh;position:relative}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
+.beat{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(70px,13vh,140px);opacity:0;will-change:opacity,transform;pointer-events:none}
+.beat.r{left:auto;max-width:min(52rem,62vw);text-align:right}
+.beat.r p{margin-left:auto}
+@media (max-width:760px){.beat.r{left:var(--gut);max-width:none;text-align:left}.beat.r p{margin-left:0}}
+.beat.c{left:0;right:0;bottom:auto;top:50%;text-align:center;padding:0 var(--gut)}
+.beat h1,.beat h2{font-weight:620;letter-spacing:-.035em;line-height:.98;font-size:clamp(46px,7.6vw,132px);text-shadow:0 2px 40px rgba(0,0,0,.35)}
+.beat h2.m{font-size:clamp(38px,5.6vw,96px)}
+.beat p{color:var(--soft);font-size:clamp(16px,.55vw + 13px,20px);max-width:36rem;margin-top:20px;line-height:1.5;text-shadow:0 1px 18px rgba(0,0,0,.5)}
+.beat.c p{margin-inline:auto}
+.beat .k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:600;margin-bottom:18px;display:block}
+.amber{color:var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:30px;background:var(--ink);color:#0a0d0b;text-decoration:none;font-weight:600;font-size:15px;padding:15px 24px;border-radius:999px;pointer-events:auto}
+.btn i{font-style:normal;transition:transform .3s}
+.btn:hover i{transform:translateX(4px)}
+/* rings over the real people in the ridge photo */
+.rings{position:absolute;inset:0;pointer-events:none}
+.rings i{position:absolute;width:var(--r,34px);height:var(--r,34px);margin:calc(var(--r,34px)/-2) 0 0 calc(var(--r,34px)/-2);border-radius:50%;
+  border:1.5px solid var(--mint);box-shadow:0 0 0 4px rgba(122,240,187,.12);opacity:0;transform:scale(.4);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1.3)}
+.rings i.on{opacity:1;transform:scale(1)}
+.count{position:absolute;right:var(--gut);top:92px;text-align:right;opacity:0;font-variant-numeric:tabular-nums}
+.count b{display:block;font-size:clamp(44px,6vw,88px);font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--mint)}
+.count span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+/* chapter rail */
+.rail{position:absolute;left:var(--gut);top:50%;transform:translateY(-50%);display:grid;gap:14px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.rail span{display:flex;gap:10px;align-items:center;transition:color .3s}
+.rail span::before{content:"";width:18px;height:1px;background:currentColor;transition:width .3s}
+.rail span.on{color:var(--ink)}
+.rail span.on::before{width:34px;background:var(--mint)}
+.hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:11px;letter-spacing:.22em;color:var(--mute);display:grid;justify-items:center;gap:10px}
+.hint i{width:1px;height:38px;background:linear-gradient(var(--ink),transparent);animation:drip 2s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media (max-width:900px){.rail{display:none}}
+@media (max-width:760px){.shade{background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 38%,rgba(0,0,0,.78) 78%)}}
+@media (max-width:700px){.count{top:76px}}
+
+/* after the film */
+.after{padding:clamp(90px,14vw,190px) var(--gut);max-width:84rem;margin:0 auto}
+.after .k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:600;margin-bottom:22px;display:block}
+.after h2{font-size:clamp(38px,5.2vw,84px);font-weight:620;letter-spacing:-.035em;line-height:1;max-width:15ch}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,48px);margin-top:clamp(48px,7vw,96px)}
+.cols div{border-top:1px solid rgba(255,255,255,.16);padding-top:22px}
+.cols b{display:block;font-size:13px;color:var(--mint);letter-spacing:.14em;font-weight:600;margin-bottom:26px}
+.cols h3{font-size:clamp(22px,1.8vw,28px);font-weight:600;letter-spacing:-.02em}
+.cols p{color:var(--soft);margin-top:10px;line-height:1.55}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.foot{border-top:1px solid rgba(255,255,255,.12);padding:28px var(--gut) 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px}
+.foot a{text-decoration:none}
+.fallback .beat{opacity:1!important}
+.credit{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker Tracker</span></a>
+  <nav><a href="#mission">Mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="cta" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section id="film" aria-label="Every trekker, home safe: the story">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="shade"></div>
+    <div class="rings" id="rings" aria-hidden="true"></div>
+    <div class="count" id="count" aria-hidden="true"><b id="countN">0</b><span>on the trail · all accounted for</span></div>
+
+    <div class="beat" data-in="-1" data-out=".13"><span class="k">Trek safety, reimagined</span><h1>Every trekker,<br><em>home safe.</em></h1><p>The mountains are vast. Our watch is wider.</p></div>
+    <div class="beat c" data-in=".19" data-out=".28"><h2 class="m">The mountains<br>don't send <em>warnings.</em></h2></div>
+    <div class="beat c" data-in=".30" data-out=".39"><h2 class="m">Cloud closes in.<br><em>Signal disappears.</em></h2></div>
+    <div class="beat" data-in=".45" data-out=".53"><h2 class="m amber">One person<br><em>falls behind.</em></h2></div>
+    <div class="beat" data-in=".54" data-out=".61"><h2 class="m">No one should be lost to a moment <em>nobody saw.</em></h2></div>
+    <div class="beat" data-in=".64" data-out=".72"><span class="k">What changes</span><h2 class="m">Everyone,<br><em>accounted for.</em></h2><p>From the gate to the summit, every group and every step, in one calm view.</p></div>
+    <div class="beat" data-in=".73" data-out=".80"><h2 class="m">We count people.<br><em>Never who.</em></h2><p>No faces. No names. Just everyone, home safe.</p></div>
+    <div class="beat r" data-in=".83" data-out=".90"><h2 class="m">Help is moving<br><em>before anyone calls.</em></h2><p>The moment someone is missing, your team has the place and the picture.</p></div>
+    <div class="beat r" data-in=".91" data-out="2"><span class="k">Join us</span><h2>Be among the first trails where <em>everyone comes home.</em></h2><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
+
+    <nav class="rail" aria-hidden="true"><span data-r="0">Home safe</span><span data-r="1">The mountain</span><span data-r="2">The one behind</span><span data-r="3">Everyone</span><span data-r="4">Help</span></nav>
+    <div class="hint" id="hint">SCROLL<i></i></div>
+  </div>
+</section>
+
+<section class="after" id="mission">
+  <span class="k">Our mission</span>
+  <h2>To make every trail in the world <em>watched over.</em></h2>
+  <div class="cols">
+    <div><b>01</b><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div>
+    <div><b>02</b><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+    <div><b>03</b><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+  </div>
+</section>
+<section class="after" id="who" style="padding-top:0">
+  <span class="k">Who we work with</span>
+  <h2>Built with the people who <em>keep trails open.</em></h2>
+  <div class="cols">
+    <div><b>Trek operators</b><h3>Bigger groups, further.</h3><p>Lead with the confidence that everyone comes back.</p></div>
+    <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
+    <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><span>© Trekker Tracker · Direction A preview</span><span class="credit">Photos: Pexels. Depth: Depth Anything V2 (Apache-2.0).</span><a href="index.html">All directions →</a></footer>
+
+<script src="depthcam.js?v=1"></script>
+<script>
+(async () => {
+  const small = innerWidth <= 760;
+  const S = n => `assets/${n}${small ? "-s" : ""}.webp`, Dp = n => `assets/${n}-depth.webp`;
+  const film = document.getElementById("film"), stage = document.getElementById("stage");
+  const beats = [...document.querySelectorAll(".beat")];
+  const rail = [...document.querySelectorAll(".rail span")];
+  const rings = document.getElementById("rings"), count = document.getElementById("count"), countN = document.getElementById("countN");
+  const hint = document.getElementById("hint");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const mix = (a, b, t) => a + (b - a) * t;
+
+  // Real people in the ridge photo (image fractions), front of the line last.
+  const PEOPLE = [[.567,.012],[.555,.014],[.486,.078],[.467,.117],[.428,.160],[.442,.216],[.381,.255],[.403,.279],[.383,.311],[.401,.322],[.433,.322],[.396,.372],[.392,.398]];
+
+  // Each scene: photo, when it plays (global scroll 0..1), and a camera move from a to b.
+  const SCENES = [
+    { n: "hero",  s: -.02, e: .22, a: { zoom: 2.3, cx: .43, cy: .76, camy: 0,    dolly: 0,   d0: .9, grain: .03 },
+                                 b: { zoom: 1.08, cx: .5, cy: .52, camy: .035, dolly: .05, d0: .15 } },
+    { n: "mist",  s: .18, e: .42, a: { zoom: 1.1, cx: .5, cy: .5, dolly: 0, d0: 0, camx: 0 },
+                                 b: { zoom: 1.45, cx: .58, cy: .42, dolly: .32, d0: 0, camx: -.02 } },
+    { n: "hills", s: .38, e: .63, a: { zoom: 1.12, cx: .5, cy: .5, focus: .2, aperture: 0, d0: .3, camx: .0 },
+                                 b: { zoom: 1.38, cx: .4, cy: .55, focus: .86, aperture: 16, d0: .3, camx: .025 } },
+    { n: "ridge", s: .59, e: .82, a: { zoom: 1.55, cx: .45, cy: .2, d0: .6, camx: 0, dolly: 0 },
+                                 b: { zoom: 1.2, cx: .46, cy: .3, d0: .6, camx: .02, dolly: .06 } },
+    { n: "cta",   s: .78, e: 1.0, a: { zoom: 1.12, cx: .45, cy: .55, dolly: 0, d0: .15, camy: 0 },
+                                 b: { zoom: 1.32, cx: .48, cy: .48, dolly: .22, d0: .15, camy: -.015 } },
+  ];
+  const RAIL = [[0, .18], [.18, .44], [.44, .62], [.62, .82], [.82, 1.1]];
+
+  function lerpView(a, b, t) {
+    const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mix(a[k] ?? b[k] ?? 0, b[k] ?? a[k] ?? 0, t)); return o;
+  }
+
+  let cam;
+  try { cam = new DepthCam(document.getElementById("cv")); }
+  catch (e) { stage.classList.add("fallback"); stage.style.background = `center/cover url(${S("hero")})`; return; }
+
+  // Load the first scene before anything else, the rest after.
+  await cam.add("hero", S("hero"), Dp("hero"));
+  const rest = Promise.all(SCENES.slice(1).map(sc => cam.add(sc.n, S(sc.n), Dp(sc.n))));
+
+  // Ring elements
+  const ringEls = PEOPLE.map(() => { const i = document.createElement("i"); rings.appendChild(i); return i; });
+
+  let target = 0, p = 0;
+  const readScroll = () => { const r = film.getBoundingClientRect(); target = clamp(-r.top / (r.height - innerHeight)); };
+  addEventListener("scroll", readScroll, { passive: true }); readScroll();
+
+  function tick() {
+    p += (target - p) * (reduce ? 1 : .12);              // a little smoothing feels like a camera, not a slideshow
+    cam.resize(small ? 1.25 : 1.5); cam.clear();
+    let ridgeMap = null, ridgeAlpha = 0;
+    SCENES.forEach((sc, k) => {
+      const s = cam.scenes[sc.n]; if (!s) return;
+      const t = clamp((p - sc.s) / (sc.e - sc.s));
+      // fade in over the overlap with the previous scene
+      const prev = SCENES[k - 1];
+      const fadeIn = prev ? clamp((p - sc.s) / (prev.e - sc.s)) : 1;
+      if (p < sc.s || (SCENES[k + 1] && p > sc.e && cam.scenes[SCENES[k + 1].n])) return;   // fully covered by the next scene
+      if (fadeIn <= 0) return;
+      const v = lerpView(sc.a, sc.b, ease(t)); v.alpha = ease(fadeIn);
+      const map = cam.frame(s, v);
+      if (sc.n === "ridge") { ridgeMap = map; ridgeAlpha = v.alpha; }
+    });
+    // beats
+    beats.forEach(b => {
+      const i = +b.dataset.in, o = +b.dataset.out, f = .025;
+      const op = clamp((p - i) / f) * clamp((o - p) / f);
+      b.style.opacity = op;
+      b.style.transform = `translateY(${(1 - op) * 14}px)` + (b.classList.contains("c") ? " translateY(-50%)" : "");
+      b.style.pointerEvents = op > .9 ? "auto" : "none";
+    });
+    rail.forEach((r, k) => r.classList.toggle("on", p >= RAIL[k][0] && p < RAIL[k][1]));
+    hint.style.opacity = 1 - clamp(p / .03);
+    // rings: switch on one by one during "everyone, accounted for"
+    const rw = cam.canvas.clientWidth, rh = cam.canvas.clientHeight;
+    const shown = ridgeMap && ridgeAlpha > .5 ? Math.round(clamp((p - .62) / .07) * PEOPLE.length) : 0;
+    const ringsOn = ridgeMap && p > .62 && p < .815;
+    PEOPLE.forEach(([x, y], k) => {
+      const el = ringEls[k];
+      if (!ringsOn) { el.classList.remove("on"); return; }
+      const [sx, sy] = ridgeMap(x, y);
+      el.style.left = (sx * rw) + "px"; el.style.top = (sy * rh) + "px";
+      el.style.setProperty("--r", Math.max(22, Math.min(54, rw * .028 * (1 + (y - .1) * 1.2))) + "px");
+      el.classList.toggle("on", k >= PEOPLE.length - shown);
+    });
+    count.style.opacity = ringsOn ? clamp((p - .625) / .02) * clamp((.815 - p) / .02) : 0;
+    countN.textContent = shown;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

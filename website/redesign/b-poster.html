@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B · Poster · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/hero.webp" as="image" media="(min-width: 761px)">
+<link rel="preload" href="assets/hero-s.webp" as="image" media="(max-width: 760px)">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--paper:#efeadf;--ink:#14201a;--soft:#46524b;--line:rgba(20,32,26,.16);--mint:#1f8a5b;--amber:#ffb547;--gut:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--paper);overflow-x:clip}
+a{color:inherit}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:16px var(--gut);color:#fff;transition:color .3s,background .3s}
+.top.paper{color:var(--ink);background:rgba(239,234,223,.86);backdrop-filter:blur(10px)}
+.logo{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:650;font-size:17px;letter-spacing:-.01em}
+.logo svg{width:24px;height:24px;color:#7af0bb}
+.top.paper .logo svg{color:var(--mint)}
+.top nav{display:flex;gap:26px;align-items:center;font-size:14px}
+.top nav a{text-decoration:none;opacity:.85}
+.top nav a.cta{opacity:1;border:1px solid currentColor;padding:9px 16px;border-radius:999px}
+@media (max-width:700px){.top nav a:not(.cta){display:none}}
+
+/* A poster: photo, headline, then the photo's own foreground cut out on top.
+   Photo and cut-out share one frame, so they always line up; only the words move. */
+.poster{position:relative;height:170svh}
+.poster .pin{position:sticky;top:0;height:100svh;overflow:hidden;background:#222}
+.frame{position:absolute;width:var(--fw);height:var(--fh);left:var(--fl);top:var(--ft);transform:scale(var(--z,1));transform-origin:50% 70%}
+.frame img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.frame .tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.1) 40%,rgba(0,0,0,.04))}
+.word{position:absolute;left:0;right:0;top:0;padding:0 var(--gut);color:#fff;will-change:transform}
+.word h1,.word h2{font-weight:780;letter-spacing:-.055em;line-height:.84;font-size:var(--fs,clamp(84px,17vw,300px));white-space:nowrap}
+.word h1 em,.word h2 em{font-weight:400;letter-spacing:-.03em}
+.word.right{text-align:right}
+.kick{position:absolute;left:var(--gut);top:clamp(86px,13vh,130px);color:#fff;max-width:30rem;z-index:3}
+.kick b{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:650;margin-bottom:12px;opacity:.9}
+.kick p{font-size:clamp(18px,.6vw + 14px,24px);line-height:1.4;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.35),0 2px 24px rgba(0,0,0,.45)}
+.kick.r{left:auto;right:var(--gut);text-align:right}
+.cap{position:absolute;right:var(--gut);bottom:18px;z-index:3;color:rgba(255,255,255,.8);font-size:12px;letter-spacing:.04em}
+.cap.l{right:auto;left:var(--gut)}
+@media (max-width:760px){
+  .word h1,.word h2{white-space:normal;font-size:clamp(64px,19vw,110px)!important;line-height:.86}
+  .word.right{text-align:left}
+  #h-cta{font-size:clamp(48px,14.5vw,90px)!important}
+  .kick.r{top:auto;bottom:26px;left:var(--gut);right:var(--gut);text-align:left}
+  .kick.r .btn{margin-top:16px}
+}
+
+/* paper chapters between the posters */
+.ch{padding:clamp(80px,12vw,170px) var(--gut);max-width:86rem;margin:0 auto}
+.ch .n{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-weight:600;display:flex;gap:14px;align-items:center;margin-bottom:28px}
+.ch .n::before{content:"";width:36px;height:1px;background:currentColor}
+.ch h2{font-size:clamp(40px,5.6vw,92px);font-weight:700;letter-spacing:-.045em;line-height:.98;max-width:16ch}
+.ch .lede{font-size:clamp(18px,.6vw + 14px,23px);color:var(--soft);line-height:1.5;max-width:36rem;margin-top:26px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(22px,3vw,48px);margin-top:clamp(48px,6vw,90px)}
+.grid3>div{border-top:1.5px solid var(--ink);padding-top:20px}
+.grid3 b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:34px;font-weight:600}
+.grid3 h3{font-size:clamp(22px,1.9vw,30px);font-weight:650;letter-spacing:-.025em;line-height:1.1}
+.grid3 p{color:var(--soft);margin-top:12px;line-height:1.55}
+@media (max-width:760px){.grid3{grid-template-columns:1fr}}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(28px,5vw,90px);align-items:end}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+.tally{display:flex;gap:6px;flex-wrap:wrap;margin-top:34px}
+.tally i{width:clamp(18px,2.2vw,30px);aspect-ratio:1;border-radius:50%;border:1.5px solid var(--ink)}
+.tally i.ok{background:var(--ink)}
+.tally i.late{border-color:#c77a00;background:var(--amber)}
+.tally+small{display:block;margin-top:14px;color:var(--soft);font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:30px;background:#fff;color:var(--ink);text-decoration:none;font-weight:650;font-size:15px;padding:15px 24px;border-radius:999px}
+.btn i{font-style:normal;transition:transform .3s}
+.btn:hover i{transform:translateX(4px)}
+.foot{border-top:1px solid var(--line);padding:28px var(--gut) 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--soft);font-size:13px}
+.foot a{text-decoration:none}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker Tracker</span></a>
+  <nav><a href="#mission">Mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="cta" href="#join">Partner with us</a></nav>
+</header>
+
+<main>
+<!-- data-ry: where in the photo (0 top, 1 bottom) the bottom of the words should sit, so the hill or tree in front covers them -->
+<section class="poster" data-n="hero" data-ar="1.5" data-fx="0.5" data-fxm="0.28" data-fy="0.62" data-ry="0.875" data-rym="0.83" data-start="0.8" aria-labelledby="h-hero">
+  <div class="pin">
+    <div class="frame"><img alt="Four trekkers resting on a grassy ridge above a wide valley" fetchpriority="high"><div class="tint"></div>
+      <div class="word"><h1 id="h-hero">Home <em>safe.</em></h1></div>
+      <img class="cut" alt="" aria-hidden="true">
+    </div>
+    <div class="kick"><b>Trek safety, reimagined</b><p>Every trekker, home safe. The mountains are vast. Our watch is wider.</p></div>
+    <span class="cap">Scroll</span>
+  </div>
+</section>
+
+<section class="ch" id="mission">
+  <div class="split">
+    <div><span class="n">01 · The problem</span><h2>The mountains don't send <em>warnings.</em></h2></div>
+    <p class="lede">Cloud closes in. Signal disappears. A group of twelve becomes eleven, and nobody notices until the count at the gate. We believe no one should be lost to a moment nobody saw.</p>
+  </div>
+</section>
+
+<section class="poster" data-n="hills" data-ar="1.3333" data-fx="0.5" data-fxm="0.36" data-fy="0.55" data-ry="0.87" data-rym="0.6" aria-labelledby="h-hills">
+  <div class="pin">
+    <div class="frame"><img alt="A lone tree on a green hillside under low cloud"><div class="tint"></div>
+      <div class="word right"><h2 id="h-hills" style="color:var(--amber);--fs:clamp(64px,12.4vw,230px)">One falls <em>behind.</em></h2></div>
+      <img class="cut" alt="" aria-hidden="true">
+    </div>
+    <span class="cap l">It only takes one bend in the trail.</span>
+  </div>
+</section>
+
+<section class="ch">
+  <div class="split">
+    <div><span class="n">02 · What changes</span><h2>Everyone, <em>accounted for.</em></h2>
+      <p class="lede">From the gate to the summit, every group and every step, in one calm view. Our watch reaches the stretches of trail no one else can see. If someone is missing, your team has the place and the picture in an instant.</p></div>
+    <div aria-label="Example: twelve people counted, one late">
+      <div class="tally" aria-hidden="true"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="late"></i></div>
+      <small>An example group: eleven seen at the last checkpoint, one not yet. That one is where help goes first.</small>
+    </div>
+  </div>
+  <div class="grid3">
+    <div><b>Privacy</b><h3>We count people. Never who.</h3><p>No faces. No names. Just everyone, home safe.</p></div>
+    <div><b>Speed</b><h3>Help, sooner.</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+    <div><b>Access</b><h3>Trails that stay open.</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+  </div>
+</section>
+
+<section class="poster" data-n="cta" data-ar="0.6667" data-fx="0.5" data-fxm="0.5" data-fy="0.66" data-fym="0.56" data-ry="0.655" data-rym="0.53" id="join" aria-labelledby="h-cta">
+  <div class="pin">
+    <div class="frame"><img alt="Friends walking up a grassy hill into the mist"><div class="tint"></div>
+      <div class="word right"><h2 id="h-cta" style="--fs:clamp(56px,10.5vw,200px)">Everyone<br>comes <em>home.</em></h2></div>
+      <img class="cut" alt="" aria-hidden="true">
+    </div>
+    <div class="kick r"><b>Join us</b><p>Be among the first trails where everyone comes home. We're starting with a small group of operators and authorities.</p><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
+  </div>
+</section>
+
+<section class="ch" id="who">
+  <span class="n">03 · Who we work with</span>
+  <h2>Built with the people who <em>keep trails open.</em></h2>
+  <div class="grid3">
+    <div><b>Trek operators</b><h3>Bigger groups, further.</h3><p>Lead with the confidence that everyone comes back.</p></div>
+    <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
+    <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><span>© Trekker Tracker · Direction B preview</span><span>Photos: Pexels. Cut-outs from depth: Depth Anything V2 (Apache-2.0).</span><a href="index.html">All directions →</a></footer>
+
+<script>
+(() => {
+  const small = innerWidth <= 760;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const posters = [...document.querySelectorAll(".poster")];
+  const top = document.getElementById("top");
+  posters.forEach(p => {
+    const n = p.dataset.n, imgs = p.querySelectorAll(".frame img");
+    imgs[0].src = `assets/${n}${small ? "-s" : ""}.webp`;
+    imgs[1].src = `assets/${n}-cut${small ? "-s" : ""}.webp`;
+  });
+  // Size each frame to cover the screen like a photo would, and work out where
+  // the words' baseline lands on screen (data-ry is in photo coordinates).
+  function layout() {
+    const W = innerWidth, H = innerHeight, phone = W < H;
+    posters.forEach(p => {
+      const ar = +p.dataset.ar, fx = +(phone ? p.dataset.fxm : p.dataset.fx), fy = +(phone && p.dataset.fym || p.dataset.fy);
+      const fw = Math.max(W, H * ar), fh = fw / ar;
+      const fl = (W - fw) * fx, ft = (H - fh) * fy;
+      const f = p.querySelector(".frame");
+      f.style.setProperty("--fw", fw + "px"); f.style.setProperty("--fh", fh + "px");
+      f.style.setProperty("--fl", fl + "px"); f.style.setProperty("--ft", ft + "px");
+      const w = p.querySelector(".word");
+      // the word block lives inside the frame, but should span the screen
+      w.style.left = -fl + "px"; w.style.right = "auto"; w.style.width = W + "px";
+      p._base = +(phone && p.dataset.rym || p.dataset.ry) * fh;   // bottom of words, in frame pixels
+      p._w = w;
+    });
+    tick();
+  }
+  function tick() {
+    const H = innerHeight;
+    posters.forEach(p => {
+      const r = p.getBoundingClientRect();
+      // 0 when the poster pins, 1 when it is about to leave
+      const t = Math.min(1, Math.max(0, -r.top / (r.height - H)));
+      const w = p._w, h = w.offsetHeight;
+      // the words rise out from behind the hill: start mostly hidden, finish with the bottom tucked behind it
+      const st = +(p.dataset.start || 0), rise = reduce ? 1 : st + (1 - st) * Math.min(1, t / .55);
+      const e = 1 - Math.pow(1 - rise, 3);
+      const y = p._base - h + (1 - e) * h * .8;
+      w.style.transform = `translate3d(0,${y}px,0)`;
+      p.querySelector(".frame").style.setProperty("--z", reduce ? 1 : 1.06 - .06 * e);
+    });
+    const hero = posters[0].getBoundingClientRect();
+    top.classList.toggle("paper", hero.bottom < 60 && !posters.some(p => { const r = p.getBoundingClientRect(); return r.top < 40 && r.bottom > 60; }));
+  }
+  addEventListener("resize", layout);
+  addEventListener("scroll", () => requestAnimationFrame(tick), { passive: true });
+  document.fonts.ready.then(layout); layout();
+})();
+</script>
+</body>
+</html>

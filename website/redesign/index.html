@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redesign Directions · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--bg:#f5f2ea;--ink:#1a1f1b;--soft:#525a54;--line:rgba(26,31,27,.18)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;padding:clamp(28px,6vw,80px) clamp(16px,4.5vw,64px);max-width:84rem;margin:0 auto}
+em{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+h1{font-size:clamp(40px,6vw,84px);letter-spacing:-.04em;line-height:.95;font-weight:650}
+.lede{color:var(--soft);font-size:19px;line-height:1.5;max-width:40rem;margin-top:20px}
+.list{margin-top:56px;border-top:1px solid var(--ink)}
+a.d{display:grid;grid-template-columns:5rem 1fr 1.2fr;gap:24px;padding:30px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+a.d:hover h2{text-decoration:underline;text-underline-offset:6px}
+.k{font-size:13px;letter-spacing:.16em;color:var(--soft);font-weight:600;padding-top:8px}
+h2{font-size:clamp(28px,3vw,44px);letter-spacing:-.03em;font-weight:650}
+h2 small{display:block;font-size:15px;font-weight:500;color:var(--soft);letter-spacing:0;margin-top:8px}
+.d p{color:var(--soft);line-height:1.55}
+.d p b{color:var(--ink);font-weight:600}
+@media (max-width:760px){a.d{grid-template-columns:1fr;gap:8px}}
+.note{margin-top:40px;color:var(--soft);font-size:14px;line-height:1.6;max-width:44rem}
+</style>
+</head>
+<body>
+<h1>Three directions for <em>trekkertracker.com</em></h1>
+<p class="lede">Same words, same real photographs, three different ideas. Open each one on your phone too, and scroll slowly.</p>
+<div class="list">
+  <a class="d" href="a-ascent.html"><span class="k">A</span><h2>Ascent<small>Dark, cinematic, one long camera move</small></h2>
+    <p>The page is a short film you control with scroll. The camera moves <b>into</b> each photo in real 3D (worked out from the photo's depth), the focus shifts, cloud drifts past, and thirteen real trekkers get counted one by one. <b>Strongest wow.</b> Heaviest page; needs a decent phone.</p></a>
+  <a class="d" href="b-poster.html"><span class="k">B</span><h2>Poster<small>Huge words tucked behind the mountain</small></h2>
+    <p>Each chapter is one full-screen photo with a giant headline that rises from <b>behind</b> the ridge, the tree or the walking group, so the landscape sits in front of the words. Warm paper sections in between. <b>Most memorable, still light and fast.</b></p></a>
+  <a class="d" href="c-journal.html"><span class="k">C</span><h2>Field Journal<small>Light, editorial, like a magazine feature</small></h2>
+    <p>Large type, numbered chapters, captioned figures and a pull quote. The one moving idea: the opening photo counts its thirteen trekkers in. <b>Most trustworthy for a forest officer.</b> Calmest, fastest, least "wow".</p></a>
+</div>
+<p class="note">All three: real photos (Pexels), no drawn mock-ups, our logo and words from the live site. Depth and cut-outs come from an open-licence AI model (Depth Anything V2, Apache-2.0). "Partner with us" still opens email, and that address doesn't receive mail yet.</p>
+</body>
+</html>

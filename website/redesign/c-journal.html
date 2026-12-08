@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C · Field Journal · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--paper:#f5f2ea;--ink:#1a1f1b;--soft:#525a54;--line:rgba(26,31,27,.18);--green:#1d6b47;--amber:#e39a1c;--gut:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--paper)}
+a{color:inherit}
+.s{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+.wrap{max-width:88rem;margin:0 auto;padding:0 var(--gut)}
+
+.mast{border-bottom:1px solid var(--ink)}
+.mast .wrap{display:flex;justify-content:space-between;align-items:center;padding-block:16px;gap:16px}
+.logo{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:650;font-size:17px;letter-spacing:-.01em}
+.logo svg{width:24px;height:24px;color:var(--green)}
+.mast nav{display:flex;gap:24px;font-size:14px;align-items:center}
+.mast nav a{text-decoration:none;color:var(--soft)}
+.mast nav a.cta{color:var(--ink);font-weight:600;border-bottom:1.5px solid var(--ink)}
+@media (max-width:700px){.mast nav a:not(.cta){display:none}}
+.issue{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding-block:12px;border-bottom:1px solid var(--line)}
+
+/* opening spread */
+.open{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,80px);padding-block:clamp(40px,7vw,100px) clamp(60px,8vw,120px);align-items:end}
+.open h1{font-size:clamp(60px,9.6vw,168px);line-height:.86;letter-spacing:-.045em;font-weight:650}
+.open h1 .s{display:block;letter-spacing:-.02em;font-size:1.06em;line-height:.9}
+.open .dek{font-size:clamp(19px,.7vw + 15px,25px);line-height:1.45;max-width:30rem;margin-top:34px;color:var(--soft)}
+.open .dek b{color:var(--ink);font-weight:600}
+@media (max-width:860px){.open{grid-template-columns:1fr}}
+
+figure{position:relative}
+figure img{display:block;width:100%;height:auto;background:#d9d4c7}
+figcaption{font-size:13px;line-height:1.5;color:var(--soft);margin-top:12px;display:flex;gap:10px}
+figcaption b{color:var(--ink);font-weight:650;white-space:nowrap}
+.counted{position:relative}
+.counted svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.counted circle{fill:none;stroke:#fff;stroke-width:2.2;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .4s}
+.counted.on circle{opacity:1}
+.tag{position:absolute;left:14px;top:14px;background:var(--paper);padding:8px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;display:flex;gap:8px;align-items:center}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.tag span{font-variant-numeric:tabular-nums}
+
+/* chapters */
+.chap{border-top:1px solid var(--ink);padding-block:clamp(60px,8vw,120px)}
+.chap .head{display:grid;grid-template-columns:12rem 1fr;gap:24px;margin-bottom:clamp(36px,5vw,70px)}
+.chap .num{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);font-weight:600;padding-top:14px}
+.chap h2{font-size:clamp(40px,5.4vw,88px);line-height:.95;letter-spacing:-.04em;font-weight:650;max-width:16ch}
+.chap h2 .s{letter-spacing:-.015em}
+@media (max-width:760px){.chap .head{grid-template-columns:1fr;gap:6px}}
+.body2{display:grid;grid-template-columns:12rem 1fr 1fr;gap:clamp(24px,4vw,64px);align-items:start}
+.body2 .txt{grid-column:2;font-size:clamp(17px,.4vw + 15px,20px);line-height:1.62}
+.body2 .txt p+p{margin-top:1em}
+.body2 .txt p:first-child::first-letter{font-family:"Instrument Serif",Georgia,serif;font-style:italic;float:left;font-size:4.4em;line-height:.8;padding:.06em .1em 0 0}
+.body2 figure{grid-column:3}
+@media (max-width:960px){.body2{grid-template-columns:1fr}.body2 .txt,.body2 figure{grid-column:auto}}
+
+.pull{padding-block:clamp(70px,10vw,150px);text-align:center;border-top:1px solid var(--line)}
+.pull q{display:block;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:clamp(40px,6vw,104px);line-height:1;letter-spacing:-.02em;max-width:18ch;margin:0 auto;quotes:"“" "”"}
+.pull q b{font-weight:400;color:var(--amber)}
+
+.notes{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.notes>div{padding:28px clamp(16px,2vw,32px) 8px 0}
+.notes>div+div{border-left:1px solid var(--line);padding-left:clamp(16px,2vw,32px)}
+.notes b{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;font-size:44px;line-height:1;display:block;color:var(--green)}
+.notes h3{font-size:clamp(20px,1.6vw,25px);letter-spacing:-.02em;margin-top:16px;font-weight:650}
+.notes p{color:var(--soft);margin-top:8px;line-height:1.55}
+@media (max-width:760px){.notes{grid-template-columns:1fr}.notes>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}}
+
+.wide{margin-top:clamp(50px,7vw,100px)}
+.wide img{aspect-ratio:21/9;object-fit:cover;object-position:50% 62%}
+@media (max-width:760px){.wide img{aspect-ratio:4/5;object-position:38% 70%}}
+
+.close{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);align-items:center;border-top:1px solid var(--ink);padding-block:clamp(60px,8vw,120px)}
+.close h2{font-size:clamp(44px,6vw,100px);line-height:.92;letter-spacing:-.04em;font-weight:650}
+.close p{color:var(--soft);font-size:18px;line-height:1.55;margin-top:22px;max-width:30rem}
+.btn{display:inline-flex;gap:10px;align-items:center;margin-top:28px;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;padding:15px 24px;border-radius:999px}
+.btn i{font-style:normal;transition:transform .3s}.btn:hover i{transform:translateX(4px)}
+.close figure img{aspect-ratio:4/5;object-fit:cover;object-position:50% 60%}
+@media (max-width:860px){.close{grid-template-columns:1fr}}
+.foot{border-top:1px solid var(--line);padding-block:26px 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--soft);font-size:13px}
+.foot a{text-decoration:none}
+
+/* slow reveals */
+.rv{opacity:0;transform:translateY(22px);transition:opacity 1s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.ph{overflow:hidden}
+.ph img{transform:scale(1.08);transition:transform 1.8s cubic-bezier(.2,.7,.2,1)}
+.ph.in img{transform:none}
+@media (prefers-reduced-motion:reduce){.rv,.ph img{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker Tracker</span></a>
+    <nav><a href="#mission">Mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="cta" href="#join">Partner with us</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="issue"><span>Field notes</span><span>Trek safety, reimagined</span></div>
+
+  <section class="open">
+    <div class="rv">
+      <h1>Every trekker, <span class="s">home safe.</span></h1>
+      <p class="dek"><b>The mountains are vast. Our watch is wider.</b> Trekker Tracker keeps an eye on every person on the trail, so no one is ever left behind.</p>
+    </div>
+    <figure class="rv">
+      <div class="counted ph" id="counted">
+        <img src="assets/ridge.webp" width="900" height="1030" alt="A line of trekkers walking along a narrow ridge path through tall grass">
+        <svg viewBox="0 0 900 1030" preserveAspectRatio="none" aria-hidden="true" id="rings"></svg>
+        <div class="tag"><i></i><span id="n">0</span>&nbsp;of 13 seen</div>
+      </div>
+      <figcaption><b>Fig. 1</b><span>Thirteen people on one ridge path. Each ring is one person counted. No faces, no names.</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="chap" id="mission">
+    <div class="head rv"><span class="num">I · The mountain</span><h2>The mountains don't send <span class="s">warnings.</span></h2></div>
+    <div class="body2">
+      <div class="txt rv">
+        <p>Cloud closes in. Signal disappears. On a long trail, a group spreads out over kilometres, and a guide at the front cannot see the person at the back.</p>
+        <p>Most days, everyone walks out at the gate. But it only takes one wrong turn, one twisted ankle, one bend in the path, and one person falls behind. Today, nobody knows until the count at the end of the day.</p>
+      </div>
+      <figure class="rv"><div class="ph"><img src="assets/mist.webp" width="2000" height="1334" loading="lazy" alt="Cloud rolling over green hills"></div><figcaption><b>Fig. 2</b><span>Weather on these ridges changes in minutes.</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pull rv"><q>No one should be lost to a moment <b>nobody saw.</b></q></section>
+
+  <section class="chap">
+    <div class="head rv"><span class="num">II · What changes</span><h2>Everyone, <span class="s">accounted for.</span></h2></div>
+    <div class="notes rv">
+      <div><b>i.</b><h3>The whole trail, at a glance.</h3><p>From the gate to the summit, every group and every step of the journey, in one calm view.</p></div>
+      <div><b>ii.</b><h3>Eyes in the sky, even where signal ends.</h3><p>Our watch reaches the stretches of trail no one else can see.</p></div>
+      <div><b>iii.</b><h3>Help, before anyone calls.</h3><p>The moment someone is missing, your team gets the place and the picture.</p></div>
+    </div>
+    <figure class="wide rv"><div class="ph"><img src="assets/hero.webp" width="2000" height="1334" loading="lazy" alt="Trekkers resting on a high grassy ridge above a wide valley"></div><figcaption><b>Fig. 3</b><span>We count people. Never who.</span></figcaption></figure>
+  </section>
+
+  <section class="chap" id="who">
+    <div class="head rv"><span class="num">III · Who we work with</span><h2>Built with the people who <span class="s">keep trails open.</span></h2></div>
+    <div class="notes rv">
+      <div><b>a.</b><h3>Trek operators</h3><p>Lead bigger groups, further, with the confidence that everyone comes back.</p></div>
+      <div><b>b.</b><h3>Forest &amp; tourism departments</h3><p>Open the wild to more people, and keep every one of them safe.</p></div>
+      <div><b>c.</b><h3>Rescue &amp; guide teams</h3><p>Reach the right place, faster, every time it matters.</p></div>
+    </div>
+  </section>
+
+  <section class="close" id="join">
+    <div class="rv"><h2>Be among the first trails where <span class="s">everyone comes home.</span></h2>
+      <p>We're partnering with a small group of operators and authorities to bring Trekker Tracker to their trails first. Let's talk about yours.</p>
+      <a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
+    <figure class="rv"><div class="ph"><img src="assets/cta.webp" width="2000" height="3000" loading="lazy" alt="Friends walking up a grassy hill into the mist"></div></figure>
+  </section>
+  <footer class="foot"><span>© Trekker Tracker · Direction C preview</span><span>Photos: Pexels.</span><a href="index.html">All directions →</a></footer>
+</main>
+<script>
+(() => {
+  // Rings on the thirteen real people in Fig. 1 (photo coordinates), counted in one by one.
+  const P = [[.567,.012],[.555,.014],[.486,.078],[.467,.117],[.428,.160],[.442,.216],[.381,.255],[.403,.279],[.383,.311],[.401,.322],[.433,.322],[.396,.372],[.392,.398]];
+  const svg = document.getElementById("rings"), n = document.getElementById("n"), box = document.getElementById("counted");
+  P.slice().reverse().forEach(([x, y], k) => {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", x * 900); c.setAttribute("cy", y * 1030); c.setAttribute("r", 9 + y * 34);
+    c.style.transitionDelay = (0.6 + k * 0.14) + "s"; svg.appendChild(c);
+  });
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function count() {
+    box.classList.add("on");
+    if (reduce) { n.textContent = 13; return; }
+    let i = 0; setTimeout(function step() { n.textContent = ++i; if (i < 13) setTimeout(step, 140); }, 600);
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in"); io.unobserve(e.target);
+    if (e.target.contains(box)) count();
+  }), { threshold: .18 });
+  document.querySelectorAll(".rv,.ph").forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>
