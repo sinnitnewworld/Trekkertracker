@@ -43,6 +43,9 @@ class Drone(Base):
     capability_profile: Mapped[dict] = mapped_column(JSON)  # architecture doc 12 §12.2
     registration_ref: Mapped[str | None] = mapped_column(String(60))  # UIN (micro and above)
     permission_valid_until: Mapped[datetime | None] = ts()
+    # Short, fixed stream name for this drone (`live/<code>`): the pilot types one short address into the drone app
+    # once and reuses it every flight. It is accepted only while this drone has an active patrol.
+    stream_code: Mapped[str | None] = mapped_column(String(16), unique=True)
 
 
 class Pilot(Base):

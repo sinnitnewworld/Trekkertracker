@@ -5,6 +5,7 @@ valid on the day, a visual observer is named when the drone is flown with goggle
 (unless the drone has thermal), and the weather is inside the drone's limits. Each live patrol gets its own stream key,
 shown as addresses and a QR code for DJI Fly or a relay app; the key stops working when the patrol ends.
 """
+import re
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -116,6 +117,41 @@ def start_checks(db: Session, site: Site, drone: Drone, pilot: Pilot | None, *, 
     if battery_pct < 50:
         warnings.append("Battery below 50 %: expect a short patrol")
     return warnings
+
+
+STREAM_CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o, 1/l/i: easy to type on a controller
+STREAM_CODE_LEN = 8
+STREAM_CODE_RE = re.compile(f"^[{STREAM_CODE_CHARS}]{{{STREAM_CODE_LEN}}}$")
+
+
+def drone_stream_code(db: Session, drone: Drone) -> str:
+    """The drone's short stream name, made the first time it is needed and kept for every later flight."""
+    if not drone.stream_code:
+        while True:
+            code = "".join(secrets.choice(STREAM_CODE_CHARS) for _ in range(STREAM_CODE_LEN))
+            if db.scalars(select(Drone.id).where(Drone.stream_code == code)).first() is None:
+                break
+        drone.stream_code = code
+        db.flush()
+    return drone.stream_code
+
+
+def live_source_for_code(db: Session, code: str) -> VideoSource | None:
+    """The live video source of the active patrol of the drone with this short stream name, if any."""
+    if not STREAM_CODE_RE.match(code or ""):
+        return None
+    drone = db.scalars(select(Drone).where(Drone.stream_code == code)).first()
+    if drone is None:
+        return None
+    return db.scalars(select(VideoSource).join(Patrol, Patrol.id == VideoSource.patrol_id).where(
+        Patrol.drone_id == drone.id, Patrol.status == "active", VideoSource.stream_key_hash.is_not(None),
+        VideoSource.kind == "live_rtmp").order_by(VideoSource.created_at.desc())).first()
+
+
+def short_stream_url(code: str) -> str:
+    s = get_settings()
+    port = "" if int(s.rtmp_port) == 1935 else f":{s.rtmp_port}"
+    return f"rtmp://{s.media_host}{port}/live/{code}"
 
 
 def stream_addresses(video_source_id: uuid.UUID, key: str) -> dict:

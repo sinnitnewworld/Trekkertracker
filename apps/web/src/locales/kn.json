@@ -191,7 +191,6 @@
  "Porter or cook {n}": "ಪೋರ್ಟರ್ ಅಥವಾ ಅಡುಗೆಯವರು {n}",
  "Porters and cooks": "ಪೋರ್ಟರ್‌ಗಳು ಮತ್ತು ಅಡುಗೆಯವರು",
  "QR code with the RTMP address": "RTMP ವಿಳಾಸವಿರುವ QR ಕೋಡ್",
- "RTMP address": "RTMP ವಿಳಾಸ",
  "Rain": "ಮಳೆ",
  "Reason": "ಕಾರಣ",
  "Recent": "ಇತ್ತೀಚಿನವು",
@@ -252,7 +251,6 @@
  "Tap": "ಟ್ಯಾಪ್",
  "Telemetry from the .SRT file after landing gives exact positions.": "ಇಳಿದ ನಂತರ .SRT ಫೈಲ್‌ನ ಟೆಲಿಮೆಟ್ರಿಯಿಂದ ನಿಖರ ಸ್ಥಳಗಳು ಸಿಗುತ್ತವೆ.",
  "Temperature (°C)": "ತಾಪಮಾನ (°C)",
- "The address works only for this patrol.": "ಈ ವಿಳಾಸ ಈ ಗಸ್ತಿಗೆ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
  "The control room has been alerted.": "ನಿಯಂತ್ರಣ ಕೊಠಡಿಗೆ ಎಚ್ಚರಿಕೆ ನೀಡಲಾಗಿದೆ.",
  "The group can start. The booking is matched later and billed only once matched.": "ಗುಂಪು ಹೊರಡಬಹುದು. ಬುಕಿಂಗ್ ಅನ್ನು ನಂತರ ಹೊಂದಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಹೊಂದಿದ ನಂತರವೇ ಬಿಲ್ ಮಾಡಲಾಗುತ್ತದೆ.",
  "The patrol has ended.": "ಗಸ್ತು ಮುಗಿದಿದೆ.",
@@ -274,7 +272,6 @@
  "Time up": "ಸಮಯ ಮುಗಿಯಿತು",
  "Tired": "ದಣಿವು",
  "Tracker device id": "ಟ್ರ್ಯಾಕರ್ ಸಾಧನದ id",
- "Transmission, Live Streaming Platforms, RTMP. Paste the RTMP address.": "Transmission, Live Streaming Platforms, RTMP. RTMP ವಿಳಾಸವನ್ನು ಅಂಟಿಸಿ.",
  "Trek": "ಚಾರಣ",
  "Trekker {n}": "ಚಾರಣಿಗ {n}",
  "Trekkers": "ಚಾರಣಿಗರು",
@@ -380,5 +377,9 @@
  "{n} waiting to sync": "{n} ಸಿಂಕ್ ಆಗಲು ಬಾಕಿ",
  "{n}° down": "{n}° ಕೆಳಗೆ",
  "{zone} checked: {n} seen, {m} expected.": "{zone} ಪರಿಶೀಲಿಸಲಾಗಿದೆ: {n} ಕಂಡರು, {m} ನಿರೀಕ್ಷಿತ.",
- "{zone} skipped: {reason}.": "{zone} ಬಿಡಲಾಗಿದೆ: {reason}."
+ "{zone} skipped: {reason}.": "{zone} ಬಿಡಲಾಗಿದೆ: {reason}.",
+ "Transmission, Live Streaming Platforms, RTMP. Type the short address below.": "Transmission, Live Streaming Platforms, RTMP. ಕೆಳಗಿನ ಚಿಕ್ಕ ವಿಳಾಸವನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+ "The short address stays the same for this drone on every flight, so you type it only once; DJI Fly remembers it. It works only while a patrol with this drone is running.": "ಈ ಡ್ರೋನ್‌ನ ಪ್ರತಿ ಹಾರಾಟಕ್ಕೂ ಚಿಕ್ಕ ವಿಳಾಸ ಒಂದೇ ಇರುತ್ತದೆ, ಆದ್ದರಿಂದ ಒಮ್ಮೆ ಮಾತ್ರ ಟೈಪ್ ಮಾಡಿ; DJI Fly ಅದನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ. ಈ ಡ್ರೋನ್‌ನ ಗಸ್ತು ನಡೆಯುತ್ತಿರುವಾಗ ಮಾತ್ರ ಅದು ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+ "Short address (type this once)": "ಚಿಕ್ಕ ವಿಳಾಸ (ಒಮ್ಮೆ ಟೈಪ್ ಮಾಡಿ)",
+ "Long address (this patrol only)": "ಉದ್ದ ವಿಳಾಸ (ಈ ಗಸ್ತಿಗೆ ಮಾತ್ರ)"
 }

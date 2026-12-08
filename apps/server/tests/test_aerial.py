@@ -218,8 +218,19 @@ def test_media_auth_hook_publish_and_read(client, make, db):
         assert auth(action="read", path=path, user="station", password=tok) == 401
     finally:
         s.media_reader_networks = "127.0.0.0/8,::1/128"
+    # The drone's short address: no password, works only while this drone's patrol is active.
+    short = body["short_rtmp_url"]
+    code = short.rsplit("/", 1)[-1]
+    assert len(code) == 8 and len(short) < 50 and ":1935" not in short
+    assert auth(action="publish", path=f"live/{code}") == 200
+    assert auth(action="publish", path="live/abcdefgh") == 401  # not a drone's code
     client.post(f"/app/v1/sites/{site.id}/patrols/{body['patrol_id']}/end")
     assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 401  # key revoked
+    assert auth(action="publish", path=f"live/{code}") == 401  # no active patrol
+    # The same drone keeps the same short address on its next flight.
+    again = start(client, site, atom).json()
+    assert again["short_rtmp_url"] == short
+    assert auth(action="publish", path=f"live/{code}") == 200
 
 
 # ------------------------------------------------------------------ planner, scans and zone checks

@@ -191,7 +191,6 @@
  "Porter or cook {n}": "पोर्टर या रसोइया {n}",
  "Porters and cooks": "पोर्टर और रसोइये",
  "QR code with the RTMP address": "RTMP पते वाला QR कोड",
- "RTMP address": "RTMP पता",
  "Rain": "बारिश",
  "Reason": "कारण",
  "Recent": "हाल के",
@@ -252,7 +251,6 @@
  "Tap": "टैप",
  "Telemetry from the .SRT file after landing gives exact positions.": "उतरने के बाद .SRT फ़ाइल की टेलीमेट्री से सटीक जगहें मिलती हैं।",
  "Temperature (°C)": "तापमान (°C)",
- "The address works only for this patrol.": "यह पता सिर्फ़ इसी गश्त के लिए काम करता है।",
  "The control room has been alerted.": "कंट्रोल रूम को सूचना दे दी गई है।",
  "The group can start. The booking is matched later and billed only once matched.": "समूह शुरू कर सकता है। बुकिंग बाद में मिलाई जाएगी और मिलने पर ही बिल बनेगा।",
  "The patrol has ended.": "गश्त ख़त्म हो गई है।",
@@ -274,7 +272,6 @@
  "Time up": "समय ख़त्म",
  "Tired": "थकान",
  "Tracker device id": "ट्रैकर डिवाइस id",
- "Transmission, Live Streaming Platforms, RTMP. Paste the RTMP address.": "Transmission, Live Streaming Platforms, RTMP। RTMP पता पेस्ट करें।",
  "Trek": "ट्रेक",
  "Trekker {n}": "ट्रेकर {n}",
  "Trekkers": "ट्रेकर",
@@ -380,5 +377,9 @@
  "{n} waiting to sync": "{n} सिंक होने बाकी",
  "{n}° down": "{n}° नीचे",
  "{zone} checked: {n} seen, {m} expected.": "{zone} जाँचा गया: {n} दिखे, {m} अपेक्षित।",
- "{zone} skipped: {reason}.": "{zone} छोड़ा गया: {reason}।"
+ "{zone} skipped: {reason}.": "{zone} छोड़ा गया: {reason}।",
+ "Transmission, Live Streaming Platforms, RTMP. Type the short address below.": "Transmission, Live Streaming Platforms, RTMP। नीचे दिया छोटा पता टाइप करें।",
+ "The short address stays the same for this drone on every flight, so you type it only once; DJI Fly remembers it. It works only while a patrol with this drone is running.": "इस ड्रोन की हर उड़ान के लिए छोटा पता एक ही रहता है, इसलिए इसे सिर्फ़ एक बार टाइप करें; DJI Fly इसे याद रखता है। यह तभी काम करता है जब इस ड्रोन की गश्त चल रही हो।",
+ "Short address (type this once)": "छोटा पता (एक बार टाइप करें)",
+ "Long address (this patrol only)": "लंबा पता (सिर्फ़ इस गश्त के लिए)"
 }

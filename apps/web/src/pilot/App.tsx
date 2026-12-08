@@ -280,12 +280,13 @@ function StreamSetup({ start, live }: { start: PatrolStart; live: boolean }) {
           <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
             {start.qr_svg && <img className="qr" src={start.qr_svg} alt={t('QR code with the RTMP address')} />}
             <ol className="stack text-small" style={{ flex: 1, minWidth: 220, margin: 0, paddingLeft: 18 }}>
-              <li><strong>DJI Fly (Avata 360):</strong> {t('Transmission, Live Streaming Platforms, RTMP. Paste the RTMP address.')}</li>
+              <li><strong>DJI Fly (Avata 360):</strong> {t('Transmission, Live Streaming Platforms, RTMP. Type the short address below.')}</li>
               <li><strong>Potensic Atom 2:</strong> {t('open an approved relay app on the phone with Potensic Eve and scan this QR code.')}</li>
-              <li>{t('The address works only for this patrol.')}</li>
+              <li>{t('The short address stays the same for this drone on every flight, so you type it only once; DJI Fly remembers it. It works only while a patrol with this drone is running.')}</li>
             </ol>
           </div>
-          {start.rtmp_url && <CopyField id="rtmp" label={t('RTMP address')} value={start.rtmp_url} />}
+          {start.short_rtmp_url && <CopyField id="rtmpshort" label={t('Short address (type this once)')} value={start.short_rtmp_url} />}
+          {start.rtmp_url && <CopyField id="rtmp" label={t('Long address (this patrol only)')} value={start.rtmp_url} />}
           {start.rtmp_server && <CopyField id="rtmps" label={t('Or: server')} value={start.rtmp_server} />}
           {start.rtmp_stream_key && <CopyField id="rtmpk" label={t('and stream key')} value={start.rtmp_stream_key} />}
           {start.srt_url && <CopyField id="srt" label={t('SRT address (relay apps that support SRT)')} value={start.srt_url} />}

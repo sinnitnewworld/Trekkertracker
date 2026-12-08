@@ -96,7 +96,7 @@ export interface PatrolDto {
 }
 export interface PatrolStart {
   patrol_id: string; video_source_id: string; warnings: string[]; approved_relay_apps: string[];
-  stream_key?: string; rtmp_url?: string; rtmp_server?: string; rtmp_stream_key?: string; rtsp_url?: string;
+  stream_key?: string; short_rtmp_url?: string; rtmp_url?: string; rtmp_server?: string; rtmp_stream_key?: string; rtsp_url?: string;
   srt_url?: string; qr_svg?: string; capture_input?: string; start_command?: string;
 }
 export interface Instruction {

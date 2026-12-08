@@ -48,6 +48,7 @@ Devices are bound at check-in through the App API (`/checkin/batch` → `device_
 | Window capture | The field station can use a local window (a mirrored drone feed) as a patrol's video source |
 | Crop mask | Applied per drone app (`relay_mask`, e.g. Potensic Eve, DJI Fly) before analysis |
 | Key | Issued per patrol by `POST /app/v1/patrols`, revoked at patrol end (doc 4 security) |
+| Short address | `rtmp://<field-station>/live/{drone stream code}` (`short_rtmp_url`): 8 easy-to-type characters, fixed per drone, so the pilot types it into the drone app once and reuses it every flight. The code is the key; the station accepts it only while that drone has an active patrol. The long per-patrol address keeps working |
 | Codecs | H.264 / H.265 video; audio ignored |
 | Thermal | A second stream key per patrol with `has_thermal=true` |
 | Playback | Dashboard gets WebRTC (WHEP) from MediaMTX: `https://<field>/media/{video_source_id}/whep`, session-authorised |

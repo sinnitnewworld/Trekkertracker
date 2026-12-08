@@ -15,6 +15,7 @@ import uuid
 
 from sqlalchemy import select
 
+from .aerial.patrols import STREAM_CODE_CHARS, STREAM_CODE_LEN, STREAM_CODE_RE, live_source_for_code
 from .config import get_settings
 from .db import engine, get_session
 from .models.operations import Patrol, VideoSource
@@ -90,6 +91,9 @@ paths:
   "~^live/[0-9a-f-]{{36}}$":
     runOnAvailable: tt-vision live --path $MTX_PATH
     runOnAvailableRestart: yes
+  "~^live/[{STREAM_CODE_CHARS}]{{{STREAM_CODE_LEN}}}$":
+    runOnAvailable: tt-vision live --path $MTX_PATH
+    runOnAvailableRestart: yes
 """
 
 
@@ -105,7 +109,14 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     engine()
     if a.cmd == "live":
-        vid = uuid.UUID(a.path.rsplit("/", 1)[-1])
+        name = a.path.rsplit("/", 1)[-1]
+        if STREAM_CODE_RE.match(name):  # a drone's short stream name: analyse it as its active patrol's source
+            vs = live_source_for_code(next(get_session()), name)
+            if vs is None:
+                raise SystemExit("No active patrol for that stream name")
+            vid = vs.id
+        else:
+            vid = uuid.UUID(name)
         print(run(vid, ["-i", live_url(a.path)]))
     elif a.cmd == "capture":
         db = next(get_session())

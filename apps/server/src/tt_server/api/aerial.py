@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
+import segno
 from fastapi import APIRouter, Depends, Header, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,7 +18,8 @@ from sqlalchemy.orm import Session
 
 from .. import audit, weather
 from ..aerial import planner
-from ..aerial.patrols import (Blocked, current_conditions, end_patrol, new_live_source, start_checks, stream_addresses,
+from ..aerial.patrols import (Blocked, current_conditions, drone_stream_code, end_patrol, new_live_source, short_stream_url,
+                              start_checks, stream_addresses,
                               weather_problems)
 from ..aerial.profiles import PROFILES, RELAY_MASKS, limits, profile_for
 from ..auth.principal import Principal, load_principal
@@ -220,6 +222,8 @@ def start_patrol(site_id: uuid.UUID, body: PatrolIn, db: Session = Depends(get_s
     else:
         vs, key = new_live_source(db, pt, prof.get("relay_mask"), camera)
         out |= {"video_source_id": vs.id, "stream_key": key, **stream_addresses(vs.id, key)}
+        short = short_stream_url(drone_stream_code(db, drone))
+        out |= {"short_rtmp_url": short, "qr_svg": segno.make(short, error="m").svg_data_uri(scale=4, border=2)}
     audit.record(db, action="patrol.start", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
                  entity="patrol", entity_id=str(pt.id), payload={"drone": str(drone.id), "conditions": cond})
     db.commit()
@@ -627,13 +631,17 @@ async def whep(site_id: uuid.UUID, vs_id: uuid.UUID, request: Request, db: Sessi
     s = get_settings()
     offer = await request.body()
     auth = base64.b64encode(f"station:{s.media_read_token}".encode()).decode()
-    req = urllib.request.Request(f"{s.media_webrtc_internal}/live/{vs.id}/whep", data=offer, method="POST",
-                                 headers={"Content-Type": "application/sdp", "Authorization": f"Basic {auth}"})
-    try:
-        with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 - fixed internal address
-            return Response(r.read(), status_code=201, media_type="application/sdp")
-    except OSError:
-        raise problem(502, "media_unavailable", "The video isn't reaching the station yet") from None
+    drone = db.get(Drone, pt.drone_id)
+    paths = [f"live/{vs.id}"] + ([f"live/{drone.stream_code}"] if drone and drone.stream_code else [])
+    for path in paths:  # the pilot may send to the long address or to the drone's short one
+        req = urllib.request.Request(f"{s.media_webrtc_internal}/{path}/whep", data=offer, method="POST",
+                                     headers={"Content-Type": "application/sdp", "Authorization": f"Basic {auth}"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 - fixed internal address
+                return Response(r.read(), status_code=201, media_type="application/sdp")
+        except OSError:
+            continue
+    raise problem(502, "media_unavailable", "The video isn't reaching the station yet")
 
 
 def _ws_principal(ws: WebSocket, db: Session) -> Principal | None:
