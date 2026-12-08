@@ -37,6 +37,9 @@ The partner form posts to `contact.php`, which emails `hello@trekkertracker.com`
 
 `.htaccess` is for Hostinger. It forces HTTPS on the bare domain, adds security headers, compression and caching, and serves `404.html`. `/404.html` at the top of this folder is a copy of `v2/404.html`, so the GitHub preview shows it too.
 
+## "How it works" page (`v2/how-it-works.html`)
+A scroll film made of real drone footage from Pexels (free to use on websites; credited in the page footer). Clips and posters live in `real/media/`; `real/media/detections.json` holds the boxes our own person detector (dfine-m) found on the ridge, trail and summit clips, four times a second, kept at 50% confidence or more. Linked from the home page hero, menu and footer. `build-launch.sh` copies it with its clips to `media/` on the live site.
+
 ## Live site: trekkertracker.com
 
 V2 went live on 7 Dec 2026 on Hostinger (Premium plan, `public_html` of trekkertracker.com). The launch copy has **no contact form and no Privacy/Terms pages** until the company details are in and the legal pages are reviewed. "Partner with us" opens an email to hello@trekkertracker.com instead.
