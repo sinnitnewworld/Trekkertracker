@@ -104,8 +104,8 @@ def page(site, title, desc, canonical, body, ld=None, og_type="website", og_imag
 <header class="top"><a class="logo" href="{base}/" aria-label="{html.escape(site['name'])} Blog home">{LOGO}<span>Trekker <b>Tracker</b></span></a>
 <nav aria-label="Main"><a href="{base}/">Blog</a><a href="{site['main_site']}">Main site</a><a class="btn" href="{PARTNER}">Partner with us</a></nav></header>
 <main>{body}</main>
-<footer><span>&copy; {date.today().year} {html.escape(site['name'])}</span><span>Photos: Pexels. Diagrams are original illustrations.</span>
-<nav aria-label="Footer"><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{PARTNER}">Partner with us</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav></footer></body></html>"""
+<footer><span>&copy; {date.today().year} {html.escape(site['name'])} · The world's first TrekTech platform</span><span>Photos: Pexels. Diagrams are original illustrations.</span>
+<nav aria-label="Footer"><a href="{site['main_site']}/trektech/">What is TrekTech?</a><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{PARTNER}">Partner with us</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav></footer></body></html>"""
 
 IMG_RE = re.compile(r'<p><img alt="([^"]*)" src="([^"]+)"(?: title="([^"]*)")? ?/?></p>')
 def figures(content):
@@ -196,6 +196,10 @@ def build(slug):
         sp = spokes_of(p)
         spokes_html = (f"<section class='spokes'><h2>{html.escape(p.get('spokes_title') or 'Guides in this section')}</h2><div class='cards flush'>"
                        + "".join(card(q) for q in sp) + "</div></section>") if sp else ""
+        if p.get("pillar"):
+            spokes_html += (f"<aside class='glance' aria-label='TrekTech'><h2>TrekTech on these trails</h2>"
+                            f"<p>Rules like these ask for registration, certified guides and headcounts. TrekTech is technology that checks them on the ground as the trek happens: who is on the trail, where each group is, and who is overdue. "
+                            f"<a href='{site['main_site']}/trektech/'>What is TrekTech?</a></p></aside>")
         src = p.get("sources") or []
         src_html = ("<section class='sources'><h2>Sources</h2><ol>" + "".join(
             f"<li><a href='{html.escape(u)}' rel='noopener'>{html.escape(re.sub(r'^https?://(www\.)?', '', u)[:90])}</a></li>" for u in src) + "</ol></section>") if src else ""
@@ -205,7 +209,7 @@ def build(slug):
                       + f"<p>{bio} <a href='{base}/editorial-policy/'>How we write and check our guides</a>.</p></aside>")
         subj = "Partnering%20with%20Trekker%20Tracker%20-%20blog%3A%20" + p["slug"]
         cta = (f"<aside class='cta'><h2>Safer treks, <em class='s'>before</em> something goes wrong.</h2>"
-               f"<p>Trekker Tracker is a trekking safety platform for operators, families and forest authorities. If you run treks or manage trails, we would like to hear from you.</p>"
+               f"<p>Trekker Tracker is the world's first <a href='{site['main_site']}/trektech/'>TrekTech</a> platform, built for operators, families and forest authorities. If you run treks or manage trails, we would like to hear from you.</p>"
                f"<a class='btn' href='mailto:hello@trekkertracker.com?subject={subj}'>Partner with us</a></aside>")
         meta = (f"<div class='meta'><span>{p['date']}</span>"
                 + (f"<i>·</i><span>Reviewed {reviewed}</span>" if reviewed and reviewed != p["date"] else "")
@@ -266,6 +270,7 @@ def build(slug):
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n")
     entity = site.get("entity_description", "")
     llms = [f"# {site['name']} Blog", f"> {entity or site['audience']}", "",
+            "## TrekTech", f"- [What is TrekTech?]({site['main_site']}/trektech/): TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.", "",
             f"Main site: {site['main_site']}. Contact: hello@trekkertracker.com. Every guide cites its sources and shows when it was last reviewed.", ""]
     hubs_ = [p for p in posts if p.get("pillar")]
     if hubs_:

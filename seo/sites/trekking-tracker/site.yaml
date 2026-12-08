@@ -9,7 +9,7 @@ voice: >
   Calm, trustworthy, safety-first. Practical like a good trek leader. Never fear-mongering,
   never graphic about incidents. Respectful to families, local guides and forest staff.
   Plain English, short sentences, India-specific examples.
-entity_description: "Trekker Tracker is a trekking safety platform for India. It brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed. The blog publishes sourced trekking rules by state and trail, starting with Karnataka."
+entity_description: "Trekker Tracker is the world's first TrekTech platform. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is built in India. It brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed. The blog publishes sourced trekking rules by state and trail, starting with Karnataka."
 audience: Trek operators and trek leaders (buyers), trekkers and their families (influencers), forest and tourism authorities.
 stage: pre-launch   # DO NOT claim customers, deployments, results or testimonials. Describe the approach, not outcomes.
 launch_focus: Karnataka first (forest-department permits, guides and GPS monitoring on notified trails; MM Hills pilgrim-route drone surveillance), then Uttarakhand/Himachal, then Nepal.
@@ -37,9 +37,12 @@ authors:
   nitin:
     name: Nitin Sharma
     role: "Founder, Trekker Tracker"
-    bio: "Nitin Sharma is the founder of Trekker Tracker."
+    bio: "Nitin Sharma is the founder of Trekker Tracker, the world's first TrekTech platform."
 default_author: nitin
 brand_facts:
+  - Trekker Tracker is the world's first TrekTech platform. Always write TrekTech as one word, trek first; never "Tech Trek" (a listed company uses TechTrek).
+  - 'Definition, word for word: "TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal."'
+  - Trekker Tracker introduced the term TrekTech in December 2026. The hub page is https://trekkertracker.com/trektech/
   - Trekker Tracker is a trekking safety platform: trek registrations, GPS and checkpoint data, and AI analysis of drone video on one live picture per trek.
   - It is proactive. It flags someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
   - Works with consumer drones (e.g. Potensic Atom 2, DJI Avata 360 used for testing); better hardware unlocks more, none is required.

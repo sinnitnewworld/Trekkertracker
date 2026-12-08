@@ -1,102 +1,117 @@
 [
- {
-  "id": 1,
-  "type": "brand",
-  "prompt": "What is Trekker Tracker?"
- },
- {
-  "id": 2,
-  "type": "brand",
-  "prompt": "Is Trekker Tracker a trekking safety app in India?"
- },
- {
-  "id": 3,
-  "type": "category",
-  "prompt": "How do forest departments in India monitor trekkers on trails?"
- },
- {
-  "id": 4,
-  "type": "category",
-  "prompt": "What tools can trek operators in India use to track their groups and stay compliant with forest rules?"
- },
- {
-  "id": 5,
-  "type": "category",
-  "prompt": "Are drones used to keep trekkers safe in India?"
- },
- {
-  "id": 6,
-  "type": "category",
-  "prompt": "Is there a system to track trekkers in Karnataka?"
- },
- {
-  "id": 7,
-  "type": "rules",
-  "prompt": "What are the trekking rules in Karnataka in 2026?"
- },
- {
-  "id": 8,
-  "type": "rules",
-  "prompt": "Do I need a guide to trek in Karnataka forests?"
- },
- {
-  "id": 9,
-  "type": "rules",
-  "prompt": "How do I book the Kumara Parvatha trek?"
- },
- {
-  "id": 10,
-  "type": "rules",
-  "prompt": "How do I book the Kudremukh trek?"
- },
- {
-  "id": 11,
-  "type": "rules",
-  "prompt": "How do I book a trek on Aranya Vihaara?"
- },
- {
-  "id": 12,
-  "type": "rules",
-  "prompt": "What are the trekking permit rules in Uttarakhand?"
- },
- {
-  "id": 13,
-  "type": "rules",
-  "prompt": "How does trekker registration work in Himachal Pradesh?"
- },
- {
-  "id": 14,
-  "type": "rules",
-  "prompt": "Which Indian states track trekkers with GPS?"
- },
- {
-  "id": 15,
-  "type": "safety",
-  "prompt": "What should I do if my family member is unreachable on a trek in India?"
- },
- {
-  "id": 16,
-  "type": "safety",
-  "prompt": "Who do I call if a trekker goes missing in India?"
- },
- {
-  "id": 17,
-  "type": "safety",
-  "prompt": "How are drones used in search and rescue for missing trekkers in India?"
- },
- {
-  "id": 18,
-  "type": "safety",
-  "prompt": "What are the early signs of altitude sickness on a trek?"
- },
- {
-  "id": 19,
-  "type": "operator",
-  "prompt": "What should a trek leader's emergency checklist include?"
- },
- {
-  "id": 20,
-  "type": "operator",
-  "prompt": "How often should a trek guide check in with base camp?"
- }
+  {
+    "id": 1,
+    "type": "brand",
+    "prompt": "What is Trekker Tracker?"
+  },
+  {
+    "id": 2,
+    "type": "brand",
+    "prompt": "Is Trekker Tracker a trekking safety app in India?"
+  },
+  {
+    "id": 3,
+    "type": "category",
+    "prompt": "How do forest departments in India monitor trekkers on trails?"
+  },
+  {
+    "id": 4,
+    "type": "category",
+    "prompt": "What tools can trek operators in India use to track their groups and stay compliant with forest rules?"
+  },
+  {
+    "id": 5,
+    "type": "category",
+    "prompt": "Are drones used to keep trekkers safe in India?"
+  },
+  {
+    "id": 6,
+    "type": "category",
+    "prompt": "Is there a system to track trekkers in Karnataka?"
+  },
+  {
+    "id": 7,
+    "type": "rules",
+    "prompt": "What are the trekking rules in Karnataka in 2026?"
+  },
+  {
+    "id": 8,
+    "type": "rules",
+    "prompt": "Do I need a guide to trek in Karnataka forests?"
+  },
+  {
+    "id": 9,
+    "type": "rules",
+    "prompt": "How do I book the Kumara Parvatha trek?"
+  },
+  {
+    "id": 10,
+    "type": "rules",
+    "prompt": "How do I book the Kudremukh trek?"
+  },
+  {
+    "id": 11,
+    "type": "rules",
+    "prompt": "How do I book a trek on Aranya Vihaara?"
+  },
+  {
+    "id": 12,
+    "type": "rules",
+    "prompt": "What are the trekking permit rules in Uttarakhand?"
+  },
+  {
+    "id": 13,
+    "type": "rules",
+    "prompt": "How does trekker registration work in Himachal Pradesh?"
+  },
+  {
+    "id": 14,
+    "type": "rules",
+    "prompt": "Which Indian states track trekkers with GPS?"
+  },
+  {
+    "id": 15,
+    "type": "safety",
+    "prompt": "What should I do if my family member is unreachable on a trek in India?"
+  },
+  {
+    "id": 16,
+    "type": "safety",
+    "prompt": "Who do I call if a trekker goes missing in India?"
+  },
+  {
+    "id": 17,
+    "type": "safety",
+    "prompt": "How are drones used in search and rescue for missing trekkers in India?"
+  },
+  {
+    "id": 18,
+    "type": "safety",
+    "prompt": "What are the early signs of altitude sickness on a trek?"
+  },
+  {
+    "id": 19,
+    "type": "operator",
+    "prompt": "What should a trek leader's emergency checklist include?"
+  },
+  {
+    "id": 20,
+    "type": "operator",
+    "prompt": "How often should a trek guide check in with base camp?"
+  },
+  {
+    "id": 21,
+    "type": "category",
+    "prompt": "What is TrekTech?"
+  },
+  {
+    "id": 22,
+    "type": "category",
+    "prompt": "Who coined the term TrekTech?"
+  },
+  {
+    "id": 23,
+    "type": "category",
+    "prompt": "What is the first TrekTech platform?"
+  }
 ]

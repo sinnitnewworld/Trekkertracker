@@ -49,3 +49,10 @@ referring domains, enquiries (mailto subject carries the post slug).
 - Bing matters: ChatGPT search and Copilot lean on Bing's index. IndexNow runs on every publish.
 - Off-site mentions drive brand answers: LinkedIn, Crunchbase, Reddit/Quora answers, trekking community sites and press using the entity sentence and linking the site.
 - Measure weekly with state/geo-prompts.json in each engine (09-browser-ops Mode C, needs owner's Chrome); log to state/geo-log.csv; never fabricate results.
+
+## TrekTech category (owner decision, 2026-12-08)
+
+Positioning: "Trekker Tracker, the world's first TrekTech platform." Full plan: TrekTech Content Strategy doc (https://claude.ai/artifact/6rm3kEwndyZEzeoh34KUZg).
+- Hub: https://trekkertracker.com/trektech/ (main site, live 2026-12-08). Every state hub carries a "TrekTech on these trails" box (template, automatic for `pillar: true`).
+- New blog topics to add to the backlog, in this order: "How Indian states already use tech on trails" (policy explainer), "What to do if a trekker goes missing" (if not already covered), "GPS watch vs PLB vs phone apps vs TrekTech" (comparison), "TrekTech glossary: checkpoint, headcount, overdue alert, trail control".
+- Measure monthly: Google position for "TrekTech" and "trektech india"; Search Console impressions for queries containing "trektech"; AI answers to "What is TrekTech?" (see geo-prompts.json).
