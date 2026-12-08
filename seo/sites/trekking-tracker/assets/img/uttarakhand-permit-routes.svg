@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Which permit route applies in Uttarakhand</title>
+<desc id="d">Three routes shown on official pages. Kedarnath Wildlife Division trails: book on the division's page with photo ID. Mountaineering peaks of about 3,000 to 7,000 metres: apply on the IMF portal, then the Forest Department issues an e-permit. Valley of Flowers: online permit system. Other trails: ask the managing forest division.</desc>
+<rect width="600" height="560" rx="24" fill="#111815"/>
+<text x="30" y="46" font-size="22" font-weight="700" fill="#f3f1ea">What are you trekking?</text>
+<rect x="20" y="66" width="560" height="84" rx="14" fill="#16201b" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="40" y="98" font-size="19" font-weight="700" fill="#6ef2b5">Kedarnath division trail</text>
+<text x="40" y="126" font-size="17" fill="#f3f1ea">Book on the division page; carry original photo ID</text>
+<rect x="20" y="164" width="560" height="84" rx="14" fill="#16201b" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="40" y="196" font-size="19" font-weight="700" fill="#6ef2b5">Peak of about 3,000 to 7,000 m</text>
+<text x="40" y="224" font-size="17" fill="#f3f1ea">IMF portal request, then Forest Dept e-permit</text>
+<rect x="20" y="262" width="560" height="84" rx="14" fill="#16201b" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="40" y="294" font-size="19" font-weight="700" fill="#6ef2b5">Valley of Flowers</text>
+<text x="40" y="322" font-size="17" fill="#f3f1ea">Online permit system (NIC Uttarakhand)</text>
+<rect x="20" y="360" width="560" height="84" rx="14" fill="#201b12" stroke="#ffb547" stroke-opacity=".55"/>
+<text x="40" y="392" font-size="19" font-weight="700" fill="#ffb547">Any other trail</text>
+<text x="40" y="420" font-size="17" fill="#f3f1ea">Ask the forest division that manages it</text>
+<text x="300" y="486" text-anchor="middle" font-size="15" fill="#9aa69e">From official pages: Kedarnath Wildlife Division FAQ</text>
+<text x="300" y="508" text-anchor="middle" font-size="15" fill="#9aa69e">(Apr 2025), Forest Dept portal, NIC (Jul 2025).</text>
+<text x="300" y="530" text-anchor="middle" font-size="15" fill="#9aa69e">Confirm before you travel.</text>
+</svg>

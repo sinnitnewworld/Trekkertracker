@@ -50,7 +50,7 @@ Karnataka Forest Minister Eshwar Khandre released a Standard Operating Procedure
 
 ## Trail guides and booking help
 
-Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/) and [Kudremukh](/kudremukh-trek-rules-booking/). For the portal screens, see [how to book on Aranya Vihaara](/aranya-vihaara-trek-booking-guide/).
+Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/), [Kudremukh](/kudremukh-trek-rules-booking/) and [Netravathi](/netravathi-trek-rules-booking/). If a trekker in your group goes quiet, read [what to do if a trekker is unreachable](/trekker-unreachable-what-to-do/). For the portal screens, see [how to book on Aranya Vihaara](/aranya-vihaara-trek-booking-guide/).
 
 ## How to book
 

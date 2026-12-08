@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Netravathi booking: what is confirmed and what to check</title>
+<desc id="d">Confirmed from news reports in 2026: book only on the Aranya Vihaara portal, one guide per 10 trekkers, carry the original ID used to book, advance window raised from 15 to 30 days in July 2026. To check on the portal: daily limit, refund terms, which dates are released.</desc>
+<rect width="600" height="560" rx="24" fill="#111815"/>
+<text x="30" y="46" font-size="22" font-weight="700" fill="#6ef2b5">Confirmed by 2026 reports</text>
+<text x="30" y="82" font-size="18" fill="#f3f1ea">Book only on the official portal</text>
+<text x="30" y="112" font-size="18" fill="#f3f1ea">1 authorised guide per 10 trekkers</text>
+<text x="30" y="142" font-size="18" fill="#f3f1ea">Carry the original ID used to book</text>
+<text x="30" y="172" font-size="18" fill="#f3f1ea">Booking window raised to 30 days (Jul 2026)</text>
+<line x1="30" y1="206" x2="570" y2="206" stroke="#6ef2b5" stroke-opacity=".3"/>
+<text x="30" y="250" font-size="22" font-weight="700" fill="#ffb547">Check on the portal for your date</text>
+<text x="30" y="286" font-size="18" fill="#f3f1ea">Daily limit (one blog says 50)</text>
+<text x="30" y="316" font-size="18" fill="#f3f1ea">Refund terms (50% or none)</text>
+<text x="30" y="346" font-size="18" fill="#f3f1ea">Which dates are released</text>
+<text x="30" y="376" font-size="18" fill="#f3f1ea">Guide fee and group size per booking</text>
+<rect x="20" y="410" width="560" height="62" rx="14" fill="#201b12" stroke="#ffb547" stroke-opacity=".55"/>
+<text x="300" y="437" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">Routes can close again when wildlife</text>
+<text x="300" y="459" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">is moving nearby (reported Aug 2026).</text>
+<text x="300" y="512" text-anchor="middle" font-size="15" fill="#9aa69e">Sources: News Karnataka, News Minute,</text>
+<text x="300" y="534" text-anchor="middle" font-size="15" fill="#9aa69e">Asianet Newsable, 2026. Confirm on the portal.</text>
+</svg>
