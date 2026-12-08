@@ -152,3 +152,18 @@ export interface MapPackManifest {
 export interface MapPackStatus { state: 'none' | 'requested' | 'building' | 'ready' | 'failed'; step?: string | null; error?: string | null; updated_at?: string }
 export interface MapPackInfo { status: MapPackStatus; manifest: MapPackManifest | null; base: string | null }
 export type MapPack = { manifest: MapPackManifest; base: string };
+/** D80 review page. */
+export interface SecondLookDto {
+  id: string; patrol_id: string; instruction_id: string | null; reason: 'scan' | 'timed' | 'asked';
+  status: 'queued' | 'running' | 'done' | 'failed' | 'no_footage'; from: string; to: string; created_at: string;
+  finished_at: string | null; error: string | null; verdict: { kind: 'go_to' | 'recheck' | 'clear' | 'no_footage'; text: string } | null;
+  people: number | null; people_live: number | null; expected: number | null;
+  points: { lat: number | null; lon: number | null; confidence: number; evidence_id: string | null }[];
+  frames: number | null; model: string | null; seconds_taken: number | null;
+}
+export interface ReviewItem {
+  observation_id: string; class: string; confidence: number; at: string; patrol_id: string;
+  source: 'live' | 'second look' | 'upload'; zone_id: string | null; evidence_id: string;
+}
+export interface ReviewQueue { items: ReviewItem[]; waiting: number }
+export interface RecordingPiece { name: string; from: string; to: string; bytes: number }

@@ -8,6 +8,8 @@
   tt-admin create-account --name "Trek Co"; tt-admin link-site --account-id <a> --site-id <s>
   tt-admin issue-api-key --account-id <a>                                                  # prints key once
   tt-admin model list | model install [dfine-s]                    # person-detection models (D74; internet once)
+  tt-admin labels export --out DIR                                 # review answers as an evaluation set (D80)
+  tt-admin model compare --labels DIR --candidate dfine-m          # is a new model better on our own footage? (D80)
 """
 import argparse
 import getpass
@@ -31,6 +33,21 @@ def model_command(a) -> None:
     from .config import get_settings  # noqa: PLC0415
     from .perception import models  # noqa: PLC0415
     from .perception.detector import ModelError  # noqa: PLC0415
+    if a.action == "compare":
+        from .perception import learning  # noqa: PLC0415
+        from .perception.detector import get_detector  # noqa: PLC0415
+        s = get_settings()
+        if not a.labels or not a.candidate:
+            raise SystemExit("usage: tt-admin model compare --labels DIR --candidate MODEL [--current MODEL]")
+        folder = pathlib.Path(a.labels)
+        results = [learning.score(get_detector(m, s.model_registry, s.model_dir, s.release_build), folder)
+                   for m in (a.current or s.detector, a.candidate)]
+        for r in results:
+            print(f"{r['model']:12} found {r['found']} of {r['people']} confirmed people; called "
+                  f"{r['still_called_person']} of {r['rejected_boxes']} rejected boxes a person")
+        print(learning.compare(*results))
+        print("Nothing was switched. To use the candidate: tt-admin model install <id> and set TT_DETECTOR.")
+        return
     if a.action == "list":
         for m in models.listing():
             print(f"{m['id']:8} {m['title']}  [{m['licence']}, {m['size_mb']} MB]{'  (default)' if m['default'] else ''}")
@@ -82,9 +99,16 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--batch", type=int, default=4)
     b.add_argument("--frames", type=int, default=0, help="Stop after this many frames (0: whole file)")
     md = sub.add_parser("model", help="Person-detection models: list, or install one (needs internet once; D74)")
-    md.add_argument("action", choices=["list", "install"])
+    md.add_argument("action", choices=["list", "install", "compare"])
     md.add_argument("model_id", nargs="?", default=None)
     md.add_argument("--dir", help="Where to keep models (default: the station's data folder, models/)")
+    md.add_argument("--labels", help="compare: a folder made by `labels export`")
+    md.add_argument("--candidate", help="compare: the model to test")
+    md.add_argument("--current", help="compare: the model to test against (default: the station's own)")
+    lb = sub.add_parser("labels", help="Review answers as an evaluation set (D80); never retrains anything")
+    lb.add_argument("action", choices=["export"])
+    lb.add_argument("--out", required=True)
+    lb.add_argument("--site-id")
     mp = sub.add_parser("map-pack", help="Make the site's offline map pack (needs internet once; D72)")
     mp.add_argument("--site-id", help="The site's own pack (its published routes and zones)")
     mp.add_argument("--trail", help="A trail from the catalogue (its known points plus 5 km), e.g. kudremukh")
@@ -165,6 +189,18 @@ def main(argv: list[str] | None = None) -> None:
         except maps.PackError as e:
             raise SystemExit(str(e)) from None
         print(f"Map pack ready: {man['size_bytes'] / 1e6:.1f} MB in {maps.pack_dir(key)}")
+    elif a.cmd == "labels":
+        import pathlib  # noqa: PLC0415
+
+        from .perception import learning  # noqa: PLC0415
+        ids = [uuid.UUID(a.site_id)] if a.site_id else db.scalars(select(Site.id)).all()
+        if len(ids) != 1:
+            raise SystemExit(f"This station has {len(ids)} sites: give --site-id")
+        got = learning.export(db, ids[0], pathlib.Path(a.out))
+        audit.record(db, action="labels.export", actor_kind="system", site_id=ids[0], payload=got)
+        db.commit()
+        print(f"Exported {got['images']} frames: {got['confirmed']} confirmed, {got['rejected']} rejected, to {a.out}")
+        print("These frames show people: keep them on the station or an encrypted drive, and delete them when done.")
     elif a.cmd == "link-site":
         db.add(OperatorSite(operator_account_id=uuid.UUID(a.account_id), site_id=uuid.UUID(a.site_id)))
         db.commit()

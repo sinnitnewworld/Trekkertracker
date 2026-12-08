@@ -148,7 +148,7 @@ case "$cmd" in
     need_root
     [ -f "${1:-}" ] || die "usage: trekker-station restore <tt-YYYYMMDD-HHMMSS.dump>"
     [ "$(running_treks)" = "0" ] || die "a trek is running; close it before restoring"
-    dc stop app worker media
+    dc stop app worker second-look media
     dc exec -T db pg_restore -U tt -d tt --clean --if-exists < "$1"
     files="${1/\/tt-/\/files-}"; files="${files%.dump}.tar.gz"
     [ -f "$files" ] && dc run --rm -T --no-deps --entrypoint tar app -C /var/lib/trekker/data -xzf - < "$files"

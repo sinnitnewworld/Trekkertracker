@@ -87,6 +87,10 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | D2 | Pilot | Wind 3 | The forecast, how many zones this battery covers, then Start patrol | |
 | D3 | Pilot | Start scan, Scan done, "The whole zone" | The zone counted; the map colours it | |
 | D4 | Pilot | End patrol | The patrol ends; the Drones page shows no live patrol | |
+| D5 | Operator | After D3, before D4: dashboard → Review | "Second look" shows a look "after a zone scan" (on a real station it turns into a verdict within a minute or two); "Check what the AI found" shows close-ups with Person / Not a person / Can't tell | |
+| D6 | Operator | Press "Not a person" on a snapshot | It leaves the list; the zone's count drops by one on the Overview | |
+| D7 | Operator, on a real station after a flight | Review → Recorded video → a minute button | The video plays; pieces older than the site's video retention are gone | |
+| D8 | Pilot | Pilot page during D5 | The pilot page has no Review panel and no snapshots to answer | |
 
 ## E. Companies, authority, multi-day, reports
 

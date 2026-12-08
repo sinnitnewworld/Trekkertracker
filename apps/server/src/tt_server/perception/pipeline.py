@@ -76,12 +76,14 @@ class Pipeline:
     detector: Detector
     pose_at: Callable[[Frame], Pose | None] = lambda f: None
     live: bool = True
+    relay: bool | None = None  # recorded live footage (second look): mask the relay app's controls like live
     tracker: IouTracker = field(default_factory=IouTracker)
     _last_store_t: float = -1e9
     _first_seen: set[int] = field(default_factory=set)
     _frames: dict = field(default_factory=dict)  # frame time -> (camera offset, confirmed people in that frame)
     _hazard_seen: list = field(default_factory=list)  # (time, class, box in first-frame coordinates, supported)
     stats: dict = field(default_factory=lambda: {"frames": 0, "observations": 0, "latency_ms": []})
+    hazards_stored: list = field(default_factory=list)  # (observation, confirmed) for each hazard sighting stored
 
     def __post_init__(self):
         self.source = self.db.get(VideoSource, self.video_source_id)
@@ -89,7 +91,8 @@ class Pipeline:
         drone = self.db.get(Drone, self.patrol.drone_id)
         self.profile = drone.capability_profile or profile_for(drone.model)
         self.lens = self.profile.get("lens", {"hfov_deg": 80.0})
-        self.mask = RELAY_MASKS.get(self.source.relay_mask or "none", []) if self.live else []
+        masked = self.live if self.relay is None else self.relay
+        self.mask = RELAY_MASKS.get(self.source.relay_mask or "none", []) if masked else []
         self.site_id = self.patrol.site_id
 
     def process(self, frames: list[Frame]) -> list[dict]:
@@ -218,6 +221,8 @@ class Pipeline:
             model_version=(d.model or (self.detector.model_id, self.detector.model_version))[1], evidence_id=evidence_id)
         self.db.add(o)
         self.stats["observations"] += 1
+        if o.cls != "person":
+            self.hazards_stored.append((o, raise_alert))
         if o.cls != "person" and raise_alert:  # a confirmed hazard: alert at once, not at the end of the scan
             self.db.flush()
             if hazards.check(self.db, o, at):

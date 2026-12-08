@@ -157,7 +157,7 @@ switch ($Command) {
         $dump = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
         if (-not (Test-Path $dump)) { Die "usage: trekker-station restore <tt-YYYYMMDD-HHMMSS.dump>" }
         if ((Running-Treks) -ne "0") { Die "a trek is running; close it before restoring" }
-        Dc stop app worker media
+        Dc stop app worker second-look media
         cmd.exe /c "docker compose --project-directory `"$Here`" --env-file `"$TT_ENV`" -f `"$(Join-Path $Here 'compose.yaml')`" exec -T db pg_restore -U tt -d tt --clean --if-exists < `"$dump`""
         $files = ($dump -replace '\\tt-', '\files-') -replace '\.dump$', '.tar.gz'
         if (Test-Path $files) {

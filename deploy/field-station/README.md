@@ -109,6 +109,16 @@ It cuts each frame into 6 overlapping tiles so small people are found, and analy
 
 These models are trained on everyday photos (COCO, Objects365), not drone footage, and those datasets' terms for commercial use are still being checked (D74). Use them for the pilot; the release model will be one trained on our own drone footage.
 
+### Second look, recordings and review (D80)
+
+- Live video is **recorded** in one-minute pieces and deleted after the site's video retention (Setup → retention, "raw video").
+- A separate service, `second-look`, analyses the recording again after every zone scan and every 3 minutes of flight, more carefully than the live view, and gives a verdict on the dashboard's **Review** page: go there, check again, or can move on.
+- On the same page, operators and site leads confirm what the AI found (Person / Not a person / Can't tell). "Not a person" corrects the count at once.
+- `trekker-station admin labels export --out <dir>` and `trekker-station admin model compare --labels <dir> --candidate <model>` test a new model on those answers. Nothing switches by itself.
+- Settings in `station.env`: `TT_SECOND_LOOK_FPS` (2), `TT_SECOND_LOOK_EVERY_MIN` (3), `TT_SECOND_LOOK_DETECTOR` (empty = same model as live). On a Mac, check the "seconds taken" under each verdict; if looks fall behind, set `TT_SECOND_LOOK_FPS=1`.
+
+Full description: [docs/SECOND-LOOK-AND-REVIEW.md](../../docs/SECOND-LOOK-AND-REVIEW.md).
+
 ## C. Phones and tablets
 
 1. Connect to the site Wi-Fi and open `http://<station-address>/station-ca.crt`.

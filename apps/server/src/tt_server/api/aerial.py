@@ -30,8 +30,8 @@ from ..db import get_session
 from ..models.operations import (
     Drone, Evidence, Observation, Patrol, Pilot, PlannerInstruction, Upload, VideoSource, ZoneCheck)
 from ..models.platform import AuthSession, Site, User
-from ..perception import overlay
-from ..perception.checks import (COVERAGE, a1_conf, count_people, manual_check, sure_tracks,
+from ..perception import overlay, second_look
+from ..perception.checks import (COVERAGE, a1_conf, count_people, manual_check, not_rejected, sure_tracks,
                                  zone_check_for_instruction)
 from ..perception.frames import capture_args
 from ..perception.uploads import upload_dir
@@ -380,6 +380,8 @@ def scan_done(site_id: uuid.UUID, ins_id: uuid.UUID, body: DoneIn, db: Session =
     now = _now()
     ins.status, ins.done_at, ins.coverage_fraction = "done", now, COVERAGE[body.coverage]
     db.flush()
+    # D80: the station looks at this scan again from its recording, more thoroughly, and may revise the count.
+    second_look.queue(db, pt, ins.scan_started_at or now, now, "scan", ins)
     if ins.kind == "search":
         return _ring_done(db, ins, pt, p, now)
     zc = zone_check_for_instruction(db, ins)
@@ -408,8 +410,8 @@ def scan_done(site_id: uuid.UUID, ins_id: uuid.UUID, body: DoneIn, db: Session =
 
 def _ring_done(db: Session, ins: PlannerInstruction, pt: Patrol, p: Principal, now: datetime) -> dict:
     conf = a1_conf(db, pt.site_id)
-    ins.people_seen = count_people(sure_tracks(list(db.scalars(select(Observation).where(
-        Observation.instruction_id == ins.id, Observation.cls == "person")).all()), conf))
+    ins.people_seen = count_people(sure_tracks(not_rejected(db, list(db.scalars(select(Observation).where(
+        Observation.instruction_id == ins.id, Observation.cls == "person")).all())), conf))
     label = next((z["label"] for z in zone_statuses(db, pt.site_id, now) if z["zone_id"] == ins.zone_id), "")
     audit.record(db, action="search.ring_done", actor_kind="user", actor_id=str(p.user_id), site_id=pt.site_id,
                  entity="planner_instruction", entity_id=str(ins.id),

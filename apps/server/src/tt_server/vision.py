@@ -7,6 +7,7 @@ capture device or window:
     tt-vision capture --source <video_source_id>
     tt-vision check-models          # licence gate for release builds (T-AI-2)
     tt-vision mediamtx-config       # writes the media server configuration for this station
+    tt-vision second-look           # runs second looks at recorded footage, one after another (D80)
 """
 import argparse
 import sys
@@ -107,6 +108,7 @@ def main(argv: list[str] | None = None) -> None:
     cp.add_argument("--source", required=True)
     sub.add_parser("check-models")
     sub.add_parser("mediamtx-config")
+    sub.add_parser("second-look")
     a = ap.parse_args(argv)
     engine()
     if a.cmd == "live":
@@ -139,6 +141,40 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1 if problems else 0)
     elif a.cmd == "mediamtx-config":
         print(mediamtx_config())
+    elif a.cmd == "second-look":
+        second_look_loop()
+
+
+def second_look_loop() -> None:
+    """Queues timed looks and runs queued ones. A failed pass is logged and retried; it never stops the loop."""
+    import logging  # noqa: PLC0415
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    from .observability import setup_logging  # noqa: PLC0415
+    from .perception import second_look  # noqa: PLC0415
+    setup_logging(get_settings().log_format)
+    log = logging.getLogger("tt.second_look")
+    db = next(get_session())
+    try:
+        if n := second_look.recover(db):
+            log.warning("%d second looks were cut off by a restart; marked failed", n)
+    finally:
+        db.close()
+    while True:
+        db = next(get_session())
+        try:
+            second_look.queue_timed(db, datetime.now(UTC))
+            look = second_look.process_next(db)
+            if look is not None:
+                log.info("second look %s: %s", look.status, (look.result or {}).get("verdict"))
+        except Exception:  # noqa: BLE001
+            log.exception("second look pass failed")
+            db.rollback()
+            look = None
+        finally:
+            db.close()
+        if look is None:
+            time.sleep(5)
 
 
 if __name__ == "__main__":

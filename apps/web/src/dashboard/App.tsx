@@ -10,6 +10,7 @@ import { DronesPage } from './Drones';
 import { CampsPage } from './Camps';
 import { BriefingPage, IncidentPage, IncidentsPage } from './Incidents';
 import { ReportsPage } from './Reports';
+import { ReviewPage } from './Review';
 import { SetupPage } from './Setup';
 import { MapSetupPage } from './MapSetup';
 import { StatusBanner } from '../shared/StatusBanner';
@@ -101,6 +102,7 @@ export function App() {
         { id: 'treks', label: 'Treks', icon: 'users' },
         { id: 'camps', label: 'Camps', icon: 'radio' },
         { id: 'drones', label: 'Drones', icon: 'drone' },
+        { id: 'review', label: 'Review', icon: 'eye' },
         { id: 'shift', label: 'Shift', icon: 'timer' },
         { id: 'reports', label: 'Reports', icon: 'report' },
         ...(isLead ? [{ id: 'map', label: 'Map', icon: 'map' as const }, { id: 'setup', label: 'Setup', icon: 'settings' as const }] : []),
@@ -122,6 +124,7 @@ export function App() {
       {page === 'shift' && <ShiftPage siteId={site.id} />}
       {page === 'reports' && <ReportsPage siteId={site.id} roles={new Set(me.roles.filter((r) => r.site_id === site.id || r.scope_type === 'platform').map((r) => r.role))} />}
       {page === 'drones' && <DronesPage siteId={site.id} canEdit={me.roles.some((r) => (r.site_id === site.id && r.role === 'site_lead') || r.scope_type === 'platform')} />}
+      {page === 'review' && <ReviewPage siteId={site.id} canAnswer={me.roles.some((r) => (r.site_id === site.id && ['site_lead', 'operator'].includes(r.role)) || r.scope_type === 'platform')} />}
       {page === 'setup' && isLead && <SetupPage siteId={site.id} />}
       {page === 'map' && isLead && <MapSetupPage siteId={site.id} />}
       {page === 'overview' && <OverviewPage siteId={site.id} go={go} onCount={setAlertCount} />}

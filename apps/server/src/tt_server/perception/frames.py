@@ -115,12 +115,14 @@ class LiveFrames:
                 self.proc.kill()
 
 
-def file_frames(path: str, fps: float, start_t: float, w: int | None = None, h: int | None = None
-                ) -> Iterator[tuple[float, Frame]]:
-    """Every sampled frame of a file: (offset seconds from the start, frame)."""
+def file_frames(path: str, fps: float, start_t: float, w: int | None = None, h: int | None = None,
+                seek_s: float = 0.0, duration_s: float | None = None) -> Iterator[tuple[float, Frame]]:
+    """Every sampled frame of a file: (offset seconds from the start, frame). `seek_s`/`duration_s` read only part
+    of it; offsets and frame times then count from the seek point (`start_t` is that point's time)."""
     s = get_settings()
     w, h = w or s.analysis_width, h or s.analysis_height
-    proc = _ffmpeg(["-i", path], fps, w, h, live=False)
+    part = (["-ss", f"{seek_s:.3f}"] if seek_s > 0 else []) + (["-t", f"{duration_s:.3f}"] if duration_s else [])
+    proc = _ffmpeg([*part, "-i", path], fps, w, h, live=False)
     size, i = w * h * 3, 0
     assert proc.stdout is not None
     try:

@@ -79,6 +79,15 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  second-look:
+    <<: *app
+    # D80: after each scan (and every few minutes of flight) the station analyses its own recording again, more
+    # slowly and thoroughly than live, and gives a verdict. Its own service, so a long look never delays alerts.
+    command: ["tt-vision", "second-look"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   media:
     <<: *app
     # Drones and relay apps push video here; the station's analysis and the dashboard read it (WHEP through the app).

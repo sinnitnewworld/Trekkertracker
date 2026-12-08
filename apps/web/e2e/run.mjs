@@ -524,6 +524,20 @@ try {
     await snap(d, `${shots}/dashboard-drones-desktop.png`);
   });
 
+  await check('dashboard: review page shows the second look and the AI findings to confirm (D80)', async () => {
+    await d.goto('/#/review');
+    await d.getByRole('heading', { name: 'Review', exact: true }).waitFor();
+    // The finished scan queued a second look; no second-look worker runs in this test, so it waits.
+    await d.getByText('after a zone scan').first().waitFor({ timeout: 20000 });
+    await d.getByRole('heading', { name: /^Check what the AI found/ }).waitFor();
+    await d.getByText(/Nothing recorded|Each button is one minute/).waitFor();
+    const shot = d.locator('figure img').first();
+    if (await shot.count()) {
+      await d.waitForFunction(() => { const i = document.querySelector('figure img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 });
+    }
+    await snap(d, `${shots}/dashboard-review-desktop.png`);
+  });
+
   await check('dashboard: the detailed map (sample terrain pack) shows the trail, zones and drone sightings', async () => {
     await d.goto('/#/overview');
     const fig = d.locator('figure.sitemap');

@@ -213,6 +213,26 @@ class Observation(Base):
     evidence_id: Mapped[uuid.UUID | None] = fk("perception.evidence.id", nullable=True)
 
 
+class SecondLook(Base):
+    """A slower, more thorough analysis of recorded footage after the fact (D80): one finished scan, or a few minutes
+    of flight. Its sightings go into a video source of kind `second_look`, which counts ahead of the live one."""
+    __tablename__ = "second_look"
+    __table_args__ = P
+    id: Mapped[uuid.UUID] = pk()
+    site_id: Mapped[uuid.UUID] = fk("platform.site.id")
+    patrol_id: Mapped[uuid.UUID] = fk("aerial.patrol.id")
+    instruction_id: Mapped[uuid.UUID | None] = fk("aerial.planner_instruction.id", nullable=True)
+    window_start: Mapped[datetime] = ts(nullable=False)
+    window_end: Mapped[datetime] = ts(nullable=False)
+    reason: Mapped[str] = mapped_column(String(12))  # scan | timed | asked
+    status: Mapped[str] = mapped_column(String(12), default="queued")  # queued|running|done|failed|no_footage
+    video_source_id: Mapped[uuid.UUID | None] = fk("perception.video_source.id", nullable=True)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)  # counts, findings and the verdict
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    finished_at: Mapped[datetime | None] = ts()
+
+
 class DetectionLabel(Base):
     """An operator's verdict on a detection or a drone alert, building the evaluation set (F-AI-9, T-AI-6).
     Never used to retrain automatically: a reviewer exports the set."""

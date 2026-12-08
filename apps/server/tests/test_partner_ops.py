@@ -240,7 +240,7 @@ def test_retention_needs_a_policy_and_keeps_held_evidence(client, make, db, tmp_
                        geom=func.ST_SetSRID(func.ST_MakePoint(75.7, 13.2), 4326)))
     db.commit()
     counts = retention.run(db, site.id)
-    assert counts == {"evidence": 1, "position_fixes": 1, "raw_video_files": 0}
+    assert counts == {"evidence": 1, "position_fixes": 1, "raw_video_files": 0, "recording_pieces": 0}
     assert gone(db, old) and not old_path.exists()
     assert not gone(db, fresh) and not gone(db, held) and held_path.exists()  # open incident holds it
     # Deletions are local: nothing about them goes into the outbox.

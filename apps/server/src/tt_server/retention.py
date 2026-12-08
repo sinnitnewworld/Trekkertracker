@@ -7,7 +7,7 @@ Reads `site.retention_policy`:
 - Evidence held by an open incident is kept. Once the incident is resolved, `incident_evidence_days` runs from then.
 - Evidence from a zone and day where a group with minors was on the trail uses `min_evidence_days`.
 - A field station with a cloud link only deletes what the cloud has acknowledged (data architecture §2.7). Raw video
-  never leaves the site, so it is pruned by age alone.
+  (uploads and the live recordings, D80) never leaves the site, so it is pruned by age alone.
 - Deletions are local to each node and are never synced, so they can't remove the other side's copy early.
 - The audit log gets counts only, never content.
 """
@@ -117,6 +117,9 @@ def run(db: Session, site_id: uuid.UUID, now: datetime | None = None) -> dict:
         up.status = "pruned"
         pruned += 1
     counts["raw_video_files"] = pruned
+    # Live recordings (D80) are raw video too: same limit.
+    from .aerial.recordings import prune  # noqa: PLC0415
+    counts["recording_pieces"] = prune(db, site_id, days("raw_video_days"))
 
     audit.record(db, action="retention.run", actor_kind="system", site_id=site_id,
                  payload={**counts, "waited_for_cloud": ack})

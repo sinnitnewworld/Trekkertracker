@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     analysis_width: int = 960
     analysis_height: int = 540
     min_person_conf: float = 0.4
+    # Second look (D80): each finished scan, and every `second_look_every_min` minutes of flight, is analysed again
+    # from the station's recording, more slowly and more thoroughly than live. 0 turns the timed looks off (scans are
+    # always looked at again). Empty detector: the live one; `dfine-m` is more accurate if installed.
+    second_look_fps: float = 2.0
+    second_look_every_min: float = 3.0
+    second_look_detector: str = ""
+    second_look_hazard_every_s: float = 5.0
     # Sync (T-SYNC). node_id names this node in outbox rows and HLC stamps ("cloud" in the cloud). A field station
     # sets cloud_url and the field_station token it was enrolled with.
     node_id: str = "local"

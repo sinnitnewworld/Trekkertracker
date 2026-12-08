@@ -55,8 +55,20 @@ def add_label(site_id: uuid.UUID, body: LabelIn, db: Session = Depends(get_sessi
                          label=body.label, correct_class=body.correct_class, note=body.note, user_id=p.user_id,
                          model_id=obs.model_id if obs else None, model_version=obs.model_version if obs else None)
     db.add(lab)
+    db.flush()
+    recounted = 0
+    if obs is not None and obs.cls == "person" and body.observation_id is not None:
+        # D80: someone said what the AI followed is (or isn't) a person: scans that counted it are counted again.
+        from ..models.operations import PlannerInstruction  # noqa: PLC0415
+        from ..perception.checks import zone_check_for_instruction  # noqa: PLC0415
+        ids = set(db.scalars(select(Observation.instruction_id).where(
+            Observation.video_source_id == obs.video_source_id, Observation.track_id == obs.track_id,
+            Observation.instruction_id.is_not(None))).all())
+        for ins in db.scalars(select(PlannerInstruction).where(PlannerInstruction.id.in_(ids))).all():
+            if zone_check_for_instruction(db, ins):
+                recounted += 1
     db.commit()
-    return {"id": lab.id, "label": lab.label}
+    return {"id": lab.id, "label": lab.label, "scans_recounted": recounted}
 
 
 @router.get("/labels")

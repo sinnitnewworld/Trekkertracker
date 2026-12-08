@@ -1,5 +1,6 @@
 # Added by install.sh when the machine has an NVIDIA GPU and the NVIDIA container toolkit (TRD T-OPS-1).
-# The video analysis runs in the media service (one runner per stream) and in the app for uploaded files.
+# The video analysis runs in the media service (one runner per stream), the second-look service (D80) and in the
+# app for uploaded files.
 # Without a GPU the station runs on the CPU and the benchmark (tt-admin benchmark) reports what it achieves.
 services:
   media:
@@ -11,6 +12,14 @@ services:
               count: all
               capabilities: [gpu]
   app:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  second-look:
     deploy:
       resources:
         reservations:

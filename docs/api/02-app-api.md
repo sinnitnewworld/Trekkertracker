@@ -305,3 +305,15 @@ While break-glass access is active the engineer has `dashboard.view`, `video.vie
 | POST | `/sites/{id}/wearables/bind` · `/wearables/{d}/unbind` | `checkin` | Bind a GPS tracker to a trekker or a group (also in `/checkin/batch` as `device_bindings[]`). Unbound at check-out. |
 | GET | `/sites/{id}/wearables` | `dashboard` | T-DEV-4: bound trackers with last heard and battery (codes only), and trackers heard but not bound |
 | GET | `/metrics` | station itself or `TT_METRICS_TOKEN` | Prometheus text (T-OPS-6): requests by route template and status, request time, degradation level and sync queue per site |
+
+## 2.22 Second look, recordings and review (D80)
+
+| Method | Path | Perm | Purpose |
+|---|---|---|---|
+| GET | `/sites/{id}/patrols/{p}/recordings` | `video.view` | The patrol's recorded live video, one-minute pieces: `name`, `from`, `to`, `bytes` |
+| GET | `/sites/{id}/patrols/{p}/recordings/{folder}/{file}` | `video.view` | One piece as MP4. Only the patrol's own pieces can be reached. Audited (`recording.view`) |
+| GET | `/sites/{id}/second-looks?patrol_id=&limit=` | `dashboard` | Second looks, newest first: `status` (queued, running, done, failed, no_footage), `reason` (scan, timed, asked), `verdict {kind, text}` (go_to, recheck, clear, no_footage), `people`, `people_live`, `expected`, `points` (confirmed falls), `frames`, `seconds_taken` |
+| POST | `/sites/{id}/patrols/{p}/second-looks` | `dashboard` | `{minutes: 0–30, default 3}`: look again at the last few minutes now. Audited |
+| GET | `/sites/{id}/review/queue?patrol_id=&limit=` | `alert.handle` | `{items, waiting}`: one unanswered snapshot per person or hazard track from the last 24 h, hazards first. Answer with `POST /labels` |
+| GET | `/sites/{id}/observations/{o}/crop` | `evidence.view` | A JPEG close-up of the detection with its box drawn. Audited (`evidence.view`) |
+| POST | `/sites/{id}/labels` | `alert.handle` | (Since D80) for a person observation, also recounts the zone checks of every scan the track was in; returns `scans_recounted` |

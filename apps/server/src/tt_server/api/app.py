@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..config import get_settings
-from . import admin, aerial, map_pack, authority, booking, camps, checkin, company, breakglass, config, detections, devices, exports, imports, groups, incidents, links, media, operations, partner, reports, session, site_settings, status, sync, tracker, trail, treks, views
+from . import admin, aerial, map_pack, authority, booking, camps, checkin, company, breakglass, config, detections, devices, exports, imports, groups, incidents, links, media, operations, partner, reports, review, session, site_settings, status, sync, tracker, trail, treks, views
 
 
 def create_app() -> FastAPI:
@@ -53,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(groups.router)
     app.include_router(camps.router)
     app.include_router(detections.router)
+    app.include_router(review.router)
     app.include_router(imports.router)
     app.include_router(breakglass.router)
     app.include_router(admin.router)

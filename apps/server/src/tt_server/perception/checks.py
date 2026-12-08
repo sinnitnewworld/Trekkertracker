@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from ..models.operations import Observation, Patrol, PlannerInstruction, VideoSource, ZoneCheck
+from ..models.operations import DetectionLabel, Observation, Patrol, PlannerInstruction, VideoSource, ZoneCheck
 from ..models.platform import Site
 from ..models.site_config import ConfigVersion, Zone
 from ..rules.alerts import Candidate, upsert
@@ -21,6 +21,7 @@ from .zones import VALID_COVERAGE, expected_presence, searching
 
 COVERAGE = {"whole": 1.0, "most": 0.8, "part": 0.5}
 UPLOAD_KINDS = ("upload", "upload_360")
+SECOND_LOOK = "second_look"  # D80: the station's own slower look at its recording; counts ahead of live
 
 
 def _published(db: Session, site_id: uuid.UUID) -> uuid.UUID | None:
@@ -36,13 +37,25 @@ def a1_conf(db: Session, site_id: uuid.UUID) -> float:
 
 def best_observations(db: Session, ins: PlannerInstruction, conf: float) -> list[Observation]:
     """Person observations for a scan, in its zone, from the best source (an upload with telemetry beats live)."""
-    rows = sure_tracks(db.scalars(select(Observation).where(
+    rows = sure_tracks(not_rejected(db, db.scalars(select(Observation).where(
         Observation.instruction_id == ins.id, Observation.cls == "person",
-        Observation.zone_id == ins.zone_id)).all(), conf)
+        Observation.zone_id == ins.zone_id)).all()), conf)
     kinds = {vs.id: vs.kind for vs in db.scalars(select(VideoSource).where(
         VideoSource.id.in_({o.video_source_id for o in rows}))).all()} if rows else {}
     uploaded = [o for o in rows if kinds.get(o.video_source_id) in UPLOAD_KINDS]
-    return uploaded or rows
+    second = [o for o in rows if kinds.get(o.video_source_id) == SECOND_LOOK]
+    return uploaded or second or rows
+
+
+def not_rejected(db: Session, obs: list[Observation]) -> list[Observation]:
+    """Drops every sighting of a person (track) that someone marked "not a person" on the review panel (D80)."""
+    sources = {o.video_source_id for o in obs}
+    if not sources:
+        return obs
+    bad = set(db.execute(select(Observation.video_source_id, Observation.track_id)
+                         .join(DetectionLabel, DetectionLabel.observation_id == Observation.id)
+                         .where(Observation.video_source_id.in_(sources), DetectionLabel.label == "incorrect")).all())
+    return [o for o in obs if (o.video_source_id, o.track_id) not in bad]
 
 
 def sure_tracks(obs: list[Observation], conf: float) -> list[Observation]:
@@ -103,9 +116,9 @@ def manual_check(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, video_sour
                  start: datetime, end: datetime, coverage: float, patrol_id: uuid.UUID | None) -> ZoneCheck:
     """Tier 1 manual tag (T-DRN-2): the pilot or operator says which zone a stretch of footage showed."""
     conf = a1_conf(db, site_id)
-    obs = sure_tracks(db.scalars(select(Observation).where(
+    obs = sure_tracks(not_rejected(db, db.scalars(select(Observation).where(
         Observation.video_source_id == video_source_id, Observation.cls == "person",
-        Observation.frame_t >= start, Observation.frame_t <= end)).all(), conf)
+        Observation.frame_t >= start, Observation.frame_t <= end)).all()), conf)
     for o in obs:
         if o.zone_id is None:
             o.zone_id = zone_id
