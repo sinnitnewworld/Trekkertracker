@@ -16,3 +16,4 @@
 - 2026-12-07 owner: author shown as Founder
 - 2026-12-07 GEO: llms.txt restructured + llms-full.txt; entity_description; 'At a glance' fact boxes on both posts; geo-prompts.json (20); GEO rules in strategy/writer; main-site llms.txt
 - 2026-12-08 writer: 3 Karnataka posts (kumara-parvatha, kudremukh, aranya-vihaara guide) + hub update on branch post/2026-12-08-karnataka-trails; first attempt blocked earlier by WebFetch denial, resolved on recheck
+- 2026-12-08 owner approved release: 3 Karnataka posts + hub merged to seo-engine, dist deployed to Hostinger, live pages verified styled (no CSP errors), IndexNow pinged
