@@ -12,8 +12,9 @@
 #
 # What it does: checks the Mac (FileVault, free space, Docker Desktop), copies the software to ~/TrekkerStation,
 # writes ~/TrekkerStation/station.env with new random passwords, builds and starts the station, downloads the
-# person-detection model, and adds three sign-in items: start the station, a daily backup at 02:30, and keep the
-# Mac awake while it is on mains power. Running it again keeps the passwords and the data.
+# person-detection model, and adds four sign-in items: start the station, a daily backup at 02:30, and keep the
+# Mac awake while it is on mains power, plus a check that renews the HTTPS certificate if it ran out during sleep.
+# Running it again keeps the passwords and the data.
 # Written for the bash that comes with macOS (3.2).
 set -eu
 
@@ -201,13 +202,16 @@ backup_plist="$(agent backup "$(s "$CLI" backup)" \
   '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>30</integer></dict>')"
 # -s: no system sleep while on mains power; -i: no idle sleep. The screen may still turn off. Keep the lid open.
 awake_plist="$(agent awake "$(s /usr/bin/caffeinate -i -s)" '<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>')"
-for a in start backup awake; do
+# Every 10 minutes (launchd also runs it on waking if a run was missed): renew the HTTPS certificate if it ran out
+# while the Mac slept (seen on the first Mac: browsers refused the station until the proxy restarted).
+certcheck_plist="$(agent certcheck "$(s "$CLI" cert-check)" '<key>StartInterval</key><integer>600</integer>')"
+for a in start backup awake certcheck; do
   f="$AGENTS/org.trekkertracker.station.$a.plist"
   if [ "$DRY" = 1 ]; then
     note "would add $f"
   else
     case "$a" in start) printf '%s\n' "$start_plist" > "$f" ;; backup) printf '%s\n' "$backup_plist" > "$f" ;;
-      awake) printf '%s\n' "$awake_plist" > "$f" ;; esac
+      awake) printf '%s\n' "$awake_plist" > "$f" ;; certcheck) printf '%s\n' "$certcheck_plist" > "$f" ;; esac
     plutil -lint "$f" >/dev/null || die "couldn't write $f"
     launchctl unload "$f" 2>/dev/null || true
     launchctl load "$f"

@@ -10,6 +10,7 @@
 #   trekker-station backup | restore <file.dump>
 #   trekker-station update <folder with the new version> [--force]
 #   trekker-station ca                                         where phones get the station's certificate
+#   trekker-station cert-check                                 renew the HTTPS certificate if it has run out (after sleep)
 #   trekker-station uninstall [--purge]
 set -euo pipefail
 
@@ -45,7 +46,7 @@ dc() {
 # Treks running on real sites. The demo site's sample treks (`trekker-station demo`) never end, so they don't hold up
 # an update or a restore; `status` lists them separately.
 running_treks() {
-  local demo="${1:-not}"
+  local demo="${1-not}"  # no argument: real sites; an empty one: the demo site
   dc exec -T db psql -U tt -d tt -tAc "select count(*) from booking.trek t join platform.site s on s.id = t.site_id
     where t.status = 'running' and s.name $demo like 'Demo site%'" </dev/null 2>/dev/null | tr -d '[:space:]'
 }
@@ -69,7 +70,7 @@ backup() {
   dc exec -T db pg_dump -U tt -d tt -Fc </dev/null > "$db.partial" || fail "the database copy failed"
   [ "$(head -c 5 "$db.partial")" = PGDMP ] || fail "the database copy is empty or damaged"
   # Evidence pictures, uploads and map packs. Raw recordings are left out: they are large and kept only briefly.
-  dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings -czf - . </dev/null > "$files.partial" ||
+  dc exec -T app tar -C /var/lib/trekker/data --exclude=./recordings --exclude=./models -czf - . </dev/null > "$files.partial" ||
     fail "the files copy failed"
   [ -s "$files.partial" ] || fail "the files copy is empty"
   mv "$db.partial" "$db" && mv "$files.partial" "$files"
@@ -153,6 +154,7 @@ case "$cmd" in
     [ -f "$files" ] && dc run --rm -T --no-deps --entrypoint tar app -C /var/lib/trekker/data -xzf - < "$files"
     dc up -d
     say "Restored from $1"
+    say "Detection models aren't in backups: run trekker-station model list, and model install any that show missing."
     ;;
   update)
     need_root
@@ -177,6 +179,22 @@ case "$cmd" in
     fi
     say "Updated. The previous version is kept in $prev until the next update."
     ;;
+  cert-check)
+    # The station's own certificates last 12 hours and renew themselves, but on a Mac that slept through the renewal
+    # they were found run out after waking, and every browser refused the station until the proxy restarted. The
+    # Mac runs this every 10 minutes (and when it wakes); restarting the proxy makes it issue fresh ones.
+    ip="$(setting TT_STATION_IP)"; port="$(setting TT_HTTPS_PORT)"; port="${port:-443}"
+    cert="$(echo | openssl s_client -connect "127.0.0.1:$port" -servername "${ip:-localhost}" 2>/dev/null \
+      | openssl x509 2>/dev/null || true)"
+    if [ -z "$cert" ]; then
+      say "No answer on HTTPS port $port: the station isn't running (nothing to do)"
+    elif printf '%s\n' "$cert" | openssl x509 -noout -checkend 1800 >/dev/null 2>&1; then
+      say "HTTPS certificate is valid"
+    else
+      say "$(date '+%F %T') HTTPS certificate has run out or ends within 30 min: restarting the proxy to renew it"
+      dc restart proxy
+    fi
+    ;;
   ca)
     ip="$(setting TT_STATION_IP)"
     say "On each phone or tablet, open http://$ip/station-ca.crt and install it as a trusted certificate,"
@@ -185,7 +203,7 @@ case "$cmd" in
   uninstall)
     need_root
     if [ "$OS" = Darwin ]; then
-      for a in start backup awake; do
+      for a in start backup awake certcheck; do
         launchctl unload "$HOME/Library/LaunchAgents/org.trekkertracker.station.$a.plist" 2>/dev/null || true
         rm -f "$HOME/Library/LaunchAgents/org.trekkertracker.station.$a.plist"
       done
@@ -211,5 +229,5 @@ case "$cmd" in
     fi
     ;;
   help|-h|--help) sed -n '2,14p' "$0" ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac

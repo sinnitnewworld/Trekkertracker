@@ -79,6 +79,7 @@ srtAddress: :{s.srt_port}
 webrtc: yes
 webrtcAddress: :8889
 webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
 webrtcAdditionalHosts: [{s.media_host}]
 hls: no
 api: no

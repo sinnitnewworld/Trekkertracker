@@ -159,10 +159,10 @@ else {
 Step "Firewall, start when you sign in, daily backup, no sleep on mains power"
 Run {
     Get-NetFirewallRule -DisplayName "Trekker Station*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-    New-NetFirewallRule -DisplayName "Trekker Station (web, RTMP, RTSP)" -Direction Inbound -Protocol TCP -LocalPort 80, 443, 1935, 8554 -Action Allow -Profile Private, Domain | Out-Null
+    New-NetFirewallRule -DisplayName "Trekker Station (web, RTMP, RTSP)" -Direction Inbound -Protocol TCP -LocalPort 80, 443, 1935, 8554, 8189 -Action Allow -Profile Private, Domain | Out-Null
     New-NetFirewallRule -DisplayName "Trekker Station (SRT, live video)" -Direction Inbound -Protocol UDP -LocalPort 8890, 8189 -Action Allow -Profile Private, Domain | Out-Null
     Note "Ports opened on Private networks. Set the site Wi-Fi to 'Private' (Settings > Network > Wi-Fi > the network > Private)."
-} "open TCP 80, 443, 1935, 8554 and UDP 8890, 8189 in Windows Firewall (Private networks)"
+} "open TCP 80, 443, 1935, 8554, 8189 and UDP 8890, 8189 in Windows Firewall (Private networks)"
 $ps = "powershell.exe"
 $cliArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Cli`""
 Run {

@@ -81,7 +81,7 @@ What the installer sets up:
 | HTTPS | The station's own certificate authority; phones install its certificate once (C) |
 | Start-up | Linux: at boot. Mac and Windows: when you sign in, once Docker Desktop is up. Each part restarts by itself after a crash |
 | Backups | Every day at 02:30 to the `backups` folder (Linux: `/var/lib/trekker-station/backups`) (database and evidence; the newest 14). If Docker is still starting it waits up to 10 minutes; a run that fails leaves no file and says "backup NOT made", and never pushes out good backups. The dashboard's status list shows when the last good backup was made and warns after 36 hours. Copy them off the machine regularly |
-| Video | Drone video in on RTMP 1935, RTSP 8554, SRT 8890/udp; live video to the dashboard on 8189/udp. The firewall (ufw on Linux, Windows Firewall) is opened for these |
+| Video | Drone video in on RTMP 1935, RTSP 8554, SRT 8890/udp; live video to the dashboard on 8189/udp, or 8189/tcp where UDP is blocked. The firewall (ufw on Linux, Windows Firewall) is opened for these |
 | Person detection | D-FINE small, downloaded once and checked (below). 1 frame a second on the processor; 5 with an NVIDIA GPU (Linux with the NVIDIA container toolkit, or Windows) |
 
 Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/trekker-station`; on Windows `C:\TrekkerStation\bin\trekker-station.ps1` in an Administrator PowerShell):
@@ -95,6 +95,7 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 | `trekker-station admin <command>` | The `tt-admin` tools, e.g. `admin map-pack --site-id <id>` |
 | `trekker-station model list` / `model install <id>` | Detection models, and which are in use. `model install gdino-tiny` adds the fall check (D78) |
 | `trekker-station ca` | Where phones get the certificate |
+| `trekker-station cert-check` | Renews the HTTPS certificate if it ran out (a Mac runs it every 10 minutes and on waking, because a Mac that slept through the 12-hour renewal was found with an expired one) |
 | `sudo trekker-station add-phone "Gate phone 1"` | Set up a checkpoint phone: shows a QR code to scan with the phone's camera (D75). The site lead can do the same on the dashboard (Setup → Checkpoint phones) |
 | `sudo trekker-station uninstall [--purge]` | Remove it (with `--purge`, also all data) |
 

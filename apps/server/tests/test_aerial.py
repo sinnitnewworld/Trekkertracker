@@ -236,6 +236,44 @@ def test_media_auth_hook_publish_and_read(client, make, db):
     assert auth(action="publish", path=f"live/{code}") == 200
 
 
+def test_whep_playback_calls_media_server_off_the_event_loop(client, make, db, monkeypatch):
+    """The media server checks each viewer by calling back into this app (`/media/auth`). The playback request must
+    not block the event loop while it waits, or that check times out and the dashboard gets 502 (seen on a Mac)."""
+    import asyncio
+
+    import tt_server.api.aerial as aerial
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    code = body["short_rtmp_url"].rsplit("/", 1)[-1]
+    calls = []
+
+    def fake_whep_post(url, offer, auth):
+        try:
+            asyncio.get_running_loop()
+            on_loop = True
+        except RuntimeError:
+            on_loop = False
+        calls.append((url.split("/live/", 1)[1].removesuffix("/whep"), on_loop, offer))
+        return b"v=0 answer" if url.endswith(f"live/{code}/whep") else None  # only the short address is live
+    monkeypatch.setattr(aerial, "_whep_post", fake_whep_post)
+    login_as(client, make, "site_lead", site)
+    url = f"/app/v1/sites/{site.id}/video-sources/{body['video_source_id']}/whep"
+    r = client.post(url, content=b"v=0 offer", headers={"Content-Type": "application/sdp"})
+    assert r.status_code == 201 and r.content == b"v=0 answer"
+    assert [c[0] for c in calls] == [body["video_source_id"], code]  # long address first, then the drone's short one
+    assert not any(c[1] for c in calls), "the media server was called on the event loop"
+    assert all(c[2] == b"v=0 offer" for c in calls)
+    monkeypatch.setattr(aerial, "_whep_post", lambda *a: None)
+    assert client.post(url, content=b"v=0 offer", headers={"Content-Type": "application/sdp"}).status_code == 502
+
+
+def test_media_server_offers_webrtc_over_tcp_too():
+    """Browsers that can't reach the station over UDP (Docker Desktop on a Mac) still get the video, over TCP."""
+    from tt_server.vision import mediamtx_config
+    cfg = mediamtx_config()
+    assert "webrtcLocalUDPAddress: :8189" in cfg and "webrtcLocalTCPAddress: :8189" in cfg
+
+
 # ------------------------------------------------------------------ planner, scans and zone checks
 
 

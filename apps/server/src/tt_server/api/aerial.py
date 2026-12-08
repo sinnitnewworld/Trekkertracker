@@ -11,6 +11,7 @@ from typing import Literal
 
 import segno
 from fastapi import APIRouter, Depends, Header, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
@@ -743,14 +744,22 @@ async def whep(site_id: uuid.UUID, vs_id: uuid.UUID, request: Request, db: Sessi
     drone = db.get(Drone, pt.drone_id)
     paths = [f"live/{vs.id}"] + ([f"live/{drone.stream_code}"] if drone and drone.stream_code else [])
     for path in paths:  # the pilot may send to the long address or to the drone's short one
-        req = urllib.request.Request(f"{s.media_webrtc_internal}/{path}/whep", data=offer, method="POST",
-                                     headers={"Content-Type": "application/sdp", "Authorization": f"Basic {auth}"})
-        try:
-            with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 - fixed internal address
-                return Response(r.read(), status_code=201, media_type="application/sdp")
-        except OSError:
-            continue
+        # Off the event loop: the media server checks this viewer by calling back into this same app
+        # (`/media/auth`); a blocking call here held that check up until both timed out (502 in the browser).
+        answer = await run_in_threadpool(_whep_post, f"{s.media_webrtc_internal}/{path}/whep", offer, auth)
+        if answer is not None:
+            return Response(answer, status_code=201, media_type="application/sdp")
     raise problem(502, "media_unavailable", "The video isn't reaching the station yet")
+
+
+def _whep_post(url: str, offer: bytes, auth: str) -> bytes | None:
+    req = urllib.request.Request(url, data=offer, method="POST",
+                                 headers={"Content-Type": "application/sdp", "Authorization": f"Basic {auth}"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 - fixed internal address
+            return r.read()
+    except OSError:
+        return None
 
 
 def _ws_principal(ws: WebSocket, db: Session) -> Principal | None:

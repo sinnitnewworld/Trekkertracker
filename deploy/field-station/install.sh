@@ -214,7 +214,7 @@ else
 fi
 if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
   note "Firewall: opening the station's ports on the site network"
-  for p in 80/tcp 443/tcp 1935/tcp 8554/tcp 8890/udp 8189/udp; do run ufw allow "$p" >/dev/null; done
+  for p in 80/tcp 443/tcp 1935/tcp 8554/tcp 8189/tcp 8890/udp 8189/udp; do run ufw allow "$p" >/dev/null; done
 fi
 
 # ------------------------------------------------------------------ 6. demo, and what to do next

@@ -89,6 +89,7 @@ services:
       - "8554:8554"          # RTSP
       - "8890:8890/udp"      # SRT
       - "8189:8189/udp"      # WebRTC media to the dashboard
+      - "8189:8189/tcp"      # the same over TCP, where UDP doesn't get through (Docker Desktop on a Mac)
     depends_on:
       migrate: { condition: service_completed_successfully }
 
