@@ -288,14 +288,74 @@ class DetrOnnxDetector:
         # A head or half a body is 5–60 % of the whole box; a far-away person inside a big wrong box is less.
         return self.contain < 1 and 0.05 * area(b) <= area(a) < 0.6 * area(b) and share_inside(a, b) >= self.contain
 
+    @staticmethod
+    def _cuts(b, tile, w: int, h: int) -> set[tuple[str, float]]:
+        """The inner tile edges (not the frame's own edges) that box b runs into: there the tile cut the person."""
+        x0, y0, tw, th = tile
+        mx, my = max(2.0, 0.02 * tw), max(2.0, 0.02 * th)
+        out = set()
+        if x0 > 0 and b[0] <= x0 + mx:
+            out.add(("l", x0))
+        if x0 + tw < w and b[2] >= x0 + tw - mx:
+            out.add(("r", x0 + tw))
+        if y0 > 0 and b[1] <= y0 + my:
+            out.add(("t", y0))
+        if y0 + th < h and b[3] >= y0 + th - my:
+            out.add(("b", y0 + th))
+        return out
+
+    @staticmethod
+    def _halves_meet(a, ca, b, cb) -> str | None:
+        """a's far side and b's near side were both cut on the same seam (b's tile starts inside a's), and the two
+        boxes line up across it: two halves of one person, neither tile seeing them whole. Returns the seam."""
+        # far/near side; the axis the boxes must line up along (lo, hi); a's far edge and b's near edge (must touch)
+        for far, near, (lo, hi), (a_end, b_start) in (("b", "t", (0, 2), (3, 1)), ("r", "l", (1, 3), (2, 0))):
+            for side, edge in ca:
+                if side != far or not any(s == near and e < edge for s, e in cb):
+                    continue
+                along = min(a[hi], b[hi]) - max(a[lo], b[lo])
+                if along >= 0.5 * min(a[hi] - a[lo], b[hi] - b[lo]) and a[a_end] >= b[b_start]:
+                    return far
+        return None
+
+    def _join_halves(self, found: list[tuple[Detection, tuple]], w: int, h: int) -> list[Detection]:
+        """A person on a tile seam whom neither tile sees whole comes back as two part boxes (say head and chest
+        from the upper tile, legs from the lower one). Neither lies mostly inside the other, so `_part_of` can't
+        catch it; join such pairs into one box with the stronger score."""
+        items = [(d, self._cuts(d.bbox, t, w, h)) for d, t in found]
+        joined = True
+        while joined:
+            joined = False
+            for i in range(len(items)):
+                for j in range(len(items)):
+                    if i == j or items[i][0].cls != items[j][0].cls:
+                        continue
+                    (a, ca), (b, cb) = items[i], items[j]
+                    seam = self._halves_meet(a.bbox, ca, b.bbox, cb)
+                    if seam is None:
+                        continue
+                    box = (min(a.bbox[0], b.bbox[0]), min(a.bbox[1], b.bbox[1]),
+                           max(a.bbox[2], b.bbox[2]), max(a.bbox[3], b.bbox[3]))
+                    near = "t" if seam == "b" else "l"
+                    cuts = {c for c in ca if c[0] != seam} | {c for c in cb if c[0] != near}
+                    items = [x for k, x in enumerate(items) if k not in (i, j)]
+                    items.append((Detection(a.cls, max(a.confidence, b.confidence), box), cuts))
+                    joined = True
+                    break
+                if joined:
+                    break
+        return [d for d, _ in items]
+
     def infer(self, frames: list[Frame]) -> list[list[Detection]]:
         import numpy as np  # noqa: PLC0415
         out = []
         for f in frames:
             img = np.frombuffer(f.rgb, dtype=np.uint8).reshape(f.height, f.width, 3)
             tiles = self.tile_boxes(f.width, f.height)
-            found = [d for t, (lg, bx) in zip(tiles, self._run([self._pixels(img, *t) for t in tiles]), strict=True)
+            found = [(d, t) for t, (lg, bx) in zip(tiles, self._run([self._pixels(img, *t) for t in tiles]),
+                                                    strict=True)
                      for d in self._found(lg, bx, *t)]
+            found = self._join_halves(found, f.width, f.height) if self.contain < 1 else [d for d, _ in found]
             kept: list[Detection] = []
             for d in sorted(found, key=lambda d: -d.confidence):
                 if not any(k.cls == d.cls and (iou_of(k.bbox, d.bbox) > self.iou or self._part_of(d.bbox, k.bbox))

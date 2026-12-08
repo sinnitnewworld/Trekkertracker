@@ -215,3 +215,59 @@ def test_a_part_of_a_person_inside_their_box_is_not_counted_again():
     assert len(found) == 3  # the head is merged; the far-away person is kept
     det.contain = 1.0  # the merge can be switched off
     assert len(det.infer([frame(400, 400)])[0]) == 4
+
+
+class PerTileSession(FakeSession):
+    """Answers call n (one tile per call, in tile order) with the boxes given for that tile, in pixels of the
+    whole frame, converted to fractions of the tile."""
+
+    def __init__(self, tiles, boxes_by_tile):
+        super().__init__()
+        self.tiles, self.boxes_by_tile, self.n = tiles, boxes_by_tile, 0
+
+    def run(self, _names, feeds):
+        x0, y0, tw, th = self.tiles[self.n]
+        found = self.boxes_by_tile.get(self.n, [])
+        self.n += 1
+        logits = np.full((1, 300, 80), -9.0, np.float32)
+        boxes = np.zeros((1, 300, 4), np.float32)
+        for q, (score, (x1, y1, x2, y2)) in enumerate(found):
+            logits[0, q, 0] = score
+            boxes[0, q] = [((x1 + x2) / 2 - x0) / tw, ((y1 + y2) / 2 - y0) / th, (x2 - x1) / tw, (y2 - y1) / th]
+        return [logits, boxes]
+
+
+def _run_tiles(boxes_by_tile, w=1280, h=720):
+    tiles = DetrOnnxDetector(entry(), None, session=FakeSession()).tile_boxes(w, h)
+    det = DetrOnnxDetector(entry(), None, session=PerTileSession(tiles, boxes_by_tile), conf=0.3)
+    return tiles, det.infer([frame(w, h)])[0]
+
+
+def test_a_person_split_by_a_tile_seam_is_one_person():
+    """Seen on the station: someone reclining across the seam between the upper and lower tiles got two boxes,
+    head and chest from the upper tile (88 %) and the rest from the lower one (55 %), so "2 in view"."""
+    tiles, _ = _run_tiles({})
+    top, bottom = tiles[2], tiles[5]  # right-hand column
+    assert bottom[1] < top[1] + top[3]  # the lower tile starts inside the upper one
+    seam_top, seam_bottom = bottom[1], top[1] + top[3]
+    upper = (2.0, (820, seam_top - 100, 980, seam_bottom))  # cut by the upper tile's bottom edge
+    lower = (0.2, (840, seam_top, 1000, seam_bottom + 80))  # cut by the lower tile's top edge
+    _, found = _run_tiles({2: [upper], 5: [lower]})
+    assert len(found) == 1
+    [d] = found
+    assert d.bbox == pytest.approx((820, seam_top - 100, 1000, seam_bottom + 80), abs=1)
+    assert d.confidence == pytest.approx(1 / (1 + np.exp(-2.0)), abs=1e-3)
+
+
+def test_two_people_near_a_seam_stay_two():
+    tiles, _ = _run_tiles({})
+    top, bottom = tiles[2], tiles[5]
+    seam_top, seam_bottom = bottom[1], top[1] + top[3]
+    # Side by side, each cut by the seam but not lined up: two people.
+    _, found = _run_tiles({2: [(2.0, (800, seam_top - 100, 860, seam_bottom))],
+                           5: [(2.0, (1000, seam_top, 1060, seam_bottom + 80))]})
+    assert len(found) == 2
+    # One above the seam that doesn't reach it, one below: two people.
+    _, found = _run_tiles({2: [(2.0, (820, 100, 980, 200))],
+                           5: [(2.0, (840, seam_top, 1000, seam_bottom + 80))]})
+    assert len(found) == 2
