@@ -9,6 +9,8 @@ Linux and macOS. Installed as C:\TrekkerStation\bin\trekker-station.ps1 by insta
   trekker-station add-phone "<name>"                         set up a checkpoint phone: shows a QR code to scan (D75)
   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
   trekker-station backup | restore <file.dump>
+  trekker-station reset-data [-Yes]          delete every site, person and recording (demo and test data); keeps
+                                             settings, certificate and models. Backs up first
   trekker-station update <folder with the new version> [-Force]
   trekker-station ca                                         where phones get the station's certificate
   trekker-station uninstall [--purge]
@@ -153,6 +155,27 @@ switch ($Command) {
         Say "If the camera can't read it, make this window bigger, or type the device code on the phone instead."
     }
     "backup" { Backup }
+    "reset-data" {
+        # For going live after trying the station out. Kept: station.env, the HTTPS certificate, models, map caches.
+        $active = ("$(Quiet { docker compose --project-directory $Here --env-file $TT_ENV -f (Join-Path $Here 'compose.yaml') `
+            exec -T db psql -U tt -d tt -tAc "select count(*) from aerial.patrol where status = 'active'" })").Trim()
+        if ($active -ne "0") { Die "a drone patrol is active (or the database isn't running); end it first. Nothing deleted" }
+        if ((Running-Treks) -ne "0") { Die "a trek is running on a real site; close it first. Nothing deleted" }
+        if (-not ($Rest -contains "-Yes")) {
+            Say "This deletes EVERY site, person, login, trek, patrol, alert, picture and recording on this station,"
+            Say "including the demo site. A backup is made first. Settings, the certificate and models are kept."
+            if ((Read-Host "Type DELETE to go on") -ne "DELETE") { Die "nothing deleted" }
+        }
+        Backup
+        Dc stop app worker second-look media
+        Dc exec -T db psql -U tt -d postgres -q -c "drop database tt with (force)" -c "create database tt owner tt"
+        if ($LASTEXITCODE -ne 0) { Die "the database wasn't reset; start the station again with: trekker-station start" }
+        Dc run --rm -T --no-deps --user root --entrypoint sh app -c 'cd /var/lib/trekker/data && for f in * .[!.]*; do case "$f" in models|map-cache|"*"|".[!.]*") ;; *) rm -rf -- "$f" ;; esac; done'
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TT_HOME "demo-logins.json")
+        Dc up -d
+        Say "Done: the station is empty. The backup made just now can bring everything back (trekker-station restore)."
+        Say "Next: trekker-station first-admin <username> `"<Your name>`", then add the real site on /admin.html."
+    }
     "restore" {
         $dump = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
         if (-not (Test-Path $dump)) { Die "usage: trekker-station restore <tt-YYYYMMDD-HHMMSS.dump>" }
