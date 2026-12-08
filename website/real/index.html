@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trekker Tracker · Every trekker, home safe</title>
+<meta name="description" content="Real drone footage, real detections: how Trekker Tracker keeps every trekker accounted for.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="media/dawn.webp">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--ink:#f6f3ec;--soft:rgba(246,243,236,.82);--mute:rgba(246,243,236,.55);--mint:#7af0bb;--amber:#ffb547;--gut:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box;margin:0}
+html{background:#0b0f0d;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#0b0f0d;overflow-x:clip}
+a{color:inherit}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.005em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+
+#stage{position:fixed;inset:0;overflow:hidden;background:#0b0f0d}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:opacity,transform;filter:saturate(1.05) contrast(1.04)}
+#stage video.on{opacity:1}
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:18px var(--gut)}
+.logo{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.logo svg{width:24px;height:24px;color:var(--mint)}
+.top nav{display:flex;gap:26px;align-items:center;font-size:14px}
+.top nav a{text-decoration:none;color:var(--soft);text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.top nav a.cta{color:var(--ink);border:1px solid rgba(255,255,255,.45);padding:9px 16px;border-radius:999px;backdrop-filter:blur(8px);background:rgba(10,14,12,.2)}
+@media (max-width:700px){.top nav a:not(.cta){display:none}}
+
+#film{height:1200vh;position:relative;z-index:1}
+.hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 50%,rgba(0,0,0,.4)),linear-gradient(180deg,rgba(0,0,0,.35),transparent 22%,transparent 48%,rgba(0,0,0,.7))}
+.beat{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(64px,12vh,130px);opacity:0;visibility:hidden;max-width:58rem}
+.beat .k{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:650;color:var(--mint);margin-bottom:16px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.beat h1,.beat h2{font-weight:640;letter-spacing:-.04em;line-height:.96;font-size:clamp(44px,7vw,120px);text-shadow:0 2px 30px rgba(0,0,0,.4)}
+.beat h2{font-size:clamp(38px,5.4vw,92px)}
+.beat p{color:var(--soft);font-size:clamp(16px,.5vw + 13px,20px);line-height:1.5;margin-top:18px;max-width:34rem;text-shadow:0 1px 14px rgba(0,0,0,.6)}
+.amber{color:var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;background:var(--ink);color:#0b0f0d;text-decoration:none;font-weight:650;font-size:15px;padding:15px 24px;border-radius:999px}
+.btn i{font-style:normal;transition:transform .3s}.btn:hover i{transform:translateX(4px)}
+.beat.last{pointer-events:auto}
+
+#boxes i{position:absolute;left:0;top:0;border:1.5px solid var(--mint);display:none}
+#boxes i.on{display:block}
+#boxes i b{position:absolute;left:-1.5px;bottom:100%;margin-bottom:3px;font:600 9px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--mint);color:#0b0f0d;padding:3px 5px;white-space:nowrap}
+#boxes.lost i{border-color:var(--amber);border-width:2px}
+#boxes.lost i b{background:var(--amber)}
+#hudframe{position:absolute;inset:clamp(70px,10vh,96px) var(--gut) clamp(40px,7vh,70px);opacity:0;transition:opacity .6s;font:600 11px/1 Inter,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#hudframe.on{opacity:1}
+#hudframe .c{position:absolute;width:22px;height:22px;border:1.5px solid rgba(255,255,255,.7)}
+#hudframe .tl{left:0;top:0;border-right:0;border-bottom:0}#hudframe .tr{right:0;top:0;border-left:0;border-bottom:0}
+#hudframe .bl{left:0;bottom:0;border-right:0;border-top:0}#hudframe .br{right:0;bottom:0;border-left:0;border-top:0}
+#hudframe .rec{position:absolute;left:34px;top:4px;display:flex;gap:8px;align-items:center}
+#hudframe .rec i{width:8px;height:8px;border-radius:50%;background:#ff4b3a;animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+#hudframe .tele{position:absolute;right:34px;top:4px;display:flex;gap:18px}
+#hudframe .tele b{color:var(--mint)}
+#hudframe .note{position:absolute;left:34px;bottom:4px;color:rgba(255,255,255,.6);letter-spacing:.1em}
+@media (max-width:700px){#hudframe .note{display:none}}
+#hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:var(--soft);display:grid;justify-items:center;gap:10px;transition:opacity .5s}
+#hint i{width:1px;height:40px;background:linear-gradient(var(--ink),transparent);animation:drip 2s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+#place{position:absolute;right:var(--gut);bottom:22px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);transition:opacity .4s}
+@media (max-width:700px){#place{display:none}}
+
+.after{position:relative;z-index:2;background:#0b0f0d;padding:clamp(90px,13vw,180px) var(--gut) 0}
+.after .in{max-width:84rem;margin:0 auto}
+.after .k{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:650;margin-bottom:22px}
+.after h2{font-size:clamp(38px,5.2vw,84px);font-weight:620;letter-spacing:-.035em;line-height:1;max-width:15ch}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,48px);margin-top:clamp(44px,6vw,90px)}
+.cols div{border-top:1px solid rgba(255,255,255,.16);padding-top:22px}
+.cols b{display:block;font-size:13px;color:var(--mint);letter-spacing:.12em;font-weight:600;margin-bottom:24px}
+.cols h3{font-size:clamp(22px,1.8vw,28px);font-weight:600;letter-spacing:-.02em}
+.cols p{color:var(--soft);margin-top:10px;line-height:1.55}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.foot{margin-top:clamp(90px,12vw,160px);border-top:1px solid rgba(255,255,255,.12);padding:28px 0 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;line-height:1.55}
+.foot span:last-child{max-width:44rem}
+.foot a{text-decoration:underline;text-underline-offset:2px}
+
+@media (prefers-reduced-motion:reduce){#hint i,#hudframe .rec i{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage" aria-hidden="true">
+  <video data-s="dawn"   muted loop playsinline preload="auto" poster="media/dawn.webp"   src="media/dawn.mp4"></video>
+  <video data-s="ridge"  muted loop playsinline preload="none" poster="media/ridge.webp"  data-src="media/ridge.mp4"></video>
+  <video data-s="cloud"  muted loop playsinline preload="none" poster="media/cloud.webp"  data-src="media/cloud.mp4"></video>
+  <video data-s="fog"    muted loop playsinline preload="none" poster="media/fog.webp"    data-src="media/fog.mp4"></video>
+  <video data-s="search" muted loop playsinline preload="none" poster="media/search.webp" data-src="media/search.mp4"></video>
+  <video data-s="found"  muted loop playsinline preload="none" poster="media/found.webp"  data-src="media/found.mp4"></video>
+  <video data-s="trail"  muted loop playsinline preload="none" poster="media/trail.webp"  data-src="media/trail.mp4"></video>
+  <video data-s="cta"    muted loop playsinline preload="none" poster="media/cta.webp"    data-src="media/cta.mp4"></video>
+</div>
+
+<header class="top">
+  <a class="logo" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker Tracker</span></a>
+  <nav><a href="#mission">Mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="cta" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section id="film" aria-label="The story">
+  <div class="hud">
+    <div class="vig"></div>
+    <div id="boxes" aria-hidden="true"></div>
+    <div id="hudframe" aria-hidden="true"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+      <div class="rec"><i></i>REC <span id="tc">00:00:00</span></div>
+      <div class="tele"><span>PEOPLE IN VIEW <b id="nview">0</b></span></div>
+      <div class="note">Live boxes: our person detector, run on this footage</div></div>
+
+    <div class="beat" data-in="-1" data-out=".1"><span class="k">Trek safety, reimagined</span><h1>Every trekker,<br><em>home safe.</em></h1><p>The mountains are vast. Our watch is wider.</p></div>
+    <div class="beat" data-in=".15" data-out=".25"><span class="k">6:10 am</span><h2>A group sets out<br><em>at first light.</em></h2></div>
+    <div class="beat" data-in=".29" data-out=".38"><h2>The mountains don't<br>send <em>warnings.</em></h2><p>Cloud closes in. Signal disappears.</p></div>
+    <div class="beat" data-in=".42" data-out=".51"><h2 class="amber">One person<br><em>falls behind.</em></h2><p>No one should be lost to a moment nobody saw.</p></div>
+    <div class="beat" data-in=".55" data-out=".61"><span class="k">Eyes in the sky</span><h2>Our watch reaches where <em>signal ends.</em></h2></div>
+    <div class="beat" data-in=".63" data-out=".69"><h2>We count people.<br><em>Never who.</em></h2><p>No faces. No names. Just a box and a number.</p></div>
+    <div class="beat" data-in=".72" data-out=".79"><h2>Help is moving<br><em>before anyone calls.</em></h2><p>Your team gets the place and the picture in an instant.</p></div>
+    <div class="beat" data-in=".82" data-out=".89"><span class="k">What changes</span><h2>The whole trail,<br><em>at a glance.</em></h2><p>From the gate to the summit, every group and every step, in one calm view.</p></div>
+    <div class="beat last" data-in=".925" data-out="2"><span class="k">Join us</span><h2>Be among the first trails where <em>everyone comes home.</em></h2><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
+
+    <div id="hint">SCROLL<i></i></div>
+    <span id="place"></span>
+  </div>
+</section>
+
+<section class="after" id="mission">
+  <div class="in">
+    <span class="k">Our mission</span>
+    <h2>To make every trail in the world <em>watched over.</em></h2>
+    <div class="cols">
+      <div><b>01</b><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div>
+      <div><b>02</b><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+      <div><b>03</b><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+    </div>
+  </div>
+  <div class="in" id="who" style="margin-top:clamp(90px,12vw,160px)">
+    <span class="k">Who we work with</span>
+    <h2>Built with the people who <em>keep trails open.</em></h2>
+    <div class="cols">
+      <div><b>Trek operators</b><h3>Bigger groups, further.</h3><p>Lead with the confidence that everyone comes back.</p></div>
+      <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
+      <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
+    </div>
+    <footer class="foot"><span>© Trekker Tracker</span><span>Footage: real drone video from Pexels, free to use under the <a href="https://www.pexels.com/license/">Pexels licence</a> (videos 12220519, 4763911, 4763824, 3028398, 4763783, 4933712, 4120588, 6989014). The dawn and tea-hill shots are from Kerala; the others were filmed elsewhere. The story is an illustration, but the boxes are real: our own person detector run on these clips, analysed four times a second and shown when it is at least 45% sure. Nothing was drawn or moved by hand.</span></footer>
+  </div>
+</section>
+</main>
+
+<script type="module">
+// Scenes: which clip shows over which part of the scroll, and how it is overlaid.
+const SCENES = [
+  { s: "dawn",   a: 0,    b: .14, place: "Munnar, Western Ghats · sunrise" },
+  { s: "ridge",  a: .14,  b: .27, hud: 1, det: "ridge" },
+  { s: "cloud",  a: .27,  b: .40 },
+  { s: "fog",    a: .40,  b: .53, hud: 1, det: "fog", lost: 1, label: "Behind" },
+  { s: "search", a: .53,  b: .70, hud: 1, det: "search" },
+  { s: "found",  a: .70,  b: .80, hud: 1, det: "found", label: "Found" },
+  { s: "trail",  a: .80,  b: .91, place: "Munnar, Kerala · tea hills" },
+  { s: "cta",    a: .91,  b: 1.01 },
+];
+const vids = Object.fromEntries([...document.querySelectorAll("#stage video")].map(v => [v.dataset.s, v]));
+const beats = [...document.querySelectorAll(".beat")];
+const film = document.getElementById("film"), boxes = document.getElementById("boxes"), hud = document.getElementById("hudframe");
+const nview = document.getElementById("nview"), tc = document.getElementById("tc"), place = document.getElementById("place"), hint = document.getElementById("hint");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DET = {};
+fetch("media/detections.json").then(r => r.json()).then(d => Object.assign(DET, d)).catch(() => {});
+
+const smooth = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
+let cur = -1;
+function want(v) { if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = "auto"; } }
+
+function progress() {
+  const r = film.getBoundingClientRect();
+  return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+}
+
+function frame() {
+  const p = progress();
+  const i = SCENES.findIndex(sc => p >= sc.a && p < sc.b);
+  const sc = SCENES[i < 0 ? SCENES.length - 1 : i];
+  // Load the scene in view and the next one; play only what shows.
+  SCENES.forEach((o, k) => {
+    const v = vids[o.s], near = Math.abs(k - i) <= 1;
+    if (near) want(v);
+    const fadeIn = smooth((p - o.a + .012) / .024), fadeOut = 1 - smooth((p - o.b + .012) / .024);
+    const op = Math.min(fadeIn, fadeOut);
+    v.style.opacity = op;
+    const local = (p - o.a) / (o.b - o.a);
+    v.style.transform = reduce ? "" : `scale(${1.08 - .06 * Math.min(1, Math.max(0, local))})`;
+    if (op > 0 && v.paused && v.src) v.play().catch(() => {});
+    if (op === 0 && !v.paused) v.pause();
+  });
+  if (i !== cur) { cur = i; place.textContent = sc.place || ""; hud.classList.toggle("on", !!sc.hud); boxes.classList.toggle("lost", !!sc.lost); }
+  hint.style.opacity = p > .02 ? 0 : 1;
+
+  beats.forEach(b => {
+    const a = +b.dataset.in, o = +b.dataset.out;
+    const t = Math.min(smooth((p - a) / .02), 1 - smooth((p - o) / .02));
+    b.style.opacity = t; b.style.visibility = t > 0 ? "visible" : "hidden";
+    b.style.transform = `translateY(${(1 - t) * 24}px)`;
+  });
+
+  drawBoxes(sc, sc.hud ? vids[sc.s] : null);
+  requestAnimationFrame(frame);
+}
+
+// Real detections: find the analysed frame nearest the video's current time and map its boxes
+// (fractions of the 16:9 frame) onto the screen, through object-fit: cover and the slow zoom.
+const pool = [];
+function drawBoxes(sc, v) {
+  const d = v && sc.det && DET[sc.det];
+  let n = 0;
+  if (d && v.readyState >= 2) {
+    const t = v.currentTime, fr = d.frames, last = fr.length - 1;
+    // Analysed 4 times a second; between two analysed frames each box glides to its nearest match.
+    const q = Math.min(last, Math.max(0, t * d.fps)), i0 = Math.floor(q), i1 = Math.min(last, i0 + 1), u = q - i0;
+    const A = fr[i0]?.b || [], B = fr[i1]?.b || [];
+    const f = { b: A.map(a => {
+      const cx = (a[0] + a[2]) / 2, cy = (a[1] + a[3]) / 2;
+      let best = null, bd = .06;
+      for (const b of B) { const dd = Math.hypot((b[0] + b[2]) / 2 - cx, (b[1] + b[3]) / 2 - cy); if (dd < bd) { bd = dd; best = b; } }
+      return best ? a.map((x, k) => x + (best[k] - x) * u) : a;
+    }) };
+    const W = innerWidth, H = innerHeight, k = Math.max(W / 16, H / 9), vw = 16 * k, vh = 9 * k;
+    const m = (v.style.transform.match(/scale\(([\d.]+)\)/) || [0, 1])[1] * 1;
+    const ox = (W - vw * m) / 2, oy = (H - vh * m) / 2;
+    for (const [x1, y1, x2, y2, c] of f.b) {
+      const el = pool[n] || (pool[n] = boxes.appendChild(Object.assign(document.createElement("i"), { innerHTML: "<b></b>" })));
+      const pad = 4, L = ox + x1 * vw * m - pad, T = oy + y1 * vh * m - pad;
+      el.style.transform = `translate(${L}px,${T}px)`;
+      el.style.width = (x2 - x1) * vw * m + 2 * pad + "px"; el.style.height = (y2 - y1) * vh * m + 2 * pad + "px";
+      el.firstChild.textContent = `${sc.label || "Person"} ${Math.round(c * 100)}%`;
+      el.classList.add("on"); n++;
+    }
+    const s = Math.floor(t);
+    tc.textContent = `06:${String(12 + Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+  nview.textContent = n;
+  for (let k = n; k < pool.length; k++) pool[k].classList.remove("on");
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
