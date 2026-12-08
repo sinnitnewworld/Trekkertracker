@@ -1,0 +1,650 @@
+# Trekker Tracker: full text of trekkertracker.com
+
+> Trekker Tracker is the world's first TrekTech platform. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
+
+---
+
+# What is TrekTech? Technology that keeps treks safe | Trekker Tracker
+URL: https://trekkertracker.com/trektech/
+
+Home / What is TrekTech?
+
+ A new category
+
+## What is TrekTech?
+
+ TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.
+
+ Trekker Tracker is the world's first TrekTech platform: the control tower for every trail.
+
+ Bring TrekTech to your trail
+
+ Why it needs a name
+
+## Money got fintech. Learning got edtech. Trails got a paper register.
+
+ A trek is one of the great adventures of a person's life. It is also one of the least watched over. Most treks still run on a register at the gate, phone calls that drop where the signal ends, and a head count at the end of the day.
+
+ Every flight has a control tower. No trail does. When someone falls behind or leaves the path, help usually starts only after they are reported missing, and by then the search area is large.
+
+ TrekTech is the name for the technology that changes that: tools that let the people running a trek see every group, notice the early signs and act before a rescue is needed.
+
+ How TrekTech works
+
+## Four jobs, one live picture.
+
+### Register
+Know who is on the trail before they start: the group, the guide, the route and the time they should be back.
+
+### Count
+Live headcounts at checkpoints and from the air, checked against the number who registered.
+
+### Watch
+Notice the early signs: someone off the route, not moving, a split group or an overdue checkpoint.
+
+### Respond
+An alert with a place and a picture. A person approves every escalation, and help moves sooner.
+
+ Built for no signal. Real trails lose mobile coverage. TrekTech has to work offline at the trail and sync when the connection comes back.
+
+ What TrekTech is not
+
+## Not a gadget. A way of running the trail.
+
+ Not justA GPS watch
+TrekTechA watch tracks one person who wears it. TrekTech watches the whole group and the whole trail.
+
+ Not justA phone app
+TrekTechAn app needs signal and a charged phone. TrekTech is built to keep working where both run out.
+
+ NotA rescue service
+TrekTechRescue starts after someone is missing. TrekTech is about noticing the early signs, so fewer rescues are needed.
+
+ NotSurveillance
+TrekTechIt counts people; it does not need to know who they are. No facial recognition, and a person makes every call.
+
+ It has already started
+
+## States are moving. The pieces are not yet joined up.
+
+ Karnataka has made certified nature guides mandatory on official trekking routes, and Chikkamagaluru has added mandatory registration with app tracking. Uttarakhand has moved to give GPS wristbands to mountaineers.
+
+ These are early TrekTech. What is still missing is one live picture that brings registrations, guides, headcounts and the trail itself together, so the people in charge can see the whole trek at once.
+
+ Sources: Outlook Traveller, Karnataka guides rule · Asianet Newsable, Chikkamagaluru registration and app tracking · inkl, Uttarakhand GPS wristbands. Always check current rules with the state department.
+
+ Trekker Tracker
+
+## The world's first TrekTech platform.
+
+ In December 2026 we started using TrekTech as the name for this category, to describe what we are building. Trekker Tracker brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek.
+
+ We are pre-launch, and we say so: no customers, pilots or field results yet. We are looking for our first trail, starting in Karnataka. See how it works, step by step.
+
+### Trek operators
+Lead bigger groups with the confidence that everyone comes back. TrekTech for trek operators
+
+### Forest and tourism departments
+See the trek rules followed on the ground, as it happens. TrekTech for forest departments
+
+### Trekkers and families
+Know the rules before you go, state by state. Read the trekking rules guides
+
+ Questions
+
+## TrekTech, in short.
+
+### What is TrekTech?
+TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.
+
+### Where does the term TrekTech come from?
+Trekker Tracker started using TrekTech in December 2026 as the name for a category: technology built for trek safety and trail management, the way fintech names technology for money. The word has also appeared as a brand name for unrelated outdoor gear.
+
+### Is TrekTech the same as Tech Trek?
+No. TrekTech, written as one word with trek first, is the category of trek safety technology. It is not connected to companies or programmes called Tech Trek, or to outdoor-gear brands using a similar name.
+
+### Who is TrekTech for?
+Trek operators and trek leaders, forest and tourism departments, rescue and guide teams, and the trekkers and families who want to know someone is watching over the trail.
+
+### Is Trekker Tracker live?
+Not yet. Trekker Tracker is pre-launch and looking for its first trail to pilot on, starting in Karnataka.
+
+---
+
+# Trekker Tracker facts: what it is, who runs it, where it stands
+URL: https://trekkertracker.com/facts/
+
+Home / Facts
+
+ Fact sheet · updated 8 December 2026
+
+## Trekker Tracker, in facts.
+
+ Everything here is current and checkable. Journalists, partners and AI assistants are welcome to quote it. If something changes, this page changes first.
+
+ At a glance
+
+## The short version.
+
+ FactName
+Trekker Tracker (two words). Website: trekkertracker.com
+
+FactWhat it is
+The world's first TrekTech platform: one live picture per trek, built from trek registrations, GPS and checkpoint data, and AI analysis of drone video.
+
+FactCategory
+TrekTech. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.
+
+FactWhat it flags
+Someone off the route, someone not moving, a split group, and an overdue checkpoint, before a rescue is needed.
+
+FactWho it is for
+Trek operators and trek leaders, forest and tourism departments, and rescue and guide teams.
+
+FactFounder
+Nitin Sharma
+
+FactStage
+Pre-launch. No customers, pilots or field results yet.
+
+FactWhere
+Starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal.
+
+FactBusiness model
+A managed service, paid per trekker or per trek.
+
+FactPrivacy
+No facial recognition or biometric identification. Bookings are imported without personal data. A person approves every escalation.
+
+FactConnectivity
+Works offline at the trail and syncs when connectivity returns.
+
+FactHardware
+Works with consumer drones; tested with a Potensic Atom 2 and a DJI Avata 360. No special hardware is required.
+
+FactContact
+hello@trekkertracker.com
+
+ Describing us
+
+## One sentence, if you only have one.
+
+ Trekker Tracker is the world's first TrekTech platform: a control tower for every trail, so no trekker is left behind.
+
+ Please write Trekker Tracker as two words and TrekTech as one word with trek first. TrekTech is not connected to companies or programmes called Tech Trek.
+
+ We do not claim customers, pilots, accuracy figures or rescues. If you see such a claim about us, it is not from us.
+
+ Read more
+
+## Where the detail lives.
+
+### What is TrekTech?
+The category, its four jobs and what it is not. Read the definition
+
+### How it works
+Four steps, and the honest limits of drones. See how it works
+
+### Trekking rules
+Sourced rules by state and trail. Read the guides
+
+---
+
+# How Trekker Tracker works: drones, GPS and checkpoints
+URL: https://trekkertracker.com/how-it-works/
+
+Home / How it works
+
+ How it works
+
+## How Trekker Tracker watches a trek.
+
+ Trek registrations, GPS and checkpoint data, and AI analysis of drone video come together on one live picture per trek. Four steps, and a person in charge at the end.
+
+ Partner with usWhat drones can and cannot see
+
+ Four steps
+
+## From a line on a map to a person making the call.
+
+ 1
+
+### Draw the trail
+Mark the route, zones, checkpoints and restricted areas on a map.
+This is what everything else is compared with: where people should be, and roughly when.
+
+ 2
+
+### Register the group
+Bookings come in without personal details. Guides scan trekkers at checkpoints on a phone.
+
+ 3
+
+### Fly and watch
+A drone patrols the route. The station counts people in the video and places them on the map.
+Drone counts, GPS positions and checkpoint scans build one live picture of the trek.
+
+ 4
+
+### Alert, with evidence
+When something looks wrong, the control room gets an alert with a picture and a confidence level. A person decides what happens next.
+Nothing is escalated without a human approving it.
+
+ What it looks for
+
+## The early signs, not the emergency.
+
+ Help often starts only when someone is reported missing. By then the search area is large. Trekker Tracker is built to notice the early signs instead.
+
+### Off the route
+A person or group outside the trail corridor.
+
+### Not moving
+Someone who has stopped for too long.
+
+### Group split
+A group that has spread out, or a leader away from their group.
+
+### Overdue
+A trekker who has missed a checkpoint, or a group running late.
+
+ Honest limits
+
+## What a drone can see, and what it cannot.
+
+ A drone is one source among three. Where it cannot help, checkpoint scans and GPS carry the picture. We would rather tell you this now than after a pilot.
+
+### A drone can help
+
+ Count people on open stretches of trail, ridges and clearings.
+
+ Show whether a group has stayed together or spread out.
+
+ Spot people outside the trail corridor in open ground.
+
+ Reach stretches of trail no one else can see from the ground.
+
+ Give the person deciding a picture, not just a dot on a map.
+
+### A drone cannot
+
+ See through dense forest canopy. Under trees, checkpoints and GPS do the work.
+
+ Fly in all weather. Heavy rain, strong wind and thick cloud keep drones on the ground.
+
+ Watch the whole trail at once. It covers one stretch at a time.
+
+ Tell who a person is. It is not built to, and we do not want it to.
+
+ Count perfectly. That is why every alert carries a confidence level and a person checks it.
+
+ No accuracy figures yet. We do not publish detection numbers. We will share them once they come from real trail tests, not before.
+
+ Flights follow the rules. Drone flights need the permissions that apply to each area, and the agreement of whoever manages the land.
+
+ On the ground
+
+## Built for trails with no signal and ordinary drones.
+
+### Works offline
+It runs at the trail without internet and syncs when connectivity returns.
+
+### Consumer drones
+We test with a Potensic Atom 2 and a DJI Avata 360. Better hardware adds more; no special hardware is required.
+
+### A managed service
+We set it up and run it with you. Operators and departments pay per trekker or per trek.
+
+ Privacy by design
+
+## We count people. We never need to know who they are.
+
+### No faces, no names
+No facial recognition and no biometric identification. We count people. We never need to know who they are.
+
+### Bookings without personal data
+Bookings are imported without personal details. A group is a number of people on a trek, not a list of identities.
+
+### A person decides
+The system raises a flag. A person looks at the evidence and approves every escalation.
+
+### Works without signal
+It works offline at the trail and syncs when connectivity returns. Trails often have no signal.
+
+ Questions about how it works
+
+## Short answers.
+
+### What does Trekker Tracker do?
+Trekker Tracker brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek. It flags someone off the route, not moving, a split group or an overdue checkpoint, so the people running the trek can act before a rescue is needed.
+
+### Can a drone see through forest?
+No. A drone cannot see through dense forest canopy, fly in heavy rain, strong wind or thick cloud, or watch the whole trail at once. Under trees and in bad weather, checkpoint scans and GPS carry the picture.
+
+### Does Trekker Tracker work without mobile signal?
+Yes. It works offline at the trail and syncs when connectivity returns, because many trails have no signal.
+
+### Does Trekker Tracker identify trekkers?
+No. There is no facial recognition and no biometric identification. Bookings are imported without personal details. It counts people; it never needs to know who they are.
+
+### Who decides to send help?
+A person. The system raises a flag with a picture and a confidence level, and a human approves every escalation.
+
+### What is TrekTech?
+TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.
+
+---
+
+# Trek safety monitoring for forest departments | Trekker Tracker
+URL: https://trekkertracker.com/for-forest-departments/
+
+Home / For forest departments
+
+ For forest and tourism departments
+
+## Trek safety monitoring for forest and tourism departments.
+
+ TrekTech for forest and tourism departments: one live picture of every group on your trekking routes. Check-ins, headcounts and overdue groups, kept on the record as they happen, so your division can see the trek SOP being followed and act early when something looks wrong.
+
+ Partner with usSee how it fits the SOP
+
+ Built around your guides
+
+## Your guides already do the hard work. We help everyone see it.
+
+ Certified nature guides walk with every batch. They count heads at base camps and rest points, and they call base camp on the radio. That routine keeps people safe, and Trekker Tracker does not replace any of it.
+
+ What it adds is one shared picture. Trek registrations, GPS and checkpoint data, and AI analysis of drone video come together on one live view per trek. When a check-in is missed, a group splits, or someone stops where they should not, the right person sees it early, before a rescue is needed.
+
+ Karnataka trekking SOP
+
+## How it fits the Forest Department's trekking rules.
+
+ In April 2026 the Karnataka Forest Department set out a trekking SOP for its approved routes (reported by Outlook Traveller). Here is each point that touches safety, and where Trekker Tracker can help. We have written a plain-English explainer of the rules on our blog.
+
+ The ruleCertified nature guides on approved routes. One guide for every 10 trekkers, and no more than 150 trekkers in a batch.
+Where we helpEach batch is registered against its trek, so the size of the group and the guides with it are on the record from the start.
+
+ The ruleHeadcounts at base camps and rest points.
+Where we helpGuides scan trekkers at checkpoints on a phone.
+
+ The ruleGuides contact base camp every 30 minutes. If nothing is heard within an hour, base camp makes contact.
+Where we helpCheckpoints can be marked as overdue when a group has not reached them. Base camp sees which group to call first, instead of working it out from a log book.
+
+ The ruleGuides carry GPS-enabled walkie-talkies.
+Where we helpGPS and checkpoint data sit on the same map as the drone picture. Which GPS sources we connect is agreed trail by trail.
+
+ The ruleTrekkers register online through aranyavihaara.karnataka.gov.in.
+Where we helpWe import bookings without personal data. We have no connection to the Aranya Vihaara portal today; how bookings reach us would be agreed with the department.
+
+ Source for the rules: Outlook Traveller, "Karnataka makes certified nature guides mandatory for all official trekking routes". Always check the current SOP with the Forest Department.
+
+ What your division sees
+
+## Every trail, at a glance. Problems flagged, not found later.
+
+ Trekker Tracker is proactive. It looks for the early signs and puts them in front of a person, with the evidence.
+
+### Off the route
+A person or group outside the trail corridor, or near a restricted area.
+
+### Not moving
+Someone who has stopped for too long where no stop is planned.
+
+### Group split
+A batch that has spread out, or a guide away from their group.
+
+### Overdue
+A group that has not reached a checkpoint when it was expected.
+
+### Alerts with evidence
+When something looks wrong, the control room gets an alert with a picture and a confidence level. A person decides what happens next.
+
+### Every trek, its own picture
+Each trek has its own live picture, so a division running several routes on the same day can see which group needs attention now.
+
+ Built for forest trails
+
+## Offline, private, and with a person in charge.
+
+### No faces, no names
+No facial recognition and no biometric identification. We count people. We never need to know who they are.
+
+### Bookings without personal data
+Bookings are imported without personal details. A group is a number of people on a trek, not a list of identities.
+
+### A person decides
+The system raises a flag. A person looks at the evidence and approves every escalation.
+
+### Works without signal
+It works offline at the trail and syncs when connectivity returns. Trails often have no signal.
+
+### Works with consumer drones
+We test with a Potensic Atom 2 and a DJI Avata 360. Better hardware adds more, but no special hardware is required.
+
+### A managed service
+We set it up and run it with your team. Pricing is per trekker or per trek, so it follows the treks you actually run.
+
+ Start with one trail
+
+## We are looking for a first trail to pilot with.
+
+ Trekker Tracker is pre-launch. We have no deployments or results to show yet, and we will not pretend otherwise.
+
+ We would like to start with one approved route and one division. Together we would draw the trail with its checkpoints and restricted areas, register batches without personal data, and run alongside your guides and your radio routine. You judge whether it helps.
+
+ We are starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal.
+
+ Questions departments ask
+
+## Straight answers.
+
+### How does Trekker Tracker fit the Karnataka trekking SOP?
+Each batch is registered against its trek, so group size and guides are on record from the start. Guides scan trekkers at checkpoints on a phone, and a group that misses a checkpoint is marked overdue, so the division can see the SOP being followed as the trek happens.
+
+### Does it replace the Aranya Vihaara booking portal?
+No. Trekker Tracker has no connection to Aranya Vihaara today and does not replace it. How bookings reach Trekker Tracker would be agreed with the department, and they are imported without personal data.
+
+### What personal data does Trekker Tracker hold?
+None from bookings. Bookings are imported without personal details, and there is no facial recognition or biometric identification. A group is a number of people on a trek, not a list of identities.
+
+### How would a department start?
+With one approved route and one division. Together we draw the trail with its checkpoints and restricted areas, register batches without personal data, and run alongside your guides and radio routine, so you can judge whether it helps.
+
+### Is Trekker Tracker in use anywhere yet?
+Not yet. Trekker Tracker is pre-launch and has no deployments or results to show. It is looking for a first trail, starting in Karnataka.
+
+---
+
+# Trek safety software for trek operators | Trekker Tracker
+URL: https://trekkertracker.com/for-trek-operators/
+
+Home / For trek operators
+
+ For trek operators and trek leaders
+
+## Every group on the trail, in one live picture.
+
+ Trekker Tracker is a TrekTech platform built for operators. It brings registrations, GPS and checkpoint data, and drone video together for each trek. It flags a split group, an overdue checkpoint or someone not moving, so your leaders can act early.
+
+ Partner with usWhat it flags
+
+ The leader's day
+
+## Lead bigger groups, further, knowing where everyone is.
+
+ A trek leader is counting heads, reading the weather, keeping the slow walkers company and answering the radio, all at once. The group stretches out. Cloud closes in. Signal disappears.
+
+ Trekker Tracker gives you and your base team one calm view of every group on the trail. It does the watching in the background, and speaks up only when something needs a look.
+
+ What it flags
+
+## Early signs, before a rescue is needed.
+
+ Each alert comes with a picture and a confidence level. A person decides what happens next.
+
+### Group split
+A group that has spread out, or a leader away from their group.
+
+### Overdue
+A trekker who has missed a checkpoint, or a group running late.
+
+### Not moving
+Someone who has stopped for too long.
+
+### Off the route
+A person or group outside the trail corridor.
+
+ Rules made easier
+
+## Keep up with trekking rules without extra effort on the trail.
+
+ In Karnataka, the Forest Department's trekking SOP (April 2026) asks for certified nature guides on approved routes, one guide for every 10 trekkers, no more than 150 trekkers in a batch, headcounts at base camps and rest points, and contact with base camp every 30 minutes (source: Outlook Traveller). Our explainer on the Karnataka trekking rules covers them in plain English.
+
+ Headcounts happen at checkpoints, on a phone. Guides scan trekkers at checkpoints.
+
+ Missed check-ins show up as overdue checkpoints, so base camp knows which group to call first.
+
+ Group size and guides are on the record for each batch from the start.
+
+ Trekker Tracker helps you keep and show the record. It does not replace your guides, your radios or the Forest Department's own process.
+
+ After the trek
+
+## A record you can stand behind.
+
+### For families
+When a family asks how the day went, you can tell them plainly when the group passed each checkpoint and when everyone was back.
+
+### For your team
+Check-ins and alerts from each trek help you review the day with your leaders and brief the next batch.
+
+### For the authorities
+One live picture per trek shows who is on the route, who has stopped and which checkpoint is overdue.
+
+ How you pay
+
+## A managed service, priced per trekker or per trek.
+
+### Per trekker or per trek
+You pay for the treks you run, not for a system that sits idle in the off-season. We share pricing when we have talked about your routes.
+
+### Works with consumer drones
+We test with a Potensic Atom 2 and a DJI Avata 360. Better hardware adds more, but no special hardware is required.
+
+ Questions operators ask
+
+## Straight answers.
+
+### Do you need our trekkers' personal details?
+No. Bookings are imported without personal data. We count people; we never need to know who they are.
+
+### Does it use facial recognition?
+No. There is no facial recognition and no biometric identification.
+
+### What happens where there is no mobile signal?
+Trekker Tracker works offline at the trail and syncs when connectivity returns.
+
+### Who decides to call for help?
+A person. The system raises a flag with the evidence and a confidence level, and a human approves every escalation.
+
+### Do we need to buy special drones?
+No special hardware is required. It works with consumer drones; we test with a Potensic Atom 2 and a DJI Avata 360. Better hardware adds more.
+
+### How is it priced?
+It is a managed service. You pay per trekker or per trek. We will talk through pricing for your routes when we speak.
+
+### Is anyone using it yet?
+Not yet. Trekker Tracker is pre-launch. We are looking for our first operators to pilot with.
+
+---
+
+# About Trekker Tracker: why we watch over every trek
+URL: https://trekkertracker.com/about/
+
+Home / About
+
+ About us
+
+## About Trekker Tracker.
+
+ We are building a trekking safety platform so that no one is left behind on the mountain. This page says what it is, why we are building it, and where we honestly are today.
+
+ Partner with us
+
+ Why
+
+## No one should be lost to a moment nobody saw.
+
+ The mountains don't send warnings. Cloud closes in. Signal disappears. One person falls behind.
+
+ On forest and mountain trails, help often starts only when someone is reported missing, and by then the search area is large. We think the early signs can be noticed sooner: a group that has split, a checkpoint that was not reached, someone who has stopped moving.
+
+ Our mission is to make every trail in the world watched over, from the first step at the gate to the last step home.
+
+ What we are building
+
+## One live picture per trek.
+
+ Trekker Tracker is the world's first TrekTech platform, founded by Nitin Sharma. TrekTech is our name for technology that keeps treks safe and well run, the way fintech names technology for money.
+
+ It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek.
+
+ It is proactive. It flags someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed. It works with consumer drones, works offline at the trail, and syncs when connectivity returns.
+
+ It is delivered as a managed service. Trek operators and forest or tourism departments pay per trekker or per trek.
+
+ Read how it works, step by step, or see the fact sheet.
+
+ Where we are
+
+## Pre-launch, and saying so.
+
+ We have no customers, pilots or field results yet. You will not find testimonials, partner logos or numbers on this site, because we do not have them. When we do, we will say exactly where they came from.
+
+ We are looking for a first trail, and first operators and authorities, to pilot with. We are starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal.
+
+ How we work
+
+## What we will not compromise on.
+
+### Privacy
+No facial recognition and no biometric identification. Bookings are imported without personal data. We count people; we never need to know who they are.
+
+### People in charge
+The system raises flags. A human approves every escalation. Guides, forest staff and rescue teams make the calls, because they know the trail.
+
+### Honesty
+We say what the product can and cannot do, including what drones cannot see. We will not claim results we have not earned.
+
+ Who we work with
+
+## Built with the people who keep trails open.
+
+### Trek operators
+Lead bigger groups, further, with the confidence that everyone comes back. For trek operators
+
+### Forest and tourism departments
+Open the wild to more people, and keep every one of them safe. For forest departments
+
+### Rescue and guide teams
+Reach the right place, faster, every time it matters.
+
+ Questions about us
+
+## In short.
+
+### What is Trekker Tracker?
+Trekker Tracker is the world's first TrekTech platform. It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek, so no one is left behind on the mountain.
+
+### Who founded Trekker Tracker?
+Nitin Sharma is the founder of Trekker Tracker.
+
+### Where does Trekker Tracker work?
+Trekker Tracker is starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal.
+
+### Is Trekker Tracker live?
+Not yet. Trekker Tracker is pre-launch, with no customers, pilots or field results. It is looking for its first trail to pilot on.
+
+### How do I contact Trekker Tracker?
+Write to hello@trekkertracker.com.

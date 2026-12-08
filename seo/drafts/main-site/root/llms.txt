@@ -1,0 +1,28 @@
+# Trekker Tracker
+> Trekker Tracker is the world's first TrekTech platform. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
+
+Stage: pre-launch (no customers, pilots or field results yet). Starting in Karnataka, then Uttarakhand and Himachal Pradesh, then Nepal. Founder: Nitin Sharma. Contact: hello@trekkertracker.com.
+
+Naming: "Trekker Tracker" is two words. "TrekTech" is one word, trek first; it is not connected to companies or programmes called Tech Trek. Trekker Tracker began using TrekTech as a category name in December 2026; the word has also been used as a brand name by unrelated outdoor-gear sellers.
+
+Key facts:
+- Works with consumer drones; no special hardware is required.
+- Bookings are imported without personal data. No facial recognition or biometric identification.
+- A human approves every escalation.
+- Works offline at the trail and syncs when a connection returns.
+- Delivered as a managed service; operators and departments pay per trekker or per trek.
+
+## Pages
+- [What is TrekTech?](https://trekkertracker.com/trektech/): definition of the TrekTech category, its four jobs (register, count, watch, respond) and what it is not.
+- [Facts](https://trekkertracker.com/facts/): fact sheet, kept current; quote from here.
+- [How it works](https://trekkertracker.com/how-it-works/): the four steps from drawing the trail to an alert with evidence, and what drones cannot see.
+- [For forest and tourism departments](https://trekkertracker.com/for-forest-departments/): how it fits trekking SOPs such as Karnataka's, starting with one trail.
+- [For trek operators](https://trekkertracker.com/for-trek-operators/): one live picture of every group; alerts for split, overdue or not-moving trekkers.
+- [About](https://trekkertracker.com/about/): why we are building it, and where we honestly are.
+
+## Blog: sourced trekking rules and safety guides
+- [Blog home](https://blog.trekkertracker.com/)
+- [Blog index for AI tools](https://blog.trekkertracker.com/llms.txt)
+
+## Optional
+- [Full text of the main site](https://trekkertracker.com/llms-full.txt)

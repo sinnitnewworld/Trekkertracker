@@ -267,10 +267,14 @@ def build(slug):
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
         + "".join(sm_entry(u, m_) for u, m_ in urls) + "</urlset>")
     # robots: allow search AND AI crawlers deliberately (GEO)
-    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n")
+    ai_bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
+               "Google-Extended", "Applebot", "Applebot-Extended", "Bingbot", "CCBot", "meta-externalagent", "DuckAssistBot", "Amazonbot", "MistralAI-User"]
+    (out / "robots.txt").write_text("# Search engines and AI assistants are welcome to read and cite this site.\n"
+                                    + "".join(f"User-agent: {b}\n" for b in ai_bots) + "Allow: /\n\nUser-agent: *\nAllow: /\n\n"
+                                    + f"Sitemap: {base}/sitemap.xml\n# AI index: {base}/llms.txt\n")
     entity = site.get("entity_description", "")
     llms = [f"# {site['name']} Blog", f"> {entity or site['audience']}", "",
-            "## TrekTech", f"- [What is TrekTech?]({site['main_site']}/trektech/): TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.", "",
+            "## TrekTech", f"- [What is TrekTech?]({site['main_site']}/trektech/): TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.", f"- [Trekker Tracker facts]({site['main_site']}/facts/): fact sheet, kept current.", "",
             f"Main site: {site['main_site']}. Contact: hello@trekkertracker.com. Every guide cites its sources and shows when it was last reviewed.", ""]
     hubs_ = [p for p in posts if p.get("pillar")]
     if hubs_:
