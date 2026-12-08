@@ -224,6 +224,9 @@ def test_media_auth_hook_publish_and_read(client, make, db):
     assert len(code) == 8 and len(short) < 50 and ":1935" not in short
     assert auth(action="publish", path=f"live/{code}") == 200
     assert auth(action="publish", path="live/abcdefgh") == 401  # not a drone's code
+    # A pilot page that lost the start response can ask for it again.
+    got = client.get(f"/app/v1/sites/{site.id}/patrols/{body['patrol_id']}/short-address").json()
+    assert got["short_rtmp_url"] == short and got["qr_svg"].startswith("data:image/svg+xml")
     client.post(f"/app/v1/sites/{site.id}/patrols/{body['patrol_id']}/end")
     assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 401  # key revoked
     assert auth(action="publish", path=f"live/{code}") == 401  # no active patrol

@@ -230,6 +230,19 @@ def start_patrol(site_id: uuid.UUID, body: PatrolIn, db: Session = Depends(get_s
     return out
 
 
+@router.get("/patrols/{patrol_id}/short-address")
+def patrol_short_address(site_id: uuid.UUID, patrol_id: uuid.UUID, db: Session = Depends(get_session),
+                         _: Principal = Depends(require("patrol.fly"))):
+    """The drone's short stream address for an active patrol, for a pilot page that started it before short
+    addresses existed (or lost what the start returned). Pilots only: the code is the stream's key."""
+    pt = _patrol(db, site_id, patrol_id)
+    if pt.status != "active":
+        raise problem(409, "patrol_not_active", "The patrol has ended")
+    short = short_stream_url(drone_stream_code(db, db.get(Drone, pt.drone_id)))
+    db.commit()
+    return {"short_rtmp_url": short, "qr_svg": segno.make(short, error="m").svg_data_uri(scale=4, border=2)}
+
+
 def _patrol(db: Session, site_id: uuid.UUID, patrol_id: uuid.UUID) -> Patrol:
     pt = db.get(Patrol, patrol_id)
     if pt is None or pt.site_id != site_id:

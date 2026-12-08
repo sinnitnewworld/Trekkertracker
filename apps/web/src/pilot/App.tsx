@@ -263,9 +263,16 @@ function CopyField({ id, label, value }: { id: string; label: string; value: str
   );
 }
 
-function StreamSetup({ start, live }: { start: PatrolStart; live: boolean }) {
+function StreamSetup({ siteId, start: given, live }: { siteId: string; start: PatrolStart; live: boolean }) {
   const [open, setOpen] = useState(!live);
   useEffect(() => { if (live) setOpen(false); }, [live]);
+  // A patrol started before short addresses existed: ask the station for this drone's short address.
+  const [extra, setExtra] = useState<Partial<PatrolStart>>({});
+  useEffect(() => {
+    if (given.short_rtmp_url || given.capture_input || !given.patrol_id) return;
+    api<Partial<PatrolStart>>(siteUrl(siteId, `/patrols/${given.patrol_id}/short-address`)).then(setExtra).catch(() => 0);
+  }, [siteId, given.patrol_id, given.short_rtmp_url, given.capture_input]);
+  const start = { ...given, ...extra };
   if (start.capture_input) {
     return (
       <Card title={t('Video')}>
@@ -311,7 +318,7 @@ function Flying({ siteId, start, patrol, reload, onEnd }: { siteId: string; star
         {battery && <Badge tone={battery.return_now ? 'alert' : battery.minutes_left < 8 ? 'warning' : 'neutral'} icon="battery">{t('About {n} min battery', { n: Math.floor(battery.minutes_left) })}</Badge>}
       </div>
       {battery?.return_now && <div className="attention" role="alert"><strong>{battery.reason}</strong></div>}
-      <StreamSetup start={start} live={live} />
+      <StreamSetup siteId={siteId} start={start} live={live} />
       <InstructionCard siteId={siteId} ins={next.data?.instruction ?? null} loading={!next.data} onChange={() => { void next.reload(); reload(); }} />
       <BatteryUpdate siteId={siteId} patrolId={patrol.id} onDone={() => void next.reload()} />
       <Uploads siteId={siteId} patrolId={patrol.id} />
