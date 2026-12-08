@@ -105,7 +105,7 @@ jobs:
         run: |
           bash -n install.sh && bash -n trekker-station
           bash -n codespace.sh && python3 -c "import json, re; json.loads(re.sub(r'(?m)^\s*//.*$', '', open('../../.devcontainer/devcontainer.json').read()))"
-          test "$(docker compose --env-file try.env -f compose.yaml -f compose.codespace.yaml config --services | sort | tr '\n' ' ')" = "app db media migrate worker "
+          test "$(docker compose --env-file try.env -f compose.yaml -f compose.codespace.yaml config --services | sort | tr '\n' ' ')" = "app db media migrate second-look worker "
           ./install.sh --dry-run --allow-unencrypted --ip 127.0.0.1
       - run: docker compose --env-file try.env up -d --build
       - name: The station answers over HTTPS, with the full security policy and the certificate for phones
@@ -117,7 +117,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8080/dashboard)" = "https://127.0.0.1:8443/dashboard"
           test "$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:8443/media/auth)" = 404
           docker compose --env-file try.env exec -T app python -m tt_server.demo --out /tmp/demo.json >/dev/null
-          test "$(docker compose --env-file try.env ps --status running --services | sort | tr '\n' ' ')" = "app db media proxy worker "
+          test "$(docker compose --env-file try.env ps --status running --services | sort | tr '\n' ' ')" = "app db media proxy second-look worker "
       - name: Person detection installs and runs in the station (D74)
         run: |
           docker compose --env-file try.env exec -T app tt-admin model install dfine-s

@@ -64,7 +64,7 @@ case "${1:-start}" in
     in_app 'import json, sys, pyotp; print(pyotp.TOTP(json.load(sys.stdin)["users"][sys.argv[1]]["totp_secret"]).now())' "$who" \
       || echo "Unknown login \"$who\". Try: operator, site_lead, guide, pilot, platform_admin, company_manager, authority_viewer, support_engineer"
     ;;
-  logs) dc logs --tail 100 -f app worker ;;
+  logs) dc logs --tail 100 -f app worker second-look ;;
   reset)
     dc down --volumes
     rm -f "$LOGINS"
