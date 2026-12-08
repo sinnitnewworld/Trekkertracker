@@ -38,6 +38,7 @@ class Detection:
     bbox: tuple[float, float, float, float]  # pixels: x1, y1, x2, y2
     track_id: int | None = None
     model: tuple[str, str] | None = None  # (id, version) when several models run side by side
+    confirmed: bool = False  # seen in enough frames to count (tracker.py); one frame never is
 
 
 class Detector(Protocol):

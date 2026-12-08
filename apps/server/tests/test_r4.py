@@ -26,8 +26,10 @@ def _scan_with(client, make, db, dets):
     site, cfg, atom = flyable_site(client, make, db)
     body = start(client, site, atom).json()
     ins = _scan(client, site, body["patrol_id"])
-    pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([dets]))
-    pipe.process([blank(time.time())])
+    # Seen in two looks ten seconds apart: one look never raises an alert (pipeline._hazard_confirmed).
+    pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([dets, dets]))
+    t = time.time()
+    pipe.process([blank(t - 10), blank(t)])
     return site, ins, body, pipe
 
 
@@ -38,6 +40,7 @@ def _alerts(db, site):
 def test_hazards_from_drone_video_raise_alerts_at_once(client, make, db):
     site, ins, _, pipe = _scan_with(client, make, db, [
         Detection("person_lying", 0.8, (100, 100, 200, 140)),
+        Detection("person", 0.9, (105, 98, 196, 142)),  # a fall counts only where the person model sees a person
         Detection("smoke", 0.7, (300, 50, 500, 200)),
         Detection("leopard", 0.6, (600, 300, 660, 340)),
         Detection("deer", 0.9, (700, 300, 760, 340)),  # not on the site's list: ignored (D44)
@@ -50,8 +53,8 @@ def test_hazards_from_drone_video_raise_alerts_at_once(client, make, db):
     assert a["A8"].title.startswith("Leopard 0 m from the trail") and a["A8"].evidence_ids
     assert all(str(x.zone_id) == ins["zone_id"] for x in a.values())
     # The same fire seen again refreshes its alert; fire itself is critical.
-    Pipeline(db, pipe.source.id, ScriptedDetector([[Detection("fire", 0.9, (300, 50, 500, 200))]])).process(
-        [blank(time.time())])
+    fire = [Detection("fire", 0.9, (300, 50, 500, 200))]
+    Pipeline(db, pipe.source.id, ScriptedDetector([fire, fire])).process([blank(time.time() - 10), blank(time.time())])
     fires = db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.rule == "A9")).all()
     assert sorted(f.severity for f in fires) == ["critical", "warning"]
 
@@ -67,9 +70,9 @@ def test_wildlife_list_is_per_site(client, make, db):
     assert client.put(url, json={"animals": [" "]}).status_code == 422
     r = client.put(url, json={"animals": ["Sloth bear", "deer"]})
     assert r.status_code == 200 and r.json()["animals"] == ["deer", "sloth_bear"]
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[
-        Detection("deer", 0.9, (700, 300, 760, 340)), Detection("leopard", 0.9, (100, 300, 160, 340))]])).process(
-        [blank(time.time())])
+    seen = [Detection("deer", 0.9, (700, 300, 760, 340)), Detection("leopard", 0.9, (100, 300, 160, 340))]
+    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([seen, seen])).process(
+        [blank(time.time() - 10), blank(time.time())])
     a8 = db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.rule == "A8")).all()
     assert [x.title.split(" ")[0] for x in a8] == ["Deer"]  # leopard is not on this site's list
 
@@ -366,23 +369,31 @@ def test_a_slow_fall_look_never_holds_up_people_and_still_raises_its_alert(clien
     body = start(client, site, atom).json()
     _scan(client, site, body["patrol_id"])
     fall = SlowFall()
-    person = ScriptedDetector([[Detection("person", 0.9, (10, 10, 30, 60))]] * 5)
+    person = ScriptedDetector([[Detection("person", 0.9, (105, 98, 196, 142))]] * 10)  # the person model agrees
     both = WithHazards(person, fall, every_s=10, background=True)
     pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), both)
-    t0 = time.time()
+
+    def finish_look():
+        fall.go.set()
+        for _ in range(50):
+            if both._pending is None or both._pending[1].done():
+                break
+            time.sleep(0.05)
+
+    t0 = time.time() - 20
     first = blank(t0)
     for i in range(3):
         pipe.process([first if i == 0 else blank(t0 + i)])
-    assert pipe.stats["frames"] == 3 and time.time() - t0 < 2  # three frames analysed while the look still ran
+    assert pipe.stats["frames"] == 3 and time.time() - t0 < 22  # three frames analysed while the look still ran
     assert "A4" not in _alerts(db, site)
-    fall.go.set()
-    for _ in range(50):
-        if both._pending[1].done():
-            break
-        time.sleep(0.05)
+    finish_look()
     pipe.process([blank(t0 + 3)])
-    a = _alerts(db, site)["A4"]
     lying = db.scalars(select(Observation).where(Observation.cls == "person_lying",
                                              Observation.video_source_id == pipe.source.id)).one()
     assert lying.frame_t == datetime.fromtimestamp(first.t, UTC) and lying.model_id == "gdino-tiny"
-    assert a.severity == "critical" and pipe.stats["frames"] == 4  # the late frame is not counted or drawn again
+    assert "A4" not in _alerts(db, site)  # one look is a card for the pilot, not an alarm
+    pipe.process([blank(t0 + 10)])  # ten seconds on: the second look
+    finish_look()
+    pipe.process([blank(t0 + 11)])
+    a = _alerts(db, site)["A4"]
+    assert a.severity == "critical" and pipe.stats["frames"] == 6  # late frames are not counted or drawn again

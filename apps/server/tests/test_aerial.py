@@ -40,6 +40,15 @@ def blank(t: float) -> Frame:
     return Frame(W, H, bytes(W * H * 3), t=t, arrived=time.time())
 
 
+def twice(dets: list[Detection]) -> ScriptedDetector:
+    """The same detections in two frames: one frame never counts (tracker.py), two a second apart do."""
+    return ScriptedDetector([dets, dets])
+
+
+def seen_at(t: float) -> list[Frame]:
+    return [blank(t - 1.1), blank(t)]
+
+
 def flyable_site(client, make, db, model="Potensic Atom 2", **drone):
     site = make.site()
     site.settings = {"area_permission": {"ref": "AP-1", "valid_until": (datetime.now(UTC) + timedelta(days=30))
@@ -300,6 +309,7 @@ def test_planner_scan_counts_unique_tracks_and_writes_zone_check(client, make, d
     pipe = Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector(script))
     now = time.time()
     msgs = pipe.process([blank(now), blank(now + 1.1), blank(now + 2.2)])
+    time.sleep(max(0.0, now + 2.3 - time.time()))  # the scan ends after the last frame
     assert [len(m["boxes"]) for m in msgs] == [2, 2, 2] and all(b["approximate"] for b in msgs[0]["boxes"])
     obs = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).all()
     assert {o.placement for o in obs} == {"instruction"} and all(o.geo_quality == "coarse" for o in obs)
@@ -318,8 +328,8 @@ def test_pilot_elsewhere_is_not_counted(client, make, db):
     site, cfg, atom = flyable_site(client, make, db)
     body = start(client, site, atom).json()
     ins = _scan(client, site, body["patrol_id"], at_point=False)
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
-             ).process([blank(time.time())])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), twice([Detection("person", 0.9, (400, 200, 440, 300))])
+             ).process(seen_at(time.time()))
     o = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).one()
     assert o.geo_quality == "none" and o.zone_id is None
     r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={}).json()
@@ -336,8 +346,8 @@ def test_person_seen_in_restricted_area_raises_critical(client, make, db):
     ins = _scan(client, site, body["patrol_id"])
     pose = Pose(13.203, 75.716, 50, 0, -90)  # straight above the cliff-edge restricted area
     box = (470, 200, 490, 270)
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, box)]]),
-             pose_at=lambda f: pose).process([blank(time.time())])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), twice([Detection("person", 0.9, box)]),
+             pose_at=lambda f: pose).process(seen_at(time.time()))
     o = db.scalars(select(Observation).where(Observation.video_source_id == uuid.UUID(body["video_source_id"]))).one()
     assert o.geo_quality == "fine"
     o.zone_id = uuid.UUID(ins["zone_id"])  # the cliff edge sits beside this zone's trail
@@ -352,8 +362,8 @@ def test_instruction_placement_never_raises_restricted_alert(client, make, db):
     site, cfg, atom = flyable_site(client, make, db)
     body = start(client, site, atom).json()
     ins = _scan(client, site, body["patrol_id"])
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
-             ).process([blank(time.time())])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), twice([Detection("person", 0.9, (400, 200, 440, 300))])
+             ).process(seen_at(time.time()))
     client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
     assert db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.rule.in_(["A7", "A2"]))).all() == []
 
@@ -403,8 +413,8 @@ def test_srt_upload_replaces_live_detections_and_keeps_history(client, make, db)
     ins = _scan(client, site, body["patrol_id"])
     t0 = datetime.now(UTC).replace(microsecond=0)
     box = (470, 200, 490, 270)
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, box)]])
-             ).process([blank(t0.timestamp() + 2)])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), twice([Detection("person", 0.9, box)])
+             ).process(seen_at(t0.timestamp() + 2))
     client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={})
     lon, lat = ins["target"]
     uid = tus_upload(client, site, body["patrol_id"], "DJI_0001.SRT",
@@ -485,7 +495,7 @@ def test_overlay_websocket_delivers_boxes(client, make, db):
     with client.websocket_connect(url) as ws:
         time.sleep(0.2)
         Pipeline(db, uuid.UUID(body["video_source_id"]),
-                 ScriptedDetector([[Detection("person", 0.77, (400, 200, 440, 290))]])).process([blank(time.time())])
+                 twice([Detection("person", 0.77, (400, 200, 440, 290))])).process(seen_at(time.time()))
         msg = ws.receive_json()
     assert msg["type"] == "overlay.frame" and msg["boxes"][0]["conf"] == 0.77 and msg["boxes"][0]["track_id"] == 1
     assert 0 < msg["boxes"][0]["bbox"][2] < 1  # normalised to the frame
@@ -511,8 +521,8 @@ def test_map_has_routes_zones_and_patrol_target(client, make, db):
     site, cfg, atom = flyable_site(client, make, db)
     body = start(client, site, atom).json()
     _scan(client, site, body["patrol_id"])
-    Pipeline(db, uuid.UUID(body["video_source_id"]), ScriptedDetector([[Detection("person", 0.9, (400, 200, 440, 300))]])
-             ).process([blank(time.time())])
+    Pipeline(db, uuid.UUID(body["video_source_id"]), twice([Detection("person", 0.9, (400, 200, 440, 300))])
+             ).process(seen_at(time.time()))
     m = client.get(f"/app/v1/sites/{site.id}/map").json()
     assert len(m["observations"]) == 1 and m["observations"][0]["geo_quality"] == "coarse", m["observations"]
     assert all(z["status"] for z in m["zones"]), [z["status"] for z in m["zones"]]
@@ -546,6 +556,7 @@ def _two_walkers(db, vs_id):
               [Detection("person", 0.9, (104, 100, 144, 200)), Detection("person", 0.8, (603, 300, 643, 400))]]
     now = time.time()
     Pipeline(db, vs_id, ScriptedDetector(script)).process([blank(now), blank(now + 1.1)])
+    time.sleep(max(0.0, now + 1.2 - time.time()))  # the scan ends after the last frame
 
 
 def test_short_count_keeps_pilot_on_zone_with_widening_search(client, make, db, monkeypatch):
@@ -572,8 +583,7 @@ def test_short_count_keeps_pilot_on_zone_with_widening_search(client, make, db, 
     # Ring 1: one person seen. Ring 2 is twice as wide and says what ring 1 saw.
     r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/start", json={})
     assert r.status_code == 200, r.text
-    Pipeline(db, vs, ScriptedDetector([[Detection("person", 0.9, (300, 300, 340, 400))]])).process(
-        [blank(time.time())])
+    Pipeline(db, vs, twice([Detection("person", 0.9, (300, 300, 340, 400))])).process(seen_at(time.time()))
     r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/done", json={}).json()
     assert r["ring"] == {"ring": 1, "people_seen": 1, "missing": 1} and r["stopped"] is None
     ring2 = r["search"]
@@ -627,9 +637,13 @@ def test_leads_show_possible_falls_with_bearing_and_take_pilot_answers(client, m
     body = start(client, site, atom).json()
     pid, vs = body["patrol_id"], uuid.UUID(body["video_source_id"])
     ins = _scan(client, site, pid)
-    Pipeline(db, vs, ScriptedDetector([[Detection("person_lying", 0.8, (100, 100, 200, 140)),
-                                        Detection("person_lying", 0.35, (600, 100, 700, 140))]])).process(
-        [blank(time.time())])
+    # Seen lying in two looks, where the person model also sees a person: a fall alert. The unsure one far off was
+    # seen once, with no person there: a card for the pilot to check, never an alert.
+    lying, person = Detection("person_lying", 0.8, (100, 100, 200, 140)), Detection("person", 0.9, (105, 98, 196, 142))
+    t = time.time()
+    Pipeline(db, vs, ScriptedDetector([[lying, person],
+                                       [lying, person, Detection("person_lying", 0.35, (600, 100, 700, 140))]])
+             ).process([blank(t - 10), blank(t)])
     got = client.get(f"/app/v1/sites/{site.id}/patrols/{pid}/leads").json()
     assert got["from"]["from"] == "scan_point"
     kinds = sorted((x["kind"], x["type"]) for x in got["leads"])
@@ -685,8 +699,10 @@ def test_a_scan_counts_people_seen_together_not_tracks(client, make, db):
     for i in range(len(script)):
         pipe.process([blank(t0 + i * 1.4)])
     obs = db.scalars(select(Observation).where(Observation.video_source_id == vs)).all()
-    assert len({o.track_id for o in obs}) >= 4  # several tracks for two people
-    assert count_people(obs) == 2  # one frame with 3 boxes is not enough to say 3
+    # The tracker follows them through the turn and drops the boxes seen once (the camera-turn box, the stranger
+    # at the edge): two people, two tracks.
+    assert len({o.track_id for o in obs}) == 2
+    assert count_people(obs) == 2
     # Five frames a second (a GPU): people are stored from whole frames about once a second, so every stored
     # frame has both of them and the count holds.
     fast = Pipeline(db, vs, ScriptedDetector([[Detection("person", 0.9, a), Detection("person", 0.9, b)]] * 10))

@@ -120,7 +120,9 @@ export interface LeadDto {
   confidence: number | null; evidence_id: string | null; fly: Fly | null;
 }
 export interface UploadDto { id: string; kind: string; filename: string; status: string; result: Record<string, unknown>; error: string | null; created_at?: string }
-export interface OverlayBox { bbox: [number, number, number, number]; class: string; conf: number; track_id: number; approximate: boolean }
+/** `confirmed`: seen in enough frames to count (a box seen once is shown as "checking" and never counted).
+ *  `held`: a confirmed person the AI missed in this frame, drawn where they should be. Older stations send neither. */
+export interface OverlayBox { bbox: [number, number, number, number]; class: string; conf: number; track_id: number; approximate: boolean; confirmed?: boolean; held?: boolean }
 export interface OverlayFrame { type: 'overlay.frame'; video_source_id: string; frame_ts: string; latency_ms: number | null; boxes: OverlayBox[] }
 export interface QueueRow { zone_id: string; label: string; priority: number; status: string; expected: number }
 type Geo = { type: string; coordinates: unknown };

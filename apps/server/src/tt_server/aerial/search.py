@@ -208,9 +208,14 @@ def leads(db: Session, patrol: Patrol, now: datetime) -> dict:
         .order_by(Observation.confidence.desc()).limit(200)).all()
     tracks: set = set()
     places: dict = {}  # video source -> boxes (fractions of the frame) already shown as a card
+    for o, _lon, _lat in obs:  # sightings behind an alert card: the same person, so no second card for them
+        if o.evidence_id and str(o.evidence_id) in seen_evidence:
+            tracks.add((o.video_source_id, o.track_id if o.track_id is not None else o.id))
+            if (box := _frac_box(o)) is not None:
+                places.setdefault(o.video_source_id, []).append(box)
     for o, lon, lat in obs:
         key = (o.video_source_id, o.track_id if o.track_id is not None else o.id)
-        if o.id in done_obs or key in tracks or (o.evidence_id and str(o.evidence_id) in seen_evidence):
+        if o.id in done_obs or key in tracks:
             continue
         # Each fall look (one every ~10 s) gets its own track, so the same person lying in the same place came
         # back as a new card every look: one card per place in the picture.

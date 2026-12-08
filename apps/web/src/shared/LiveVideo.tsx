@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@trekker-tracker/ui';
 import { siteUrl } from './api';
-import type { OverlayFrame, VideoSourceDto } from './types';
+import type { OverlayBox, OverlayFrame, VideoSourceDto } from './types';
 
 /** Plays a patrol's live video over WebRTC (WHEP through the station) and draws the AI boxes on top. The boxes come
  *  over a WebSocket; when the picture can't play (e.g. on a slow link) the boxes still show on a dark panel. */
@@ -74,10 +74,15 @@ export function LiveVideo({ siteId, source, picture = true, compact = false, emp
     g.font = `${12 * dpr}px system-ui, sans-serif`;
     for (const b of last.boxes) {
       const [x1, y1, x2, y2] = [b.bbox[0] * c.width, b.bbox[1] * c.height, b.bbox[2] * c.width, b.bbox[3] * c.height];
-      g.strokeStyle = '#ffd400';
+      const sure = isSure(b);
+      // Counted: solid yellow (red for a hazard). Checking (seen once so far): thin white, never counted.
+      g.strokeStyle = !sure ? 'rgba(255,255,255,0.75)' : b.class === 'person' ? '#ffd400' : '#ff4d4d';
+      g.lineWidth = (sure ? 2 : 1) * dpr;
+      g.globalAlpha = b.held ? 0.6 : 1;
       g.setLineDash(b.approximate ? [6 * dpr, 4 * dpr] : []);
       g.strokeRect(x1, y1, x2 - x1, y2 - y1);
-      const label = `${b.class} ${Math.round(b.conf * 100)}%`;
+      g.globalAlpha = 1;
+      const label = !sure ? 'checking' : b.held ? `${b.class}, hidden` : `${b.class} ${Math.round(b.conf * 100)}%`;
       const w = g.measureText(label).width + 8 * dpr;
       g.fillStyle = 'rgba(0,0,0,0.7)';
       g.fillRect(x1, Math.max(0, y1 - 18 * dpr), w, 18 * dpr);
@@ -86,7 +91,9 @@ export function LiveVideo({ siteId, source, picture = true, compact = false, emp
     }
   }, [last]);
 
-  const people = last ? last.boxes.filter((b) => b.class === 'person').length : 0;
+  // Only people the AI has confirmed (seen in two frames or more) are counted; one track is one person.
+  const people = last ? new Set(last.boxes.filter((b) => b.class === 'person' && isSure(b)).map((b) => b.track_id)).size : 0;
+  const checking = last ? last.boxes.filter((b) => !isSure(b)).length : 0;
   return (
     <div className="stack">
       <div className="live">
@@ -107,10 +114,17 @@ export function LiveVideo({ siteId, source, picture = true, compact = false, emp
         </Badge>
         {source.latency_ms != null && source.status === 'live' && <Badge tone={source.latency_ms > 1000 ? 'warning' : 'neutral'}>AI {source.latency_ms} ms behind</Badge>}
         {last && <Badge tone="neutral">{people} {people === 1 ? 'person' : 'people'} in view</Badge>}
+        {last && checking > 0 && <Badge tone="neutral">AI checking {checking} more</Badge>}
         {!wsOk && <Badge tone="warning">Boxes reconnecting</Badge>}
       </div>
-      <p className="muted text-small">Dashed boxes have an approximate map position (no telemetry from this drone).</p>
+      <p className="muted text-small">Yellow boxes are counted: the AI saw them in two frames or more. Thin white boxes
+        are still being checked and are not counted. Dashed boxes have an approximate map position (no telemetry from this drone).</p>
       </>}
     </div>
   );
+}
+
+/** A box the station has confirmed. Older stations don't say, and everything they sent was counted. */
+function isSure(b: OverlayBox): boolean {
+  return b.confirmed !== false;
 }

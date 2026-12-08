@@ -31,7 +31,8 @@ from ..models.operations import (
     Drone, Evidence, Observation, Patrol, Pilot, PlannerInstruction, Upload, VideoSource, ZoneCheck)
 from ..models.platform import AuthSession, Site, User
 from ..perception import overlay
-from ..perception.checks import COVERAGE, a1_conf, count_people, manual_check, zone_check_for_instruction
+from ..perception.checks import (COVERAGE, a1_conf, count_people, manual_check, sure_tracks,
+                                 zone_check_for_instruction)
 from ..perception.frames import capture_args
 from ..perception.uploads import upload_dir
 from ..perception.zones import zone_statuses
@@ -407,8 +408,8 @@ def scan_done(site_id: uuid.UUID, ins_id: uuid.UUID, body: DoneIn, db: Session =
 
 def _ring_done(db: Session, ins: PlannerInstruction, pt: Patrol, p: Principal, now: datetime) -> dict:
     conf = a1_conf(db, pt.site_id)
-    ins.people_seen = count_people(list(db.scalars(select(Observation).where(
-        Observation.instruction_id == ins.id, Observation.cls == "person", Observation.confidence >= conf)).all()))
+    ins.people_seen = count_people(sure_tracks(list(db.scalars(select(Observation).where(
+        Observation.instruction_id == ins.id, Observation.cls == "person")).all()), conf))
     label = next((z["label"] for z in zone_statuses(db, pt.site_id, now) if z["zone_id"] == ins.zone_id), "")
     audit.record(db, action="search.ring_done", actor_kind="user", actor_id=str(p.user_id), site_id=pt.site_id,
                  entity="planner_instruction", entity_id=str(ins.id),

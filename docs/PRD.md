@@ -6,7 +6,7 @@
 | **Document** | Product Requirements Document (PRD), v0.9 draft |
 | **Date** | 2 December 2026 |
 | **Source** | Product discovery conversation, 13 Aug 2026 – 2 Dec 2026 |
-| **Status** | Draft. Decisions D1–D78 below are confirmed (D67–D78 record as-built choices and later additions). Section 14 lists the few items still open. |
+| **Status** | Draft. Decisions D1–D79 below are confirmed (D67–D79 record as-built choices and later additions). Section 14 lists the few items still open. |
 
 ---
 
@@ -151,6 +151,7 @@ The platform does **not depend on any particular drone**. A trekking operator sh
 | D76 | Staff login | **Username and password; the authenticator code only for risky actions.** Control room staff log in with username and password. The 6-digit authenticator code (which works offline: phone and station work it out from a shared secret and the time) is asked only for risky actions: publishing settings, people and roles, evidence exports, erasure and keys. Alerts and incidents never ask for it. A station can still ask for the code at every login (`TT_LOGIN_CODE_REQUIRED=true`). Guide (device + PIN) and trekker (wristband) logins are unchanged. |
 | D77 | Control room screen | **One screen for the control room** (brings back D13's intent within D68's fixed layouts): the Overview shows the key numbers, a large map, and beside it the alerts needing attention (up to 3, never hidden behind a button) and the drone in the air with its live video and AI boxes, battery and pilot. Zones, the no-fly control and today's groups follow below. On a tablet or phone, alerts come before the map. On the Treks page, **Plan a trek from the trail list** (organisers and trails) comes first, and each trek's readiness list shows only what still needs doing; ready items fold away. |
 | D78 | Fall check from drone video | **A person lying on the ground (A4) is checked by Grounding DINO tiny** (Apache-2.0), a model that finds what a short phrase describes. It looks at one frame every 10 seconds beside the person model, because one look takes about 5 s on a laptop processor. It is off until `trekker-station model install gdino-tiny`. Measured: 23 of 24 fall photos found; 0 of 32 crowded race frames flagged (ground-level photos only; drone-view falls are still to be checked). **Smoke (A9) was tested and left out:** it called an inflatable arch "smoke" more confidently than real smoke. Details: [detection check 2](qa/detection-check-2.md). |
+| D79 | Detection people can trust | **Nothing is counted or alerted on one frame.** A person counts once seen in 2 frames (within 3) and at least once at 0.55 sure; tracking takes away the drone's own movement so one person stays one person; a faint "person" covering much of the frame is dropped. A fall alert needs two looks at the same place within 60 s, each with the person model seeing a person there who is not upright; one look is a card for the pilot, not an alarm. The live view shows counted people in solid yellow and boxes still being checked in thin white, not counted. On 11 real drone clips: no false person in 7 empty scenes (3 had them before), scan counts right in every clip (2 hikers had been 14–39), never too high live; it can count too few. Details: [detection check 3](qa/detection-check-3.md). |
 
 ---
 

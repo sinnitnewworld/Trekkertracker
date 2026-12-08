@@ -1,6 +1,7 @@
 """Zone checks and the drone-based rules (TRD §7.3: A1 count, A11 crowding, visual A5, A2/A7 from detections).
 
-A zone check counts unique person tracks (confidence ≥ c) seen in the zone during one scan. When the same scan was
+A zone check counts the people seen together in the zone during one scan (`count_people`); a person counts if the
+AI was at least c sure of them at some point (`sure_tracks`). When the same scan was
 also uploaded later with telemetry, the upload's observations are used instead of the live ones (T-TD-4).
 Count mismatch on its own is shown on the zone (D36, T-EDGE-9) and is not an alert; the visual group-separation
 alert (A5) needs the count to stay below expected for two valid checks in a row, and only on closed trails (D41).
@@ -35,13 +36,24 @@ def a1_conf(db: Session, site_id: uuid.UUID) -> float:
 
 def best_observations(db: Session, ins: PlannerInstruction, conf: float) -> list[Observation]:
     """Person observations for a scan, in its zone, from the best source (an upload with telemetry beats live)."""
-    rows = db.scalars(select(Observation).where(
-        Observation.instruction_id == ins.id, Observation.cls == "person", Observation.confidence >= conf,
-        Observation.zone_id == ins.zone_id)).all()
+    rows = sure_tracks(db.scalars(select(Observation).where(
+        Observation.instruction_id == ins.id, Observation.cls == "person",
+        Observation.zone_id == ins.zone_id)).all(), conf)
     kinds = {vs.id: vs.kind for vs in db.scalars(select(VideoSource).where(
         VideoSource.id.in_({o.video_source_id for o in rows}))).all()} if rows else {}
     uploaded = [o for o in rows if kinds.get(o.video_source_id) in UPLOAD_KINDS]
     return uploaded or rows
+
+
+def sure_tracks(obs: list[Observation], conf: float) -> list[Observation]:
+    """Observations of people the AI was at least `conf` sure of at some point. Judged per person (track), not per
+    frame: someone confirmed at 0.8 whose box was faint in one frame (turned away, half behind a tree) is still
+    there in that frame, and dropping that frame made the count dip."""
+    best: dict = {}
+    for o in obs:
+        k = (o.video_source_id, o.track_id if o.track_id is not None else o.id)
+        best[k] = max(best.get(k, 0.0), o.confidence)
+    return [o for o in obs if best[(o.video_source_id, o.track_id if o.track_id is not None else o.id)] >= conf]
 
 
 def count_people(obs: list[Observation]) -> int:
@@ -91,9 +103,9 @@ def manual_check(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, video_sour
                  start: datetime, end: datetime, coverage: float, patrol_id: uuid.UUID | None) -> ZoneCheck:
     """Tier 1 manual tag (T-DRN-2): the pilot or operator says which zone a stretch of footage showed."""
     conf = a1_conf(db, site_id)
-    obs = db.scalars(select(Observation).where(
-        Observation.video_source_id == video_source_id, Observation.cls == "person", Observation.confidence >= conf,
-        Observation.frame_t >= start, Observation.frame_t <= end)).all()
+    obs = sure_tracks(db.scalars(select(Observation).where(
+        Observation.video_source_id == video_source_id, Observation.cls == "person",
+        Observation.frame_t >= start, Observation.frame_t <= end)).all(), conf)
     for o in obs:
         if o.zone_id is None:
             o.zone_id = zone_id

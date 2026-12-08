@@ -399,6 +399,9 @@ function Leads({ siteId, patrolId }: { siteId: string; patrolId: string }) {
             <strong>{l.type === 'fall' ? t('Possible person lying down') : t('Someone away from their group')}</strong>
             <span className="text-small muted">{hhmm(l.at)}{l.confidence != null ? ` · ${Math.round(l.confidence * 100)}%` : ''}</span>
           </div>
+          {l.type === 'fall' && <p className="text-small">{l.kind === 'alert'
+            ? t('Seen in two looks, with a person there. The control room has been alerted.')
+            : t('Seen once, not confirmed. Have a look.')}</p>}
           {l.fly ? <p className="fly">{t('Fly here:')} {flyText(l.fly)}</p> : <p className="muted">{t('No position for this one: look in the zone it was seen in.')}</p>}
           {l.lat != null && l.lon != null && <p className="text-small">{t('Point:')} <span className="mono">{l.lat.toFixed(5)}, {l.lon.toFixed(5)}</span></p>}
           {l.evidence_id && <img src={siteUrl(siteId, `/evidence/${l.evidence_id}`)} alt={t('What the AI saw')} loading="lazy" />}

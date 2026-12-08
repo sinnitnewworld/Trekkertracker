@@ -429,5 +429,7 @@
  "Video and boxes": "वीडियो और बॉक्स",
  "Boxes only (saves data)": "सिर्फ़ बॉक्स (डेटा बचता है)",
  "Ground team has taken over": "ज़मीनी टीम ने संभाल लिया है",
- "the drone is already here": "ड्रोन पहले से यहीं है"
+ "the drone is already here": "ड्रोन पहले से यहीं है",
+ "Seen in two looks, with a person there. The control room has been alerted.": "दो बार देखा गया, वहाँ एक व्यक्ति भी दिखा। कंट्रोल रूम को सूचना दी गई है।",
+ "Seen once, not confirmed. Have a look.": "सिर्फ़ एक बार दिखा, अभी पक्का नहीं। एक बार देख लें।"
 }
