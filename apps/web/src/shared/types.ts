@@ -103,7 +103,21 @@ export interface Instruction {
   instruction_id: string; zone_id: string; zone: string; target: [number, number]; alt_m: number; pitch_deg: number;
   scan_s: number; status: 'issued' | 'scanning' | 'done' | 'skipped'; scan_started_at: string | null;
   at_instructed_point: boolean | null; expected: { group_label: string; count: number }[]; expected_total: number;
-  battery: Battery;
+  battery: Battery; kind?: 'scan' | 'search'; fly?: Fly | null;
+  search?: { ring: number; radius_m: number; missing: number; previous_ring_seen: number | null;
+    points: { compass: string; lon: number; lat: number }[]; last_known: LastKnown[] };
+}
+/** Bearing and distance from where the drone last was (its telemetry, else the last scan point, else the station). */
+export interface Fly { bearing_deg: number; compass: string; distance_m: number }
+export interface LastKnown { group_label: string; people: number; lon: number | null; lat: number | null; at: string | null; age_min: number | null; source: string | null; fly: Fly | null }
+export interface ScanResult { zone: string; seen: number; expected: number; missing: number; coverage_fraction: number; groups: { group_label: string; count: number }[]; last_known: LastKnown[] }
+export interface ScanDone {
+  zone_check: { people_count: number } | null; note: string | null; result?: ScanResult | null; search?: Instruction | null;
+  ring?: { ring: number; people_seen: number; missing: number }; stopped?: string | null;
+}
+export interface LeadDto {
+  kind: 'alert' | 'observation'; id: string; type: 'fall' | 'apart'; title: string; at: string; lon: number | null; lat: number | null;
+  confidence: number | null; evidence_id: string | null; fly: Fly | null;
 }
 export interface UploadDto { id: string; kind: string; filename: string; status: string; result: Record<string, unknown>; error: string | null; created_at?: string }
 export interface OverlayBox { bbox: [number, number, number, number]; class: string; conf: number; track_id: number; approximate: boolean }

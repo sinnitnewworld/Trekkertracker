@@ -16,6 +16,7 @@ from ..models.operations import Drone, Patrol, PlannerInstruction
 from ..models.platform import Site
 from ..perception.georef import distance_m
 from ..perception.zones import zone_statuses
+from . import search
 from .patrols import site_point
 from .profiles import profile_for
 
@@ -110,13 +111,27 @@ def as_dict(db: Session, ins: PlannerInstruction, patrol: Patrol, now: datetime)
     lon, lat = db.execute(text("SELECT ST_X(target), ST_Y(target) FROM aerial.planner_instruction WHERE id = :i"),
                           {"i": ins.id}).one()
     status = next((z for z in zone_statuses(db, patrol.site_id, now) if z["zone_id"] == ins.zone_id), None)
-    return {"instruction_id": ins.id, "zone_id": ins.zone_id, "zone": status["label"] if status else "",
-            "target": [lon, lat], "alt_m": ins.alt_m, "pitch_deg": ins.pitch_deg, "scan_s": ins.scan_s,
-            "status": ins.status, "scan_started_at": ins.scan_started_at,
-            "at_instructed_point": ins.at_instructed_point,
-            "expected": [{"group_label": g["code"], "count": g["people"]} for g in (status or {}).get("groups", [])],
-            "expected_total": (status or {}).get("expected", 0),
-            "battery": battery_advice(db, patrol, (lon, lat), ins.scan_s, now)}
+    origin = search.drone_origin(db, patrol, now)
+    out = {"instruction_id": ins.id, "kind": ins.kind or "scan", "zone_id": ins.zone_id,
+           "zone": status["label"] if status else "",
+           "target": [lon, lat], "alt_m": ins.alt_m, "pitch_deg": ins.pitch_deg, "scan_s": ins.scan_s,
+           "status": ins.status, "scan_started_at": ins.scan_started_at,
+           "at_instructed_point": ins.at_instructed_point,
+           "expected": [{"group_label": g["code"], "count": g["people"]} for g in (status or {}).get("groups", [])],
+           "expected_total": (status or {}).get("expected", 0),
+           "fly": search.fly_to(origin, lon, lat),
+           "battery": battery_advice(db, patrol, (lon, lat), ins.scan_s, now)}
+    if ins.kind == "search":
+        radius = search.ring_radius_m(ins.search_ring or 1)
+        prev = db.scalars(select(PlannerInstruction).where(
+            PlannerInstruction.patrol_id == patrol.id, PlannerInstruction.kind == "search",
+            PlannerInstruction.zone_id == ins.zone_id, PlannerInstruction.search_ring == (ins.search_ring or 1) - 1)
+            .order_by(PlannerInstruction.created_at.desc())).first()
+        out["search"] = {"ring": ins.search_ring, "radius_m": radius, "missing": ins.missing,
+                         "points": search.ring_points(lon, lat, radius),
+                         "previous_ring_seen": prev.people_seen if prev else None,
+                         "last_known": search.last_known(db, (status or {}).get("groups", []), now, origin)}
+    return out
 
 
 def next_instruction(db: Session, patrol: Patrol, now: datetime | None = None) -> dict | None:

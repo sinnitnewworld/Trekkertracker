@@ -106,6 +106,10 @@ class PlannerInstruction(Base):
     done_at: Mapped[datetime | None] = ts()
     skip_reason: Mapped[str | None] = mapped_column(String(200))
     coverage_fraction: Mapped[float | None] = mapped_column(Float)
+    kind: Mapped[str] = mapped_column(String(8), default="scan", server_default="scan")  # scan | search
+    search_ring: Mapped[int | None] = mapped_column(Integer)  # 1, 2, 3 … each ring twice as wide (search only)
+    missing: Mapped[int | None] = mapped_column(Integer)  # people not seen when the search began (search only)
+    people_seen: Mapped[int | None] = mapped_column(Integer)  # people the AI counted on a finished search ring
 
 
 # ---------------- perception ----------------

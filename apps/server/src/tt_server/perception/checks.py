@@ -27,7 +27,7 @@ def _published(db: Session, site_id: uuid.UUID) -> uuid.UUID | None:
                                                     ConfigVersion.status == "published"))
 
 
-def _a1_conf(db: Session, site_id: uuid.UUID) -> float:
+def a1_conf(db: Session, site_id: uuid.UUID) -> float:
     v = _published(db, site_id)
     p = params(db, v, "A1") if v else None
     return float(p["conf"]) if p else 0.4
@@ -53,7 +53,7 @@ def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: dateti
     if ins.status != "done" or not ins.at_instructed_point:
         return None
     patrol = db.get(Patrol, ins.patrol_id)
-    obs = best_observations(db, ins, _a1_conf(db, patrol.site_id))
+    obs = best_observations(db, ins, a1_conf(db, patrol.site_id))
     n = count_tracks(obs)
     coverage = ins.coverage_fraction if ins.coverage_fraction is not None else COVERAGE["most"]
     checked_at = ins.done_at or now or datetime.now(UTC)
@@ -73,7 +73,7 @@ def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: dateti
 def manual_check(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, video_source_id: uuid.UUID,
                  start: datetime, end: datetime, coverage: float, patrol_id: uuid.UUID | None) -> ZoneCheck:
     """Tier 1 manual tag (T-DRN-2): the pilot or operator says which zone a stretch of footage showed."""
-    conf = _a1_conf(db, site_id)
+    conf = a1_conf(db, site_id)
     obs = db.scalars(select(Observation).where(
         Observation.video_source_id == video_source_id, Observation.cls == "person", Observation.confidence >= conf,
         Observation.frame_t >= start, Observation.frame_t <= end)).all()

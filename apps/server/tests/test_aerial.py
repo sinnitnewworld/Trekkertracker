@@ -489,3 +489,140 @@ def test_crop_mask_drops_detections_on_app_controls():
     m = RELAY_MASKS["dji_fly"]
     assert in_mask(Detection("person", 0.9, (10, 5, 40, 30)), W, H, m)  # top status bar
     assert not in_mask(Detection("person", 0.9, (400, 200, 440, 300)), W, H, m)
+
+
+# ------------------------------------------------------------------ search for missing people, "fly here" leads
+
+
+def _expect_everywhere(monkeypatch, cfg, n=3):
+    """Every zone expects n people of one group now (the planner test sites have no bookings)."""
+    import tt_server.perception.zones as zones
+    gid = uuid.uuid4()
+    monkeypatch.setattr(zones, "expected_presence", lambda db, site_id, now=None: {
+        uuid.UUID(z["id"]): {"expected": n, "groups": [{"group_id": gid, "code": "G-1", "people": n,
+                                                        "basis": "schedule"}]} for z in cfg["zones"]})
+
+
+def _two_walkers(db, vs_id):
+    script = [[Detection("person", 0.9, (100, 100, 140, 200)), Detection("person", 0.8, (600, 300, 640, 400))],
+              [Detection("person", 0.9, (104, 100, 144, 200)), Detection("person", 0.8, (603, 300, 643, 400))]]
+    now = time.time()
+    Pipeline(db, vs_id, ScriptedDetector(script)).process([blank(now), blank(now + 1.1)])
+
+
+def test_short_count_keeps_pilot_on_zone_with_widening_search(client, make, db, monkeypatch):
+    site, cfg, atom = flyable_site(client, make, db)
+    _expect_everywhere(monkeypatch, cfg)
+    body = start(client, site, atom).json()
+    pid, vs = body["patrol_id"], uuid.UUID(body["video_source_id"])
+    ins = _scan(client, site, pid)
+    assert ins["kind"] == "scan" and ins["fly"] is None  # no station point set and nothing flown yet
+    _two_walkers(db, vs)
+    done = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done", json={}).json()
+    res = done["result"]
+    assert (res["seen"], res["expected"], res["missing"]) == (2, 3, 1)
+    assert res["last_known"][0]["group_label"] == "G-1" and res["last_known"][0]["lon"] is None  # no GPS fix
+    ring1 = done["search"]
+    assert ring1["kind"] == "search" and ring1["zone_id"] == ins["zone_id"] and ring1["target"] == ins["target"]
+    assert ring1["search"]["ring"] == 1 and ring1["search"]["radius_m"] == 50 and ring1["search"]["missing"] == 1
+    pts = ring1["search"]["points"]
+    assert [p["compass"] for p in pts] == ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    assert all(abs(distance_m(ins["target"][1], ins["target"][0], p["lat"], p["lon"]) - 50) < 1 for p in pts)
+    # The planner keeps the pilot here: the next instruction is the search, not another zone.
+    nxt = client.get(f"/app/v1/sites/{site.id}/planner/next", params={"patrol_id": pid}).json()["instruction"]
+    assert nxt["instruction_id"] == ring1["instruction_id"]
+    # Ring 1: one person seen. Ring 2 is twice as wide and says what ring 1 saw.
+    r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/start", json={})
+    assert r.status_code == 200, r.text
+    Pipeline(db, vs, ScriptedDetector([[Detection("person", 0.9, (300, 300, 340, 400))]])).process(
+        [blank(time.time())])
+    r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/done", json={}).json()
+    assert r["ring"] == {"ring": 1, "people_seen": 1, "missing": 1} and r["stopped"] is None
+    ring2 = r["search"]
+    assert ring2["search"]["ring"] == 2 and ring2["search"]["radius_m"] == 100
+    assert ring2["search"]["previous_ring_seen"] == 1 and ring2["scan_s"] > ring1["scan_s"]
+    # Found them: the search ends and the planner moves on to another zone.
+    f = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring2['instruction_id']}/found")
+    assert f.status_code == 200 and f.json() == {"status": "found"}
+    assert client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring2['instruction_id']}/found"
+                       ).status_code == 409
+    nxt = client.get(f"/app/v1/sites/{site.id}/planner/next", params={"patrol_id": pid}).json()["instruction"]
+    assert nxt["kind"] == "scan" and nxt["zone_id"] != ins["zone_id"]
+    assert db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.dedup_key.like("search_unresolved:%"))
+                      ).all() == []
+
+
+def test_search_stopped_or_out_of_battery_warns_control_room(client, make, db, monkeypatch):
+    site, cfg, atom = flyable_site(client, make, db)
+    _expect_everywhere(monkeypatch, cfg)
+    body = start(client, site, atom).json()
+    pid = body["patrol_id"]
+    ins = _scan(client, site, pid)
+    ring1 = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ins['instruction_id']}/done",
+                        json={}).json()["search"]
+    assert ring1["search"]["missing"] == 3  # nobody seen at all
+    # Battery down to 15 %: after this ring there is no time for a wider one.
+    client.post(f"/app/v1/sites/{site.id}/patrols/{pid}/battery", json={"pct": 15})
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/start", json={})
+    r = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring1['instruction_id']}/done", json={}).json()
+    assert r["search"] is None and "return and land" in r["stopped"]
+    a = db.scalars(select(Alert).where(Alert.site_id == site.id, Alert.dedup_key.like("search_unresolved:%"))).one()
+    assert a.rule == "A5" and "battery low" in a.title and "3 people still not seen" in a.title and a.geom is not None
+    # A pilot stopping a search by hand also warns (same zone: the same alert is refreshed, not duplicated).
+    client.post(f"/app/v1/sites/{site.id}/patrols/{pid}/battery", json={"pct": 100})
+    nxt = client.get(f"/app/v1/sites/{site.id}/planner/next", params={"patrol_id": pid}).json()["instruction"]
+    client.post(f"/app/v1/sites/{site.id}/planner/instructions/{nxt['instruction_id']}/start", json={})
+    ring = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{nxt['instruction_id']}/done",
+                       json={}).json()["search"]
+    s = client.post(f"/app/v1/sites/{site.id}/planner/instructions/{ring['instruction_id']}/skip",
+                    json={"reason": "Cloud came down"})
+    assert s.status_code == 200
+    db.expire_all()
+    titles = [x.title for x in db.scalars(select(Alert).where(Alert.dedup_key.like("search_unresolved:%"),
+                                                               Alert.site_id == site.id)).all()]
+    assert any("Cloud came down" in t for t in titles)
+
+
+def test_leads_show_possible_falls_with_bearing_and_take_pilot_answers(client, make, db):
+    from tt_server.models.operations import DetectionLabel
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    pid, vs = body["patrol_id"], uuid.UUID(body["video_source_id"])
+    ins = _scan(client, site, pid)
+    Pipeline(db, vs, ScriptedDetector([[Detection("person_lying", 0.8, (100, 100, 200, 140)),
+                                        Detection("person_lying", 0.35, (600, 100, 700, 140))]])).process(
+        [blank(time.time())])
+    got = client.get(f"/app/v1/sites/{site.id}/patrols/{pid}/leads").json()
+    assert got["from"]["from"] == "scan_point"
+    kinds = sorted((x["kind"], x["type"]) for x in got["leads"])
+    # The confident one raised a fall alert; the unsure one (below the alert threshold) still gets a card.
+    assert kinds == [("alert", "fall"), ("observation", "fall")]
+    for x in got["leads"]:
+        assert x["fly"] is not None and 0 <= x["fly"]["bearing_deg"] < 360 and x["fly"]["compass"]
+    alert_lead = next(x for x in got["leads"] if x["kind"] == "alert")
+    obs_lead = next(x for x in got["leads"] if x["kind"] == "observation")
+    url = f"/app/v1/sites/{site.id}/patrols/{pid}/leads"
+    r = client.post(f"{url}/{obs_lead['id']}/answer", json={"kind": "observation", "answer": "not_here"})
+    assert r.status_code == 201 and r.json()["label"] == "unsure"
+    r = client.post(f"{url}/{alert_lead['id']}/answer", json={"kind": "alert", "answer": "found"})
+    assert r.status_code == 201 and r.json()["label"] == "correct"
+    assert client.get(url).json()["leads"] == []
+    labs = db.scalars(select(DetectionLabel).where(DetectionLabel.site_id == site.id)).all()
+    assert sorted(lab.note for lab in labs) == ["pilot: found them here", "pilot: not at this spot"]
+    assert client.post(f"{url}/{uuid.uuid4()}/answer", json={"kind": "alert", "answer": "found"}).status_code == 404
+    # The alert stays open for the control room to close.
+    assert db.get(Alert, uuid.UUID(alert_lead["id"])).status == "open"
+    assert ins["kind"] == "scan"
+
+
+def test_last_known_position_and_bearing(client, make, db):
+    from tt_server.aerial import search
+    from .test_rules import add_fix, at, started_group
+    site, cfg, trek, gid, *_ = started_group(client, make, db)
+    add_fix(db, site, gid, 10, 75.7050, 13.2002)
+    origin = {"lat": 13.2002, "lon": 75.7000}
+    got = search.last_known(db, [{"group_id": gid, "code": "G-1", "people": 2}], at(20), origin)
+    assert got[0]["age_min"] == 10 and got[0]["fly"]["compass"] == "E"
+    assert 530 < got[0]["fly"]["distance_m"] < 560 and 88 <= got[0]["fly"]["bearing_deg"] <= 91
+    assert search.last_known(db, [{"group_id": gid, "code": "G-1", "people": 2}], at(200), origin)[0]["lon"] is None
+    assert search.compass(359) == "N" and search.compass(200) == "S" and search.ring_radius_m(9) == 400

@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .. import audit, weather
-from ..aerial import planner
+from ..aerial import planner, search
 from ..aerial.patrols import (Blocked, current_conditions, drone_stream_code, end_patrol, new_live_source, short_stream_url,
                               start_checks, stream_addresses,
                               weather_problems)
@@ -30,7 +30,7 @@ from ..models.operations import (
     Drone, Evidence, Observation, Patrol, Pilot, PlannerInstruction, Upload, VideoSource, ZoneCheck)
 from ..models.platform import AuthSession, Site, User
 from ..perception import overlay
-from ..perception.checks import COVERAGE, manual_check, zone_check_for_instruction
+from ..perception.checks import COVERAGE, a1_conf, count_tracks, manual_check, zone_check_for_instruction
 from ..perception.frames import capture_args
 from ..perception.uploads import upload_dir
 from ..perception.zones import zone_statuses
@@ -368,17 +368,77 @@ class DoneIn(Strict):
 
 @router.post("/planner/instructions/{ins_id}/done")
 def scan_done(site_id: uuid.UUID, ins_id: uuid.UUID, body: DoneIn, db: Session = Depends(get_session),
-              _: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+              p: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """Ends a scan. A zone scan returns "found X of Y expected"; if people are missing, the pilot is kept on the zone
+    with a widening search (ring 1 at once). A finished search ring returns how many people the AI saw on it and the
+    next, wider ring, unless the battery estimate says to come back."""
     ins, pt = _instruction(db, site_id, ins_id)
     if ins.status != "scanning":
         raise problem(409, "wrong_state", "Start the scan first")
-    ins.status, ins.done_at, ins.coverage_fraction = "done", _now(), COVERAGE[body.coverage]
+    now = _now()
+    ins.status, ins.done_at, ins.coverage_fraction = "done", now, COVERAGE[body.coverage]
     db.flush()
+    if ins.kind == "search":
+        return _ring_done(db, ins, pt, p, now)
     zc = zone_check_for_instruction(db, ins)
+    result = search_ins = None
+    if zc is not None:
+        status = next((z for z in zone_statuses(db, site_id, now) if z["zone_id"] == ins.zone_id), None) or {}
+        expected = status.get("expected", 0)
+        missing = max(expected - zc.people_count, 0)
+        origin = search.drone_origin(db, pt, now)
+        result = {"zone": status.get("label", ""), "seen": zc.people_count, "expected": expected,
+                  "missing": missing, "coverage_fraction": zc.coverage_fraction,
+                  "groups": [{"group_label": g["code"], "count": g["people"]} for g in status.get("groups", [])],
+                  "last_known": search.last_known(db, status.get("groups", []), now, origin) if missing else []}
+        if missing:
+            search_ins = search.start_search(db, pt, ins, missing, result["last_known"], now)
+            audit.record(db, action="search.start", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                         entity="planner_instruction", entity_id=str(search_ins.id),
+                         payload={"zone_id": str(ins.zone_id), "seen": zc.people_count, "expected": expected})
     db.commit()
     return {"zone_check": {"zone_id": zc.zone_id, "people_count": zc.people_count,
                            "coverage_fraction": zc.coverage_fraction, "checked_at": zc.checked_at} if zc else None,
-            "note": None if zc else "Not counted: the drone was not at the instructed point. Tag the zone by hand."}
+            "note": None if zc else "Not counted: the drone was not at the instructed point. Tag the zone by hand.",
+            "result": result,
+            "search": planner.as_dict(db, search_ins, pt, now) if search_ins is not None else None}
+
+
+def _ring_done(db: Session, ins: PlannerInstruction, pt: Patrol, p: Principal, now: datetime) -> dict:
+    conf = a1_conf(db, pt.site_id)
+    ins.people_seen = count_tracks(list(db.scalars(select(Observation).where(
+        Observation.instruction_id == ins.id, Observation.cls == "person", Observation.confidence >= conf)).all()))
+    label = next((z["label"] for z in zone_statuses(db, pt.site_id, now) if z["zone_id"] == ins.zone_id), "")
+    audit.record(db, action="search.ring_done", actor_kind="user", actor_id=str(p.user_id), site_id=pt.site_id,
+                 entity="planner_instruction", entity_id=str(ins.id),
+                 payload={"ring": ins.search_ring, "people_seen": ins.people_seen})
+    nxt = search.next_ring(db, ins)
+    lon, lat = search.target_of(db, nxt)
+    advice = planner.battery_advice(db, pt, (lon, lat), nxt.scan_s, now)
+    stopped = None
+    if advice["return_now"]:
+        nxt.status, nxt.done_at, nxt.skip_reason = "skipped", now, "battery"
+        search.unresolved(db, pt, ins, label, "battery low", now)
+        stopped = advice["reason"]
+    db.commit()
+    return {"zone_check": None, "note": None,
+            "ring": {"ring": ins.search_ring, "people_seen": ins.people_seen, "missing": ins.missing},
+            "search": None if stopped else planner.as_dict(db, nxt, pt, now), "stopped": stopped}
+
+
+@router.post("/planner/instructions/{ins_id}/found")
+def search_found(site_id: uuid.UUID, ins_id: uuid.UUID, db: Session = Depends(get_session),
+                 p: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """The pilot found the missing people: the search ends and the planner moves on."""
+    ins, pt = _instruction(db, site_id, ins_id)
+    if ins.kind != "search" or ins.status not in ("issued", "scanning"):
+        raise problem(409, "wrong_state", "There is no search running here")
+    ins.status, ins.done_at, ins.skip_reason = "done", _now(), "found"
+    audit.record(db, action="search.found", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="planner_instruction", entity_id=str(ins.id),
+                 payload={"zone_id": str(ins.zone_id), "ring": ins.search_ring, "missing": ins.missing})
+    db.commit()
+    return {"status": "found"}
 
 
 class SkipIn(Strict):
@@ -387,13 +447,49 @@ class SkipIn(Strict):
 
 @router.post("/planner/instructions/{ins_id}/skip")
 def scan_skip(site_id: uuid.UUID, ins_id: uuid.UUID, body: SkipIn, db: Session = Depends(get_session),
-              _: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+              p: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """Skips a scan, or stops a search. A search stopped before the people were found warns the control room."""
     ins, pt = _instruction(db, site_id, ins_id)
     if ins.status not in ("issued", "scanning"):
         raise problem(409, "wrong_state", "This scan has already finished")
-    ins.status, ins.skip_reason, ins.done_at = "skipped", body.reason, _now()
+    now = _now()
+    ins.status, ins.skip_reason, ins.done_at = "skipped", body.reason, now
+    if ins.kind == "search":
+        label = next((z["label"] for z in zone_statuses(db, site_id, now) if z["zone_id"] == ins.zone_id), "")
+        search.unresolved(db, pt, ins, label, body.reason, now)
+        audit.record(db, action="search.stop", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                     entity="planner_instruction", entity_id=str(ins.id),
+                     payload={"reason": body.reason, "ring": ins.search_ring})
     db.commit()
     return {"status": "skipped"}
+
+
+@router.get("/patrols/{patrol_id}/leads")
+def patrol_leads(site_id: uuid.UUID, patrol_id: uuid.UUID, db: Session = Depends(get_session),
+                 _: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """Places worth flying to (possible falls, a group seen apart), with bearing and distance from the drone."""
+    pt = _patrol(db, site_id, patrol_id)
+    return search.leads(db, pt, _now())
+
+
+class LeadAnswerIn(Strict):
+    kind: Literal["alert", "observation"]
+    answer: Literal["found", "not_here"]
+
+
+@router.post("/patrols/{patrol_id}/leads/{lead_id}/answer", status_code=201)
+def answer_lead(site_id: uuid.UUID, patrol_id: uuid.UUID, lead_id: uuid.UUID, body: LeadAnswerIn,
+                db: Session = Depends(get_session), p: Principal = Depends(require_any("patrol.fly", "alert.handle"))):
+    """"Found them" or "Not here, keep searching". Kept as a label on the detection; the alert itself stays for the
+    control room to close."""
+    pt = _patrol(db, site_id, patrol_id)
+    lab = search.answer_lead(db, pt, body.kind, lead_id, body.answer, p.user_id)
+    if lab is None:
+        raise problem(404, "not_found", "Lead not found")
+    audit.record(db, action=f"lead.{body.answer}", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity=body.kind, entity_id=str(lead_id), payload={"patrol_id": str(pt.id)})
+    db.commit()
+    return {"id": lab.id, "label": lab.label}
 
 
 class ManualCheckIn(Strict):

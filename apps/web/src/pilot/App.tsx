@@ -4,11 +4,12 @@ import { ApiError, api, siteUrl } from '../shared/api';
 import { hhmm, usePoll, useStored } from '../shared/hooks';
 import { StatusBanner } from '../shared/StatusBanner';
 import { Login } from '../shared/Login';
-import type { DroneDto, Instruction, Me, NoFly, PatrolDto, PatrolStart, SiteRef, UploadDto } from '../shared/types';
+import type { DroneDto, Fly, Instruction, LastKnown, LeadDto, Me, NoFly, PatrolDto, PatrolStart, ScanDone, SiteRef, UploadDto, VideoSourceDto } from '../shared/types';
 import { NO_DRONE_REASON } from '../shared/types';
 import { tusUpload } from '../shared/tus';
 import { t, tx } from '../shared/i18n';
 import { LanguagePicker } from '../shared/Language';
+import { LiveVideo } from '../shared/LiveVideo';
 
 /** Pilot web page (T-TD-10): start a patrol, follow the next instruction, press Start scan, upload footage.
  *  Works on a phone, tablet or laptop over the site Wi-Fi. */
@@ -307,6 +308,9 @@ function StreamSetup({ siteId, start: given, live }: { siteId: string; start: Pa
 function Flying({ siteId, start, patrol, reload, onEnd }: { siteId: string; start: PatrolStart; patrol: PatrolDto; reload: () => void; onEnd: () => void }) {
   const next = usePoll<{ instruction: Instruction | null; battery: PatrolDto['battery'] }>(siteUrl(siteId, `/planner/next?patrol_id=${patrol.id}`), 5000);
   const live = patrol.video_sources.some((v) => v.status === 'live');
+  // The stream from the controller, else a capture on the station (boxes only there: no picture to send back).
+  const running = patrol.video_sources.filter((v) => v.status !== 'ended');
+  const source = running.find((v) => v.kind.startsWith('live')) ?? running[0] ?? null;
   const battery = next.data?.instruction?.battery ?? next.data?.battery ?? patrol.battery;
   const [confirmEnd, setConfirmEnd] = useState(false);
   return (
@@ -319,6 +323,8 @@ function Flying({ siteId, start, patrol, reload, onEnd }: { siteId: string; star
       </div>
       {battery?.return_now && <div className="attention" role="alert"><strong>{battery.reason}</strong></div>}
       <StreamSetup siteId={siteId} start={start} live={live} />
+      {source && <PilotView siteId={siteId} source={source} />}
+      <Leads siteId={siteId} patrolId={patrol.id} />
       <InstructionCard siteId={siteId} ins={next.data?.instruction ?? null} loading={!next.data} onChange={() => { void next.reload(); reload(); }} />
       <BatteryUpdate siteId={siteId} patrolId={patrol.id} onDone={() => void next.reload()} />
       <Uploads siteId={siteId} patrolId={patrol.id} />
@@ -332,90 +338,270 @@ function Flying({ siteId, start, patrol, reload, onEnd }: { siteId: string; star
   );
 }
 
+const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+/** "320 m NE (45°)": from where the drone last was. */
+const AT_POINT_M = 15;
+function flyText(f: Fly): string {
+  if (Math.round(f.distance_m) <= AT_POINT_M) return t('the drone is already here');
+  return t('{distance} {compass} ({deg}°) from the drone', { distance: km(f.distance_m), compass: f.compass, deg: f.bearing_deg });
+}
+const peopleText = (n: number) => (n === 1 ? t('1 person') : t('{n} people', { n }));
+
+type ViewMode = 'video' | 'boxes' | 'off';
+
+/** What the AI sees, small and a few seconds behind the controller's own screen. The pilot flies with DJI Fly; this is
+ *  only to see what the AI found. "Boxes only" draws the AI boxes without the picture, to spare the phone's data. */
+function PilotView({ siteId, source }: { siteId: string; source: VideoSourceDto }) {
+  const [mode, setMode] = useStored<ViewMode>('tt.pilot.view', 'video');
+  const modes: [ViewMode, string][] = [['video', tx('Video and boxes')], ['boxes', tx('Boxes only (saves data)')], ['off', tx('Hide')]];
+  const empty = source.status !== 'live' ? (source.status === 'stalled' ? t('Video stopped arriving') : t('Waiting for the drone video'))
+    : mode === 'boxes' ? t('Boxes only: no picture, to save data.') : t('Picture not playing here; the AI boxes still show.');
+  return (
+    <Card title={t('What the AI sees')}>
+      <div className="stack">
+        <p className="muted text-small">{t('A few seconds behind DJI Fly. Keep flying with DJI Fly; use this to see what the AI found.')}</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {modes.map(([m, label]) => <Button key={m} size="sm" variant={mode === m ? 'primary' : 'ghost'} aria-pressed={mode === m} onClick={() => setMode(m)}>{t(label)}</Button>)}
+        </div>
+        {mode !== 'off' && (
+          <div className="pilot-view">
+            <LiveVideo siteId={siteId} source={source} picture={mode === 'video'} compact emptyText={empty}
+              countLabel={(n) => t('{n} in view', { n })} />
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** Places worth flying to: a possible fall, or a group seen apart. Nearest first. */
+function Leads({ siteId, patrolId }: { siteId: string; patrolId: string }) {
+  const leads = usePoll<{ leads: LeadDto[] }>(siteUrl(siteId, `/patrols/${patrolId}/leads`), 5000);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function answer(l: LeadDto, a: 'found' | 'not_here') {
+    setBusy(l.id); setMsg(null);
+    try {
+      await api(siteUrl(siteId, `/patrols/${patrolId}/leads/${l.id}/answer`), { method: 'POST', json: { kind: l.kind, answer: a } });
+      setMsg(a === 'found' ? t('Thank you. The control room can see you found them.') : t('Noted. Keep searching; the control room can see it.'));
+      void leads.reload();
+    } catch (e) { setMsg((e as ApiError).problem.title); } finally { setBusy(null); }
+  }
+  const list = leads.data?.leads ?? [];
+  if (list.length === 0) return msg ? <p className="notice is-ok">{msg}</p> : null;
+  return (
+    <section className="stack" aria-live="polite">
+      <div className="attention" role="alert"><strong>{list.length === 1 ? t('1 place to check') : t('{n} places to check', { n: list.length })}</strong></div>
+      {msg && <p className="notice is-ok">{msg}</p>}
+      {list.map((l) => (
+        <div key={l.id} className="lead">
+          <div className="row-between">
+            <strong>{l.type === 'fall' ? t('Possible person lying down') : t('Someone away from their group')}</strong>
+            <span className="text-small muted">{hhmm(l.at)}{l.confidence != null ? ` · ${Math.round(l.confidence * 100)}%` : ''}</span>
+          </div>
+          {l.fly ? <p className="fly">{t('Fly here:')} {flyText(l.fly)}</p> : <p className="muted">{t('No position for this one: look in the zone it was seen in.')}</p>}
+          {l.lat != null && l.lon != null && <p className="text-small">{t('Point:')} <span className="mono">{l.lat.toFixed(5)}, {l.lon.toFixed(5)}</span></p>}
+          {l.evidence_id && <img src={siteUrl(siteId, `/evidence/${l.evidence_id}`)} alt={t('What the AI saw')} loading="lazy" />}
+          <div className="row">
+            <Button variant="primary" block loading={busy === l.id} onClick={() => answer(l, 'found')}>{t('Found them')}</Button>
+            <Button block loading={busy === l.id} onClick={() => answer(l, 'not_here')}>{t('Not here, keep searching')}</Button>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function LastKnownList({ rows }: { rows: LastKnown[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="list">
+      {rows.map((k) => (
+        <li key={k.group_label} className="stack" style={{ alignItems: 'flex-start' }}>
+          <strong>{t('{group} ({n}) last known position', { group: k.group_label, n: k.people })}</strong>
+          {k.lat == null || k.lon == null ? <span className="text-small">{t('No recent GPS position from this group.')}</span> : (
+            <span className="text-small">
+              <span className="mono">{k.lat.toFixed(5)}, {k.lon.toFixed(5)}</span> · {t('{n} min ago', { n: k.age_min ?? 0 })}
+              {k.fly && <> · <strong>{flyText(k.fly)}</strong></>}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The result of the last scan or search ring, kept on screen until the next one. */
+function Outcome({ r, zone }: { r: ScanDone; zone: string }) {
+  if (r.ring) {
+    return (
+      <div className="stack">
+        <p className={r.ring.people_seen > 0 ? 'notice is-ok' : 'notice'}>
+          {t('Ring {ring}: the AI saw {people}.', { ring: r.ring.ring, people: peopleText(r.ring.people_seen) })}
+          {r.ring.people_seen > 0 ? ` ${t('Check the video: if they are the missing people, press Found them.')}` : ''}
+        </p>
+        {r.stopped && <div className="attention" role="alert"><strong>{t('Search stopped: {reason}', { reason: r.stopped })}</strong>{t('The control room has been told who is still not seen.')}</div>}
+      </div>
+    );
+  }
+  if (!r.result) return r.note ? <p className="notice">{r.note}</p> : null;
+  const res = r.result;
+  if (res.missing > 0) {
+    return (
+      <div className="attention" role="alert">
+        <strong style={{ fontSize: 20 }}>{t('Found {seen} of {expected} expected in {zone}.', { seen: res.seen, expected: res.expected, zone: res.zone || zone })}</strong>
+        <strong>{res.missing === 1 ? t('1 person not seen. Stay here and search.') : t('{n} people not seen. Stay here and search.', { n: res.missing })}</strong>
+        <LastKnownList rows={res.last_known} />
+      </div>
+    );
+  }
+  return <p className="notice is-ok"><strong>{res.expected > 0 ? t('Found {seen} of {expected} expected in {zone}.', { seen: res.seen, expected: res.expected, zone: res.zone || zone }) : t('{zone}: {people} seen, nobody expected.', { zone: res.zone || zone, people: peopleText(res.seen) })}</strong></p>;
+}
+
 // Sent to the station in English (they appear in the record); shown in the screen's language.
 const SKIP_REASONS = [tx('Battery low'), tx('Obstacle or no safe route'), tx('Wind or rain'), tx('People below (not safe to fly over)'), tx('Lost video')];
+const STOP_REASONS = [tx('Battery low'), tx('Wind or rain'), tx('Lost video'), tx('Ground team has taken over')];
 
 function InstructionCard({ siteId, ins, loading, onChange }: { siteId: string; ins: Instruction | null; loading: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'coverage' | 'skip'>('idle');
   const [result, setResult] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<{ r: ScanDone; zone: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   useEffect(() => { setPhase('idle'); }, [ins?.instruction_id]);
 
-  async function act(path: string, json: unknown, msg?: (r: any) => string) {
+  async function act(path: string, json: unknown, msg?: (r: any) => string | null) {
     if (!ins) return;
     setBusy(true); setError(null);
     try {
       const r = await api(siteUrl(siteId, `/planner/instructions/${ins.instruction_id}/${path}`), { method: 'POST', json });
+      if (path === 'done') { setOutcome({ r: r as ScanDone, zone: ins.zone }); setResult(null); } else { setOutcome(null); }
       if (msg) setResult(msg(r));
       setPhase('idle');
       onChange();
     } catch (e) { setError((e as ApiError).problem.title); } finally { setBusy(false); }
   }
   if (loading) return <Card><Skeleton lines={5} /></Card>;
-  if (!ins) return <Card><EmptyState icon="check" title={t('No zone needs a check right now')} text={t("Every zone has a recent check, or drone checks aren't possible. This refreshes by itself.")} /></Card>;
+  const top = <>{outcome && <Outcome r={outcome.r} zone={outcome.zone} />}{result && <p className="notice is-ok">{result}</p>}</>;
+  if (!ins) return <div className="stack">{top}<Card><EmptyState icon="check" title={t('No zone needs a check right now')} text={t("Every zone has a recent check, or drone checks aren't possible. This refreshes by itself.")} /></Card></div>;
   const left = ins.scan_started_at ? Math.max(0, ins.scan_s - Math.round((now - new Date(ins.scan_started_at).getTime()) / 1000)) : ins.scan_s;
   const [lon, lat] = ins.target;
-  return (
-    <section className="instruction" aria-live="polite">
-      {result && <p className="notice is-ok">{result}</p>}
-      <div className="row-between">
-        <div>
-          <p className="muted text-small">{ins.status === 'scanning' ? t('Scanning') : t('Next check')}</p>
-          <p className="instruction-zone">{ins.zone}</p>
-        </div>
-        {ins.status === 'scanning' && <Badge tone="warning" icon="timer">{left > 0 ? t('{n} s left', { n: left }) : t('Time up')}</Badge>}
+  const search = ins.kind === 'search' ? ins.search : undefined;
+  const timer = ins.status === 'scanning' && <Badge tone="warning" icon="timer">{left > 0 ? t('{n} s left', { n: left }) : t('Time up')}</Badge>;
+
+  if (search) {
+    return (
+      <div className="stack">
+        {top}
+        <section className="instruction" aria-live="polite">
+          <div className="row-between">
+            <div>
+              <p className="muted text-small">{t('Search, ring {ring}', { ring: search.ring })}</p>
+              <p className="instruction-zone">{search.missing === 1 ? t('{zone}: 1 person not seen', { zone: ins.zone }) : t('{zone}: {n} people not seen', { zone: ins.zone, n: search.missing })}</p>
+            </div>
+            {timer}
+          </div>
+          <p>{t('Fly a circle of {r} m round the point below, camera pointing outwards, stopping at each compass point. Each ring is wider than the last.', { r: Math.round(search.radius_m) })}</p>
+          {search.previous_ring_seen != null && <p className="text-small muted">{t('Last ring: the AI saw {people}.', { people: peopleText(search.previous_ring_seen) })}</p>}
+          <dl className="facts">
+            <div><dt>{t('Circle')}</dt><dd>{Math.round(search.radius_m)} m</dd></div>
+            <div><dt>{t('Height')}</dt><dd>{Math.round(ins.alt_m)} m</dd></div>
+            <div><dt>{t('Ring time')}</dt><dd>{ins.scan_s} s</dd></div>
+          </dl>
+          {ins.fly && <p className="fly">{t('Centre:')} {flyText(ins.fly)}</p>}
+          <p className="text-small">{t('Centre point:')} <span className="mono">{lat.toFixed(5)}, {lon.toFixed(5)}</span></p>
+          <details>
+            <summary className="text-small">{t('The eight points of this ring')}</summary>
+            <ul className="list">{search.points.map((p) => <li key={p.compass} className="text-small"><strong>{p.compass}</strong><span className="mono">{p.lat.toFixed(5)}, {p.lon.toFixed(5)}</span></li>)}</ul>
+          </details>
+          <LastKnownList rows={search.last_known} />
+          {error && <p className="notice is-error" role="alert">{error}</p>}
+          {phase === 'idle' && (
+            <div className="stack">
+              {ins.status === 'issued' && <Button variant="primary" block className="btn-xl" loading={busy} onClick={() => act('start', { at_instructed_point: true })}>{t('Start ring {ring}', { ring: search.ring })}</Button>}
+              {ins.status === 'scanning' && <Button variant="primary" block className="btn-xl" loading={busy} onClick={() => act('done', { coverage: 'most' })}>{t('Ring done: go wider')}</Button>}
+              <div className="row">
+                <Button block loading={busy} onClick={() => act('found', undefined, () => t('Search ended: found them.'))}>{t('Found them')}</Button>
+                <Button block variant="ghost" onClick={() => setPhase('skip')}>{t('Stop search')}</Button>
+              </div>
+            </div>
+          )}
+          {phase === 'skip' && (
+            <div className="stack">
+              <p className="field-label">{t('Why stop the search? The control room will be told who is still not seen.')}</p>
+              <div className="choice">
+                {STOP_REASONS.map((r) => <Button key={r} loading={busy} onClick={() => act('skip', { reason: r }, () => t('Search stopped: {reason}', { reason: t(r) }))}>{t(r)}</Button>)}
+              </div>
+              <Button variant="ghost" onClick={() => setPhase('idle')}>{t('Back')}</Button>
+            </div>
+          )}
+        </section>
       </div>
-      <dl className="facts">
-        <div><dt>{t('Height')}</dt><dd>{Math.round(ins.alt_m)} m</dd></div>
-        <div><dt>{t('Camera')}</dt><dd>{t('{n}° down', { n: Math.abs(Math.round(ins.pitch_deg)) })}</dd></div>
-        <div><dt>{t('Scan for')}</dt><dd>{ins.scan_s} s</dd></div>
-        <div><dt>{t('Expected')}</dt><dd>{ins.expected_total === 1 ? t('1 person') : t('{n} people', { n: ins.expected_total })}</dd></div>
-      </dl>
-      <p className="text-small">{t('Point:')} <span className="mono">{lat.toFixed(5)}, {lon.toFixed(5)}</span>
-        {ins.expected.length > 0 && <> · {t('Groups:')} {ins.expected.map((g) => `${g.group_label} (${g.count})`).join(', ')}</>}
-      </p>
-      {error && <p className="notice is-error" role="alert">{error}</p>}
-      {ins.status === 'issued' && phase === 'idle' && (
-        <div className="stack">
-          <Button variant="primary" block className="btn-xl" loading={busy} onClick={() => act('start', { at_instructed_point: true })}>{t('Start scan')}</Button>
-          <div className="row">
-            <Button block onClick={() => act('start', { at_instructed_point: false })}>{t("I'm elsewhere: scan here")}</Button>
-            <Button block variant="ghost" onClick={() => setPhase('skip')}>{t('Skip zone')}</Button>
+    );
+  }
+
+  return (
+    <div className="stack">
+      {top}
+      <section className="instruction" aria-live="polite">
+        <div className="row-between">
+          <div>
+            <p className="muted text-small">{ins.status === 'scanning' ? t('Scanning') : t('Next check')}</p>
+            <p className="instruction-zone">{ins.zone}</p>
           </div>
+          {timer}
         </div>
-      )}
-      {ins.status === 'scanning' && phase === 'idle' && (
-        <div className="stack">
-          {ins.at_instructed_point === false && <p className="notice">{t("You're not at the instructed point: sightings won't be counted for this zone. The operator can tag them.")}</p>}
-          <Button variant="primary" block className="btn-xl" onClick={() => setPhase('coverage')}>{t('Scan done')}</Button>
-          <Button variant="ghost" onClick={() => setPhase('skip')}>{t('Stop and skip')}</Button>
-        </div>
-      )}
-      {phase === 'coverage' && (
-        <div className="stack">
-          <p className="field-label">{t('How much of {zone} did the camera see?', { zone: ins.zone })}</p>
-          <div className="choice">
-            {([['whole', tx('The whole zone')], ['most', tx('Most of it')], ['part', tx('Only part')]] as const).map(([v, l]) => (
-              <Button key={v} className="btn-xl" loading={busy} onClick={() => act('done', { coverage: v }, (r) => r.zone_check
-                ? t('{zone} checked: {n} seen, {m} expected.', { zone: ins.zone, n: r.zone_check.people_count, m: ins.expected_total }) : r.note)}>{t(l)}</Button>
-            ))}
+        <dl className="facts">
+          <div><dt>{t('Height')}</dt><dd>{Math.round(ins.alt_m)} m</dd></div>
+          <div><dt>{t('Camera')}</dt><dd>{t('{n}° down', { n: Math.abs(Math.round(ins.pitch_deg)) })}</dd></div>
+          <div><dt>{t('Scan for')}</dt><dd>{ins.scan_s} s</dd></div>
+          <div><dt>{t('Expected')}</dt><dd>{peopleText(ins.expected_total)}</dd></div>
+        </dl>
+        {ins.fly && <p className="fly">{flyText(ins.fly)}</p>}
+        <p className="text-small">{t('Point:')} <span className="mono">{lat.toFixed(5)}, {lon.toFixed(5)}</span>
+          {ins.expected.length > 0 && <> · {t('Groups:')} {ins.expected.map((g) => `${g.group_label} (${g.count})`).join(', ')}</>}
+        </p>
+        {error && <p className="notice is-error" role="alert">{error}</p>}
+        {ins.status === 'issued' && phase === 'idle' && (
+          <div className="stack">
+            <Button variant="primary" block className="btn-xl" loading={busy} onClick={() => act('start', { at_instructed_point: true })}>{t('Start scan')}</Button>
+            <div className="row">
+              <Button block onClick={() => act('start', { at_instructed_point: false })}>{t("I'm elsewhere: scan here")}</Button>
+              <Button block variant="ghost" onClick={() => setPhase('skip')}>{t('Skip zone')}</Button>
+            </div>
           </div>
-          <Button variant="ghost" onClick={() => setPhase('idle')}>{t('Back')}</Button>
-        </div>
-      )}
-      {phase === 'skip' && (
-        <div className="stack">
-          <p className="field-label">{t('Why skip {zone}?', { zone: ins.zone })}</p>
-          <div className="choice">
-            {SKIP_REASONS.map((r) => <Button key={r} loading={busy} onClick={() => act('skip', { reason: r }, () => t('{zone} skipped: {reason}.', { zone: ins.zone, reason: t(r) }))}>{t(r)}</Button>)}
+        )}
+        {ins.status === 'scanning' && phase === 'idle' && (
+          <div className="stack">
+            {ins.at_instructed_point === false && <p className="notice">{t("You're not at the instructed point: sightings won't be counted for this zone. The operator can tag them.")}</p>}
+            <Button variant="primary" block className="btn-xl" onClick={() => setPhase('coverage')}>{t('Scan done')}</Button>
+            <Button variant="ghost" onClick={() => setPhase('skip')}>{t('Stop and skip')}</Button>
           </div>
-          <Button variant="ghost" onClick={() => setPhase('idle')}>{t('Back')}</Button>
-        </div>
-      )}
-    </section>
+        )}
+        {phase === 'coverage' && (
+          <div className="stack">
+            <p className="field-label">{t('How much of {zone} did the camera see?', { zone: ins.zone })}</p>
+            <div className="choice">
+              {([['whole', tx('The whole zone')], ['most', tx('Most of it')], ['part', tx('Only part')]] as const).map(([v, l]) => (
+                <Button key={v} className="btn-xl" loading={busy} onClick={() => act('done', { coverage: v })}>{t(l)}</Button>
+              ))}
+            </div>
+            <Button variant="ghost" onClick={() => setPhase('idle')}>{t('Back')}</Button>
+          </div>
+        )}
+        {phase === 'skip' && (
+          <div className="stack">
+            <p className="field-label">{t('Why skip {zone}?', { zone: ins.zone })}</p>
+            <div className="choice">
+              {SKIP_REASONS.map((r) => <Button key={r} loading={busy} onClick={() => act('skip', { reason: r }, () => t('{zone} skipped: {reason}.', { zone: ins.zone, reason: t(r) }))}>{t(r)}</Button>)}
+            </div>
+            <Button variant="ghost" onClick={() => setPhase('idle')}>{t('Back')}</Button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

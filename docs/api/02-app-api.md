@@ -118,8 +118,11 @@ Available on the field station (LAN) **and** the cloud (mobile data). Same contr
 | POST | `/patrols/{id}/end` | `pilot` | End; stream key revoked |
 | GET | `/planner/next?patrol_id=` | `pilot` | Next instruction: zone, target, `alt_m`, `pitch_deg`, `scan_s`, expected groups and counts |
 | POST | `/planner/instructions/{id}/start` | `pilot` | Scan started |
-| POST | `/planner/instructions/{id}/done` | `pilot` | Scan done |
-| POST | `/planner/instructions/{id}/skip` | `pilot` | `{reason}` |
+| POST | `/planner/instructions/{id}/done` | `pilot` | Scan done. A zone scan returns `result` (`seen`, `expected`, `missing`, each group's `last_known` GPS position with bearing and distance from the drone). If people are missing, `search` is ring 1 of a widening search of that zone (50 m, then 100, 200, 400 m round the freshest last known position, else the scan point), and the planner keeps the pilot there. A finished search ring returns `ring.people_seen` and the next ring, or `stopped` when the battery estimate says to come back |
+| POST | `/planner/instructions/{id}/found` | `pilot` | The missing people were found: the search ends (audited `search.found`) |
+| POST | `/planner/instructions/{id}/skip` | `pilot` | `{reason}`. Stopping a search before the people are found, or running out of battery, raises a warning alert (`search_unresolved`) for the control room |
+| GET | `/patrols/{id}/leads` | `pilot` | Places worth flying to, nearest first: open possible-fall (A4) and group-apart (A5) alerts and this patrol's lying-down detections (≥ 0.3), with `fly` = bearing, compass point and distance from the drone's last telemetry, else the last scan point, else the station |
+| POST | `/patrols/{id}/leads/{lead_id}/answer` | `pilot` | `{kind: alert\|observation, answer: found\|not_here}`: kept as a detection label (correct / unsure); the alert stays for the control room to close |
 | POST | `/zones/{zone_id}/manual-check` | `pilot` | Tier 1 manual tag: `{video_source_id, from, to, coverage_fraction, note}` |
 | POST | `/patrols/{id}/missions` | `pilot` | (Phase 2, D64) Build waypoint mission for the next N zones → sent to Pilot Companion for approval |
 

@@ -510,7 +510,10 @@ try {
     await pl.waitForTimeout(1500);
     await pl.getByRole('button', { name: 'Scan done' }).click();
     await pl.getByRole('button', { name: 'The whole zone' }).click();
-    await pl.getByText(/checked: [1-9]\d* seen/).waitFor();
+    // "Found X of Y expected", or "N people seen, nobody expected" when no group is due in the zone now.
+    await pl.getByText(/Found [1-9]\d* of \d+ expected|[1-9]\d* (person|people) seen, nobody expected/).waitFor();
+    await pl.getByText('What the AI sees').waitFor();
+    await snap(pl, `${shots}/pilot-scan-result-phone.png`);
   });
 
   await check('dashboard: drones page shows the live patrol with AI boxes', async () => {

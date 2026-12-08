@@ -5,7 +5,13 @@ import type { OverlayFrame, VideoSourceDto } from './types';
 
 /** Plays a patrol's live video over WebRTC (WHEP through the station) and draws the AI boxes on top. The boxes come
  *  over a WebSocket; when the picture can't play (e.g. on a slow link) the boxes still show on a dark panel. */
-export function LiveVideo({ siteId, source }: { siteId: string; source: VideoSourceDto }) {
+export function LiveVideo({ siteId, source, picture = true, compact = false, emptyText, countLabel }: {
+  siteId: string; source: VideoSourceDto;
+  /** false: boxes only, no video (saves the phone's data and the Wi-Fi). */
+  picture?: boolean;
+  /** For the pilot page: no badge row or note (the page shows its own, translated). */
+  compact?: boolean; emptyText?: string; countLabel?: (n: number) => string;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -13,7 +19,7 @@ export function LiveVideo({ siteId, source }: { siteId: string; source: VideoSou
   const [wsOk, setWsOk] = useState(false);
 
   useEffect(() => {
-    if (!source.kind.startsWith('live') || source.status !== 'live') return;
+    if (!picture || !source.kind.startsWith('live') || source.status !== 'live') return;
     let pc: RTCPeerConnection | null = null;
     let cancelled = false;
     (async () => {
@@ -35,7 +41,7 @@ export function LiveVideo({ siteId, source }: { siteId: string; source: VideoSou
       } catch { /* no picture: the boxes still draw */ }
     })();
     return () => { cancelled = true; pc?.close(); setPlaying(false); };
-  }, [siteId, source.id, source.kind, source.status]);
+  }, [siteId, source.id, source.kind, source.status, picture]);
 
   useEffect(() => {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -87,12 +93,14 @@ export function LiveVideo({ siteId, source }: { siteId: string; source: VideoSou
         <video ref={video} autoPlay muted playsInline aria-label="Live drone video" className={playing ? '' : 'is-hidden'} />
         {!playing && (
           <div className="live-empty">
-            {source.status === 'live' ? 'Picture not playing here; AI boxes still shown' : source.status === 'stalled'
+            {compact ? emptyText : source.status === 'live' ? 'Picture not playing here; AI boxes still shown' : source.status === 'stalled'
               ? 'Video stopped arriving' : 'Waiting for the drone video'}
           </div>
         )}
         <canvas ref={canvas} aria-hidden="true" />
+        {compact && last && countLabel && <span className="live-count">{countLabel(people)}</span>}
       </div>
+      {!compact && <>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <Badge tone={source.status === 'live' ? 'ok' : source.status === 'stalled' ? 'alert' : 'neutral'} icon="drone">
           {source.status === 'live' ? 'Live' : source.status === 'stalled' ? 'Stalled' : source.status === 'ended' ? 'Ended' : 'Waiting'}
@@ -102,6 +110,7 @@ export function LiveVideo({ siteId, source }: { siteId: string; source: VideoSou
         {!wsOk && <Badge tone="warning">Boxes reconnecting</Badge>}
       </div>
       <p className="muted text-small">Dashed boxes have an approximate map position (no telemetry from this drone).</p>
+      </>}
     </div>
   );
 }
