@@ -53,6 +53,17 @@ boxes (`run_detect.py`, `score.py`, kept with the test footage, not in the repos
 **Falls:** the one false fall look (the walking hiker) would no longer raise an alert: it was seen in one look
 only, and the person there was upright.
 
+## Three more clips from the owner (8 Dec 2026, checked after the change)
+
+| Clip | What it shows | Result |
+|---|---|---|
+| Group photo, drone rising and flying back | About 80 people on a lawn | Up close: up to 81 in view. From far away the group is a small patch and the scan count was 60: **too few, by about a quarter**. Before: 370 "tracks" for the same people. |
+| Street procession (portrait video) | A crowd walking and on a cart | Up to 35 in view; scan count 29 (before: 117 tracks). Not counted by hand: too many people. |
+| Phone video indoors | 2 people close up, plus 1–2 people far back in a doorway | Both near people found at 0.93–0.95 and kept (the "giant faint box" filter only drops faint boxes). The small far box was a **real person** in the doorway. One false box: a dark banner beside a man, at 0.53–0.59, confirmed in some frames. |
+
+A stricter limit of 0.6 removed the banner box but lost about 1 in 8 real people in the crowds (81 → 70 up close).
+Too few people in a scan can start a needless search, so 0.55 stays.
+
 ## What it still gets wrong (plainly)
 
 - **It can count too few.** Where the live count is not exactly right it is now always *too low*, never too high:
