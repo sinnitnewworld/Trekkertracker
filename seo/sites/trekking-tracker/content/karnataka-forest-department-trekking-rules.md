@@ -8,7 +8,7 @@ pillar: true
 hub: trekking-rules-india
 short_title: "Karnataka"
 spokes_title: "Karnataka trail guides"
-reviewed: 2026-12-07
+reviewed: 2026-12-08
 image: mist
 image_alt: "Green forested hills with low cloud, typical of Karnataka's trekking country"
 tags: [karnataka, regulation, operators]
@@ -47,6 +47,10 @@ Karnataka Forest Minister Eshwar Khandre released a Standard Operating Procedure
 - Guides carry GPS-enabled walkie-talkies, and trekkers get a mobile app with route maps
 
 [The News Minute](https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails) reported in July 2026 that the Kudremukh Wildlife Division has 16 designated trails, of which 8 have reopened, with the SOP enforced on the first four trails where trekking restarted.
+
+## Trail guides and booking help
+
+Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/) and [Kudremukh](/kudremukh-trek-rules-booking/). For the portal screens, see [how to book on Aranya Vihaara](/aranya-vihaara-trek-booking-guide/).
 
 ## How to book
 
