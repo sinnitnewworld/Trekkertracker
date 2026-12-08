@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from ..models.operations import (Alert, DetectionLabel, Observation, Patrol, PlannerInstruction, TelemetrySample,
                                  VideoSource)
 from ..models.platform import Site
+from ..perception.detector import iou_of
 from ..perception.georef import distance_m
 from ..perception.hazards import FALL
 from ..rules.alerts import Candidate, upsert
@@ -206,11 +207,19 @@ def leads(db: Session, patrol: Patrol, now: datetime) -> dict:
                Observation.confidence >= LEAD_MIN_CONF, Observation.frame_t >= now - LEAD_WINDOW)
         .order_by(Observation.confidence.desc()).limit(200)).all()
     tracks: set = set()
+    places: dict = {}  # video source -> boxes (fractions of the frame) already shown as a card
     for o, lon, lat in obs:
         key = (o.video_source_id, o.track_id if o.track_id is not None else o.id)
         if o.id in done_obs or key in tracks or (o.evidence_id and str(o.evidence_id) in seen_evidence):
             continue
+        # Each fall look (one every ~10 s) gets its own track, so the same person lying in the same place came
+        # back as a new card every look: one card per place in the picture.
+        box = _frac_box(o)
+        if box is not None and any(iou_of(box, b) >= 0.3 for b in places.get(o.video_source_id, [])):
+            continue
         tracks.add(key)
+        if box is not None:
+            places.setdefault(o.video_source_id, []).append(box)
         if lon is None and o.instruction_id is not None:
             lon, lat = target_of(db, db.get(PlannerInstruction, o.instruction_id))
         out.append({"kind": "observation", "id": o.id, "type": "fall", "title": "Possible person lying down",
@@ -219,6 +228,13 @@ def leads(db: Session, patrol: Patrol, now: datetime) -> dict:
                     "error_radius_m": o.error_radius_m, "fly": fly_to(origin, lon, lat)})
     out.sort(key=lambda x: (x["fly"] is None, (x["fly"] or {}).get("distance_m", 0)))
     return {"from": origin, "leads": out[:10]}
+
+
+def _frac_box(o: Observation) -> tuple[float, float, float, float] | None:
+    if not o.bbox_px or not o.frame_w or not o.frame_h:
+        return None
+    x1, y1, x2, y2 = o.bbox_px
+    return (x1 / o.frame_w, y1 / o.frame_h, x2 / o.frame_w, y2 / o.frame_h)
 
 
 def answer_lead(db: Session, patrol: Patrol, kind: str, lead_id: uuid.UUID, answer: str,

@@ -664,3 +664,55 @@ def test_last_known_position_and_bearing(client, make, db):
     assert 530 < got[0]["fly"]["distance_m"] < 560 and 88 <= got[0]["fly"]["bearing_deg"] <= 91
     assert search.last_known(db, [{"group_id": gid, "code": "G-1", "people": 2}], at(200), origin)[0]["lon"] is None
     assert search.compass(359) == "N" and search.compass(200) == "S" and search.ring_radius_m(9) == 400
+
+
+def test_a_scan_counts_people_seen_together_not_tracks(client, make, db):
+    """Seen on the station: 2 people on a sofa, counted as more, because the tracker started new tracks each
+    time it lost someone. The count is now the most people seen together in one frame (for two frames or more)."""
+    from tt_server.perception.checks import count_people
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    vs = uuid.UUID(body["video_source_id"])
+    a, b = (100, 100, 160, 220), (400, 100, 460, 220)
+    moved = (250, 300, 310, 420)  # the camera turned: the same person far from their last box (a new track)
+    script = [[Detection("person", 0.9, a), Detection("person", 0.9, b)],
+              [Detection("person", 0.9, a), Detection("person", 0.9, b)],
+              [Detection("person", 0.9, moved), Detection("person", 0.9, b)],
+              [Detection("person", 0.9, a), Detection("person", 0.9, (700, 300, 760, 420))],
+              [Detection("person", 0.9, a), Detection("person", 0.9, b), Detection("person", 0.5, (900, 10, 950, 60))]]
+    pipe = Pipeline(db, vs, ScriptedDetector(script))
+    t0 = time.time()
+    for i in range(len(script)):
+        pipe.process([blank(t0 + i * 1.4)])
+    obs = db.scalars(select(Observation).where(Observation.video_source_id == vs)).all()
+    assert len({o.track_id for o in obs}) >= 4  # several tracks for two people
+    assert count_people(obs) == 2  # one frame with 3 boxes is not enough to say 3
+    # Five frames a second (a GPU): people are stored from whole frames about once a second, so every stored
+    # frame has both of them and the count holds.
+    fast = Pipeline(db, vs, ScriptedDetector([[Detection("person", 0.9, a), Detection("person", 0.9, b)]] * 10))
+    t1 = t0 + 100
+    for i in range(10):
+        fast.process([blank(t1 + i * 0.2)])
+    later = db.scalars(select(Observation).where(Observation.video_source_id == vs,
+                                                 Observation.frame_t >= datetime.fromtimestamp(t1, UTC))).all()
+    per_frame: dict = {}
+    for o in later:
+        per_frame.setdefault(o.frame_t, set()).add(o.track_id)
+    assert len(per_frame) == 2 and all(len(ids) == 2 for ids in per_frame.values())
+    assert count_people(later) == 2
+
+
+def test_one_card_for_one_person_lying_down(client, make, db):
+    """Each fall look gets its own track; the same person lying in the same place is one card, not one a look."""
+    site, cfg, atom = flyable_site(client, make, db)
+    body = start(client, site, atom).json()
+    pid, vs = body["patrol_id"], uuid.UUID(body["video_source_id"])
+    _scan(client, site, pid)
+    pipe = Pipeline(db, vs, ScriptedDetector([]))
+    t0 = time.time()
+    for i, box in enumerate([(600, 100, 700, 140), (604, 102, 702, 143), (598, 99, 699, 141)]):
+        pipe._frame(blank(t0 + i * 10), [Detection("person_lying", 0.35, box)], late=True)
+    pipe._frame(blank(t0 + 31), [Detection("person_lying", 0.35, (100, 250, 200, 290))], late=True)  # elsewhere
+    db.commit()
+    got = client.get(f"/app/v1/sites/{site.id}/patrols/{pid}/leads").json()["leads"]
+    assert [x["type"] for x in got] == ["fall", "fall"]

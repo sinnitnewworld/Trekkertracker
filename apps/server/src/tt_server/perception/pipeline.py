@@ -20,7 +20,7 @@ from .evidence import save_frame
 from .georef import Placement, Pose, place
 from .tracker import IouTracker
 
-STORE_EVERY_S = 1.0  # one stored observation per track per second; the overlay gets every analysed frame
+STORE_EVERY_S = 1.0  # people are stored from one frame a second (all of that frame); the overlay gets every frame
 
 
 def in_mask(det: Detection, w: int, h: int, rects: list[list[float]]) -> bool:
@@ -59,7 +59,7 @@ class Pipeline:
     pose_at: Callable[[Frame], Pose | None] = lambda f: None
     live: bool = True
     tracker: IouTracker = field(default_factory=IouTracker)
-    _last_store: dict[int, float] = field(default_factory=dict)
+    _last_store_t: float = -1e9
     _first_seen: set[int] = field(default_factory=set)
     stats: dict = field(default_factory=lambda: {"frames": 0, "observations": 0, "latency_ms": []})
 
@@ -94,16 +94,19 @@ class Pipeline:
         ctx = instruction_context(self.db, self.patrol.id, at)
         pose = self.pose_at(f)
         boxes = []
+        store_frame = not late and f.t - self._last_store_t >= 0.9 * STORE_EVERY_S  # 0.9: 1 frame a second, jittery
+        if store_frame:
+            self._last_store_t = f.t
         for d in dets:
             p = self._place(d, f, pose, ctx)
             boxes.append({"bbox": [round(v / (f.width if i % 2 == 0 else f.height), 4)
                                    for i, v in enumerate(d.bbox)],
                           "class": d.cls, "conf": round(d.confidence, 3), "track_id": d.track_id,
                           "approximate": p is not None and p.quality == "coarse"})
-            last = self._last_store.get(d.track_id, -1e9)
-            if f.t - last >= STORE_EVERY_S:
+            # People are stored for whole frames, about one a second, so a scan can be counted by how many are
+            # seen together in one frame (checks.count_people). Falls and other hazards are rare: always stored.
+            if late or d.cls != "person" or store_frame:
                 self._store(d, f, at, p, ctx)
-                self._last_store[d.track_id] = f.t
         self.db.commit()
         now = time.time()
         latency = int((now - f.arrived) * 1000) if f.arrived else None

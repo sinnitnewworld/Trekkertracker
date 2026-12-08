@@ -44,8 +44,25 @@ def best_observations(db: Session, ins: PlannerInstruction, conf: float) -> list
     return uploaded or rows
 
 
-def count_tracks(obs: list[Observation]) -> int:
-    return len({(o.video_source_id, o.track_id) for o in obs})
+def count_people(obs: list[Observation]) -> int:
+    """How many people a scan saw: the most seen together in one frame, held for at least two frames.
+
+    Not the number of tracks: the tracker starts a new track whenever it loses someone (the camera moved, they
+    were hidden for a moment), so one person over a minute's scan can be several tracks, and the count came out
+    too high. People are stored for whole frames (pipeline.STORE_EVERY_S), so a frame's observations are everyone
+    the AI saw in it. "At least two frames" keeps one odd frame (a double box) from raising the count. Several
+    video sources over the same zone show the same people, so the largest of them counts, not their sum.
+    """
+    best = 0
+    by_source: dict = {}
+    for o in obs:
+        by_source.setdefault(o.video_source_id, {}).setdefault(o.frame_t, set()).add(
+            o.track_id if o.track_id is not None else o.id)
+    for frames in by_source.values():
+        counts = sorted((len(ids) for ids in frames.values()), reverse=True)
+        best = max(best, counts[1] if len(counts) > 1 else counts[0])
+    return best
+
 
 
 def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: datetime | None = None) -> ZoneCheck | None:
@@ -54,7 +71,7 @@ def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: dateti
         return None
     patrol = db.get(Patrol, ins.patrol_id)
     obs = best_observations(db, ins, a1_conf(db, patrol.site_id))
-    n = count_tracks(obs)
+    n = count_people(obs)
     coverage = ins.coverage_fraction if ins.coverage_fraction is not None else COVERAGE["most"]
     checked_at = ins.done_at or now or datetime.now(UTC)
     zc = db.scalars(select(ZoneCheck).where(ZoneCheck.patrol_id == patrol.id, ZoneCheck.zone_id == ins.zone_id,
@@ -80,7 +97,7 @@ def manual_check(db: Session, site_id: uuid.UUID, zone_id: uuid.UUID, video_sour
     for o in obs:
         if o.zone_id is None:
             o.zone_id = zone_id
-    n = count_tracks(obs)
+    n = count_people(obs)
     zc = ZoneCheck(site_id=site_id, zone_id=zone_id, patrol_id=patrol_id, checked_at=end, people_count=n,
                    coverage_fraction=coverage)
     db.add(zc)
