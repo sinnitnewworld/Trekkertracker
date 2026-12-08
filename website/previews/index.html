@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redesign previews · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="previews.css?v=1">
+<style>
+main{padding:110px var(--gut) 80px;max-width:76rem;margin:0 auto}
+h1{font-size:clamp(38px,5vw,72px);max-width:16ch}
+.intro{color:var(--soft);max-width:44rem;margin-top:16px}
+.list{display:grid;gap:28px;margin-top:52px}
+.item{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:24px;padding:clamp(14px,1.6vw,20px)}
+.item a.shot{display:block;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:#000}
+.item a.shot img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.item a.shot:hover img{transform:scale(1.03)}
+.item h2{font-size:clamp(28px,2.8vw,40px)}
+.item .n{font-size:13px;color:var(--mint);letter-spacing:.14em;font-weight:600}
+.item p{color:var(--soft);margin-top:10px;font-size:16.5px}
+.item ul{margin-top:14px;padding-left:18px;color:var(--soft);font-size:15.5px}
+.item li+li{margin-top:5px}
+.item li b{color:var(--ink);font-weight:600}
+.item .btn{margin-top:20px}
+.pick{margin-top:56px;border-left:3px solid var(--amber);padding:4px 0 4px 20px;max-width:48rem}
+.pick h2{font-size:clamp(24px,2.4vw,34px)}
+.pick p{color:var(--soft);margin-top:10px}
+@media (max-width:860px){.item{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../v2/"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker <b>Tracker</b></span></a>
+  <nav><a href="../v2/">Current site</a></nav>
+</header>
+<main>
+  <p class="kicker">Redesign previews</p>
+  <h1>Three ways to tell the <em>same story.</em></h1>
+  <p class="intro">Each preview is a working page, built with our real words, photos and logo. Open each one and scroll, tap or hover through it. Phones work too. The live site at trekkertracker.com has not changed.</p>
+
+  <div class="list">
+    <article class="item">
+      <a class="shot" href="exploded.html"><img src="img/exploded.webp" alt="Exploded view preview: the trail map split into floating layers above a mountain photo"></a>
+      <div>
+        <span class="n">01</span>
+        <h2>Exploded view</h2>
+        <p>As you scroll, the mountain comes apart into layers: the ground, the trail, every trekker, the one behind, the eyes in the sky. Then it snaps back together into one calm view from above.</p>
+        <ul>
+          <li><b>Best at:</b> making "how it works" feel engineered and real, without giving away how we actually do it.</li>
+          <li><b>Feels like:</b> a premium product launch.</li>
+          <li><b>Watch out:</b> it's the most "techy" of the three. Keep the rest of the page warm.</li>
+        </ul>
+        <a class="btn" href="exploded.html">Open preview</a>
+      </div>
+    </article>
+
+    <article class="item">
+      <a class="shot" href="accordion.html"><img src="img/accordion.webp" alt="Image accordion preview: tall photo panels, one opened wide with the headline"></a>
+      <div>
+        <span class="n">02</span>
+        <h2>Image accordion</h2>
+        <p>The whole story fits on the first screen: six photo panels. One opens wide at a time and plays through on its own. Hover or tap any panel to jump to it. The same idea is reused for "Who we work with".</p>
+        <ul>
+          <li><b>Best at:</b> showing off the mountains and getting the message across in seconds, without much scrolling.</li>
+          <li><b>Feels like:</b> an adventure-travel brand.</li>
+          <li><b>Watch out:</b> it rests on the photos. Our own photos of real treks would make it much stronger than stock ones.</li>
+        </ul>
+        <a class="btn" href="accordion.html">Open preview</a>
+      </div>
+    </article>
+
+    <article class="item">
+      <a class="shot" href="parallax.html"><img src="img/parallax.webp" alt="3D parallax preview: mountain photos floating at different depths around the headline"></a>
+      <div>
+        <span class="n">03</span>
+        <h2>3D parallax</h2>
+        <p>Photos float at different depths around the headline. Scrolling flies you forward through them until you arrive on the ridge. Further down, lines rise out of the mist and the mission cards tilt towards your mouse.</p>
+        <ul>
+          <li><b>Best at:</b> a memorable, cinematic first impression.</li>
+          <li><b>Feels like:</b> an award-winning studio site.</li>
+          <li><b>Watch out:</b> it tells the least about the product. The depth effects are subtler on phones, which have no mouse to follow.</li>
+        </ul>
+        <a class="btn" href="parallax.html">Open preview</a>
+      </div>
+    </article>
+  </div>
+
+  <section class="pick">
+    <h2>My recommendation: mix two</h2>
+    <p>Use the <b>image accordion</b> as the opening screen, because it is fast, beautiful and works just as well on phones. Then use the <b>exploded view</b> as the "how it works" moment. The accordion makes people feel the mountains, and the exploded view makes them trust what we do. Keep the 3D parallax touches small, such as the tilting mission cards. Tell me which you like, or which parts of each, and I'll build the full site that way.</p>
+  </section>
+</main>
+<footer class="foot">Design previews · not the live site</footer>
+</body>
+</html>

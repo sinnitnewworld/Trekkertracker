@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: Image accordion · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="previews.css?v=1">
+<style>
+/* ---------- the accordion ---------- */
+.acc{display:flex;gap:6px;height:100svh;padding:76px 6px 6px;background:var(--bg)}
+.panel{position:relative;flex:1 1 0;min-width:0;border-radius:18px;overflow:hidden;cursor:pointer;
+  transition:flex-grow .8s cubic-bezier(.2,.8,.2,1);isolation:isolate}
+.panel.open{flex-grow:7;cursor:default}
+.panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.12);
+  transition:transform 1.4s cubic-bezier(.2,.8,.2,1),filter .8s;filter:saturate(.7) brightness(.7)}
+.panel.open img{transform:scale(1);filter:none}
+.panel::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 30%,rgba(5,8,7,.25) 55%,rgba(5,8,7,.88));transition:opacity .8s}
+.panel button.hit{position:absolute;inset:0;z-index:3;background:none;border:0;cursor:pointer;color:inherit}
+.panel.open button.hit{display:none}
+.panel .num{position:absolute;top:18px;left:18px;z-index:2;font-size:13px;font-weight:600;letter-spacing:.1em;color:var(--mint)}
+.panel .label{position:absolute;left:50%;bottom:26px;z-index:2;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);
+  font-size:15px;font-weight:600;letter-spacing:.04em;white-space:nowrap;transition:opacity .4s}
+.panel.open .label{opacity:0}
+.panel .copy{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:clamp(22px,3.4vw,52px);max-width:46rem;
+  opacity:0;transform:translateY(24px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.panel.open .copy{opacity:1;transform:none;transition-delay:.35s;pointer-events:auto}
+.panel h1,.panel h2{font-size:clamp(36px,5.2vw,82px)}
+.panel p.t{color:var(--soft);font-size:clamp(16px,.6vw + 13px,20px);margin-top:14px;max-width:34rem}
+.panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.bar{position:absolute;left:18px;right:18px;top:12px;z-index:2;height:2px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden;opacity:0}
+.panel.open .bar{opacity:1}
+.bar i{display:block;height:100%;width:100%;background:var(--mint);transform-origin:0 50%;transform:scaleX(0)}
+.panel.open.timing .bar i{animation:fill var(--dur,6s) linear forwards}
+@keyframes fill{to{transform:scaleX(1)}}
+.panel.open .num{top:26px}
+
+/* phones and tall screens: stack the panels */
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  .acc{flex-direction:column;padding-top:68px}
+  .panel .label{writing-mode:horizontal-tb;transform:none;left:18px;bottom:auto;top:50%;margin-top:-10px}
+  .panel .num{top:50%;margin-top:-10px;left:auto;right:18px}
+  .panel.open .num{top:26px;margin-top:0}
+  .panel h1,.panel h2{font-size:clamp(32px,9vw,48px)}
+}
+
+/* ---------- second accordion: who we work with ---------- */
+.who .acc2{display:flex;gap:10px;height:min(78svh,680px);margin-top:44px}
+.who .panel{border-radius:22px}
+.who .panel.open{flex-grow:3.2}
+.who .panel h3{font-size:clamp(26px,2.6vw,40px)}
+@media (max-width:760px){.who .acc2{flex-direction:column;height:720px}}
+
+.mission{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:48px}
+.mission div{border-top:1px solid var(--line);padding-top:18px}
+.mission h3{font-size:22px;margin-bottom:8px}
+.mission p{color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker <b>Tracker</b></span></a>
+  <nav><a href="#mission">Our mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section class="acc" id="story" aria-label="Our story in six chapters">
+  <article class="panel open" data-i="0">
+    <img src="../assets/img/hero.webp" alt="Trekkers on a grassy mountain ridge" fetchpriority="high">
+    <div class="bar"><i></i></div><span class="num">01</span><span class="label">Home safe</span>
+    <button class="hit" aria-label="Open chapter 1: Home safe"></button>
+    <div class="copy"><p class="kicker">Trek safety, reimagined</p><h1>Every trekker, <em>home safe.</em></h1>
+      <p class="t">The mountains are vast. Our watch is wider. Trekker Tracker keeps an eye on every person on the trail, so no one is ever left behind.</p>
+      <div class="row"><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></div></div>
+  </article>
+  <article class="panel" data-i="1">
+    <img src="../assets/img/mist.webp" alt="Cloud rolling over forested hills" loading="lazy">
+    <div class="bar"><i></i></div><span class="num">02</span><span class="label">Why it matters</span>
+    <button class="hit" aria-label="Open chapter 2: Why it matters"></button>
+    <div class="copy"><p class="kicker">Why it matters</p><h2>The mountains don't <em>send warnings.</em></h2>
+      <p class="t">Cloud closes in. Signal disappears. One person falls behind. We believe no one should be lost to a moment nobody saw.</p></div>
+  </article>
+  <article class="panel" data-i="2">
+    <img src="../assets/img/trail.webp" alt="A trail winding through pine forest, seen from above" loading="lazy">
+    <div class="bar"><i></i></div><span class="num">03</span><span class="label">At a glance</span>
+    <button class="hit" aria-label="Open chapter 3: At a glance"></button>
+    <div class="copy"><p class="kicker">What changes · 01</p><h2>The whole trail, <em>at a glance.</em></h2>
+      <p class="t">From the gate to the summit, every group and every step of the journey, in one calm view.</p></div>
+  </article>
+  <article class="panel" data-i="3">
+    <img src="../assets/img/drone.webp" alt="A drone above snowy mountains" loading="lazy">
+    <div class="bar"><i></i></div><span class="num">04</span><span class="label">Eyes in the sky</span>
+    <button class="hit" aria-label="Open chapter 4: Eyes in the sky"></button>
+    <div class="copy"><p class="kicker">What changes · 02</p><h2>Eyes in the sky. <em>Even where signal ends.</em></h2>
+      <p class="t">Our watch reaches the stretches of trail no one else can see. The moment someone is missing, we know.</p></div>
+  </article>
+  <article class="panel" data-i="4">
+    <img src="../assets/img/ridge.webp" alt="A line of trekkers on a narrow ridge, from above" loading="lazy">
+    <div class="bar"><i></i></div><span class="num">05</span><span class="label">Help, sooner</span>
+    <button class="hit" aria-label="Open chapter 5: Help, sooner"></button>
+    <div class="copy"><p class="kicker">What changes · 03</p><h2>Help is moving <em>before anyone calls.</em></h2>
+      <p class="t">Your team gets the place and the picture in an instant, and every trekker gets a faster way home.</p></div>
+  </article>
+  <article class="panel" data-i="5">
+    <img src="../assets/img/cta.webp" alt="Trekkers walking through tall grass towards misty hills" loading="lazy">
+    <div class="bar"><i></i></div><span class="num">06</span><span class="label">Our promise</span>
+    <button class="hit" aria-label="Open chapter 6: Our promise"></button>
+    <div class="copy"><p class="kicker">Our promise</p><h2>We count people. <em>We never need to know who.</em></h2>
+      <p class="t">No faces. No names. Just everyone, home safe.</p></div>
+  </article>
+</section>
+
+<section class="block" id="mission">
+  <div class="inner">
+    <p class="kicker">Our mission</p>
+    <h2>To make every trail in the world <em>watched over.</em></h2>
+    <div class="mission">
+      <div><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div>
+      <div><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+      <div><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block who" id="who" style="padding-top:0">
+  <div class="inner">
+    <p class="kicker">Who we work with</p>
+    <h2>Built with the people who <em>keep trails open.</em></h2>
+    <div class="acc2" data-acc>
+      <article class="panel open"><img src="../assets/img/gate.webp" alt="A trek entry gate in the forest" loading="lazy"><span class="num">A</span><span class="label">Trek operators</span>
+        <button class="hit" aria-label="Open: Trek operators"></button>
+        <div class="copy"><h3>Trek operators</h3><p class="t">Lead bigger groups, further, with the confidence that everyone comes back.</p></div></article>
+      <article class="panel"><img src="../assets/img/hills.webp" alt="Misty green hills with a lone tree" loading="lazy"><span class="num">B</span><span class="label">Forest &amp; tourism departments</span>
+        <button class="hit" aria-label="Open: Forest and tourism departments"></button>
+        <div class="copy"><h3>Forest and tourism departments</h3><p class="t">Open the wild to more people, and keep every one of them safe.</p></div></article>
+      <article class="panel"><img src="../assets/img/trail.webp" alt="A forest trail from above" loading="lazy"><span class="num">C</span><span class="label">Rescue &amp; guide teams</span>
+        <button class="hit" aria-label="Open: Rescue and guide teams"></button>
+        <div class="copy"><h3>Rescue and guide teams</h3><p class="t">Reach the right place, faster, every time it matters.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="join">
+  <img src="../assets/img/cta.webp" alt="" loading="lazy">
+  <div class="inner"><p class="kicker">Join us</p><h2>Be among the first trails where <em>everyone comes home.</em></h2>
+    <p class="lede">We're partnering with a small group of operators and authorities first. Let's talk about yours.</p>
+    <a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></div>
+</section>
+</main>
+<footer class="foot">Design preview · not the live site</footer>
+<aside class="tag" aria-label="Preview">Preview 2 of 3 · Image accordion <a href="index.html">All previews</a></aside>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function setup(root, auto) {
+    const panels = [...root.querySelectorAll(".panel")];
+    let i = 0, timer = null, stopped = !auto || reduce;
+    const DUR = 6000;
+    function open(n, user) {
+      i = (n + panels.length) % panels.length;
+      panels.forEach((p, k) => {
+        p.classList.toggle("open", k === i);
+        p.classList.remove("timing");
+        p.setAttribute("aria-current", k === i ? "true" : "false");
+      });
+      if (user) stop();
+      if (!stopped) {
+        void panels[i].offsetWidth;            // restart the progress bar
+        panels[i].style.setProperty("--dur", DUR + "ms");
+        panels[i].classList.add("timing");
+        clearTimeout(timer); timer = setTimeout(() => open(i + 1), DUR);
+      }
+    }
+    function stop() { stopped = true; clearTimeout(timer); panels.forEach(p => p.classList.remove("timing")); }
+    panels.forEach((p, k) => {
+      p.querySelector(".hit").addEventListener("click", () => open(k, true));
+      if (matchMedia("(hover: hover)").matches) p.addEventListener("mouseenter", () => open(k, true));
+    });
+    root.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { open(i + 1, true); e.preventDefault(); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { open(i - 1, true); e.preventDefault(); }
+    });
+    // Pause the slideshow while it is off screen.
+    new IntersectionObserver(([en]) => { if (!en.isIntersecting) { clearTimeout(timer); } else if (!stopped) open(i); }).observe(root);
+    open(0);
+  }
+  setup(document.getElementById("story"), true);
+  document.querySelectorAll("[data-acc]").forEach(r => setup(r, false));
+})();
+</script>
+</body>
+</html>

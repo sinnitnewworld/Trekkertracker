@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: Exploded view · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="previews.css?v=1">
+<style>
+.hero{position:relative;min-height:100svh;display:grid;align-items:end;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,0) 35%,rgba(11,15,13,.92))}
+.hero .inner{position:relative;z-index:2;padding:0 var(--gut) clamp(56px,9vw,110px);max-width:72rem;margin:0 auto;width:100%}
+.hero h1{font-size:clamp(44px,7vw,112px);max-width:12ch}
+.hero .hint{margin-top:28px;color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
+.hero .hint i{width:1px;height:34px;background:linear-gradient(var(--mint),transparent);display:block}
+
+/* ---------- the exploded view ---------- */
+#explode{height:560vh;position:relative}
+#explode .stage{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;
+  background:radial-gradient(70% 60% at 65% 55%,#13221b,var(--bg) 70%)}
+.words{padding:0 0 0 var(--gut);position:relative;z-index:3}
+.words .step{position:absolute;left:var(--gut);right:0;top:50%;transform:translateY(calc(-50% + 18px));opacity:0;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);max-width:30rem}
+.words .step.on{opacity:1;transform:translateY(-50%)}
+.words h2{font-size:clamp(34px,4.2vw,64px)}
+.words p{color:var(--soft);margin-top:14px;font-size:clamp(16px,.6vw + 13px,20px)}
+.words .n{font-size:13px;color:var(--mint);letter-spacing:.14em;font-weight:600;margin-bottom:14px;display:block}
+.scene{height:100%;display:grid;place-items:center;padding-right:19vw;perspective:1700px;perspective-origin:50% 40%}
+.stack{--s:min(46vmin,470px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;
+  transform:translateY(var(--lift,0px)) rotateX(var(--rx,58deg)) rotateZ(var(--rz,-38deg));will-change:transform}
+.layer{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(var(--z,0px));border-radius:14px;
+  transition:opacity .4s,filter .4s;will-change:transform}
+.layer.dim{opacity:.22}
+.layer .face{position:absolute;inset:0;border-radius:14px;overflow:hidden}
+.layer.glass .face{background:rgba(110,242,181,.04);box-shadow:inset 0 0 0 1px rgba(110,242,181,.45)}
+.layer svg{position:absolute;inset:0;width:100%;height:100%}
+/* the terrain slab has thickness */
+.terrain .face img{width:100%;height:100%;object-fit:cover}
+.terrain .edge{position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(#1b2a22,#0c1410);transform-origin:50% 100%;transform:rotateX(-90deg);border-radius:0 0 8px 8px}
+.terrain .edge.r{left:auto;top:0;width:18px;height:auto;right:0;transform-origin:100% 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#142019,#0a110d)}
+.terrain .face{box-shadow:0 40px 80px -20px rgba(0,0,0,.8)}
+/* labels stand upright on each layer */
+.tagl{position:absolute;left:calc(100% + 6px);top:calc(100% + 6px);transform-origin:0 100%;transform:rotateZ(38deg) rotateX(-58deg) translateY(-100%);
+  white-space:nowrap;font-size:14px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:8px;opacity:var(--lo,0);transition:opacity .4s}
+.tagl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(110,242,181,.2)}
+.layer.alert .tagl::before{background:var(--amber);box-shadow:0 0 0 4px rgba(255,181,71,.25)}
+.pulse{transform-origin:center;transform-box:fill-box;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.2)}}
+.dots{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:4}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .3s,transform .3s}
+.dots i.on{background:var(--mint);transform:scale(1.5)}
+@media (max-width:860px),(max-aspect-ratio:4/5){
+  #explode .stage{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .scene{grid-row:1}
+  .scene{padding-right:0}
+  .stack{--s:min(64vw,62svh - 120px,420px)}
+  .tagl{display:none}
+  .words{grid-row:2;min-height:210px;padding:0 var(--gut) 84px}
+  .words .step{top:0;transform:translateY(18px)}
+  .words .step.on{transform:none}
+  .words h2{font-size:clamp(28px,7vw,40px)}
+  .words p{font-size:16px}
+  .dots{display:none}
+}
+
+.pillars{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:48px}
+.pillars div{border-top:1px solid var(--line);padding-top:18px}
+.pillars h3{font-size:22px;margin-bottom:8px}
+.pillars p{color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker <b>Tracker</b></span></a>
+  <nav><a href="#explode">How it works</a><a href="#mission">Our mission</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section class="hero">
+  <img src="../assets/img/hero.webp" alt="Trekkers on a grassy mountain ridge" fetchpriority="high">
+  <div class="inner"><p class="kicker">Trek safety, reimagined</p><h1>Every trekker, <em>home safe.</em></h1>
+    <p class="lede">The mountains are vast. Our watch is wider. Scroll to take it apart, layer by layer.</p>
+    <p class="hint"><i></i>Scroll</p></div>
+</section>
+
+<section id="explode" aria-label="Trekker Tracker, layer by layer">
+  <div class="stage">
+    <div class="words" aria-live="polite">
+      <div class="step" data-s="0"><span class="n">ONE TRAIL</span><h2>One mountain. <em>Hundreds of people.</em></h2><p>Every day, groups head up trails where cloud closes in and signal disappears.</p></div>
+      <div class="step" data-s="1"><span class="n">LAYER 01 · THE MOUNTAIN</span><h2>The ground <em>itself.</em></h2><p>Ridges, forest and drops: the place we watch over.</p></div>
+      <div class="step" data-s="2"><span class="n">LAYER 02 · THE TRAIL</span><h2>The whole trail, <em>at a glance.</em></h2><p>From the gate to the summit, every step of the journey in one calm view.</p></div>
+      <div class="step" data-s="3"><span class="n">LAYER 03 · EVERY TREKKER</span><h2>Everyone, <em>accounted for.</em></h2><p>We count people. We never need to know who they are.</p></div>
+      <div class="step" data-s="4"><span class="n">LAYER 04 · THE ONE BEHIND</span><h2>No one <em>slips through.</em></h2><p>The moment someone is missing, we know. Not at nightfall. Then.</p></div>
+      <div class="step" data-s="5"><span class="n">LAYER 05 · EYES IN THE SKY</span><h2>A watch that reaches <em>where signal ends.</em></h2><p>Seeing the stretches of trail no one else can.</p></div>
+      <div class="step" data-s="6"><span class="n">ALL TOGETHER</span><h2>Help is moving <em>before anyone calls.</em></h2><p>Your team gets the place and the picture in an instant.</p></div>
+    </div>
+
+    <div class="scene">
+      <div class="stack" id="stack">
+        <div class="layer terrain" data-l="0">
+          <div class="face"><img src="../assets/img/ridge.webp" alt="Aerial view of trekkers on a narrow ridge path"></div>
+          <div class="edge"></div><div class="edge r"></div>
+          <span class="tagl">The mountain</span>
+        </div>
+        <div class="layer glass" data-l="1">
+          <div class="face"><svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M8 94C18 82 22 74 30 66S44 58 47 49 46 33 55 26 74 18 92 6" fill="none" stroke="#6ef2b5" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 2.2"/>
+            <g fill="#0b0f0d" stroke="#6ef2b5" stroke-width="1"><circle cx="8" cy="94" r="2.4"/><circle cx="30" cy="66" r="2.4"/><circle cx="47" cy="49" r="2.4"/><circle cx="74" cy="17" r="2.4"/></g>
+            <g fill="#6ef2b5" font-size="3.4" font-family="Inter,sans-serif" font-weight="600"><text x="11" y="98">Gate</text><text x="77" y="15">Summit</text></g>
+          </svg></div>
+          <span class="tagl">The trail</span>
+        </div>
+        <div class="layer glass" data-l="2">
+          <div class="face"><svg viewBox="0 0 100 100" aria-hidden="true">
+            <g fill="#f3f1ea"><circle cx="22" cy="74" r="1.5"/><circle cx="25" cy="71.5" r="1.5"/><circle cx="27" cy="69" r="1.5"/><circle cx="37" cy="61" r="1.5"/><circle cx="40" cy="58" r="1.5"/><circle cx="43" cy="55.5" r="1.5"/><circle cx="45.5" cy="52" r="1.5"/><circle cx="55" cy="27" r="1.5"/><circle cx="58" cy="25" r="1.5"/><circle cx="61" cy="23.5" r="1.5"/><circle cx="64" cy="22" r="1.5"/></g>
+            <g fill="none" stroke="#6ef2b5" stroke-width=".6"><rect x="19" y="66" width="10.5" height="10.5" rx="1"/><rect x="34.5" y="49.5" width="13.5" height="14" rx="1"/><rect x="52.5" y="19.5" width="14" height="10" rx="1"/></g>
+            <g fill="#6ef2b5" font-size="3.2" font-family="Inter,sans-serif" font-weight="700"><text x="19" y="64.5">3</text><text x="34.5" y="48">4</text><text x="52.5" y="18">4</text></g>
+          </svg></div>
+          <span class="tagl">Every trekker</span>
+        </div>
+        <div class="layer glass alert" data-l="3">
+          <div class="face"><svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="33" cy="83" r="1.8" fill="#ffb547"/>
+            <circle class="pulse" cx="33" cy="83" r="4" fill="none" stroke="#ffb547" stroke-width=".8"/>
+            <rect x="27.5" y="77.5" width="11" height="11" rx="1" fill="none" stroke="#ffb547" stroke-width=".7"/>
+            <g transform="translate(40 79)"><rect width="25" height="8" rx="4" fill="#ffb547"/><text x="12.5" y="5.3" text-anchor="middle" font-size="3.6" font-family="Inter,sans-serif" font-weight="700" fill="#1b1205">Needs a look</text></g>
+          </svg></div>
+          <span class="tagl">The one behind</span>
+        </div>
+        <div class="layer glass" data-l="4">
+          <div class="face"><svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="34" fill="none" stroke="#6ef2b5" stroke-width=".5" stroke-dasharray="1.5 1.5" opacity=".7"/>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="#6ef2b5" stroke-width=".4" opacity=".35"/>
+            <g transform="translate(50 50)" fill="none" stroke="#f3f1ea" stroke-width="1.2"><path d="M-6-6 6 6M6-6-6 6"/><circle cx="-7" cy="-7" r="3.4"/><circle cx="7" cy="-7" r="3.4"/><circle cx="-7" cy="7" r="3.4"/><circle cx="7" cy="7" r="3.4"/><rect x="-2.4" y="-2.4" width="4.8" height="4.8" rx="1" fill="#f3f1ea"/></g>
+          </svg></div>
+          <span class="tagl">Eyes in the sky</span>
+        </div>
+      </div>
+    </div>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<section class="block" id="mission">
+  <div class="inner">
+    <p class="kicker">Our mission</p>
+    <h2>To make every trail in the world <em>watched over.</em></h2>
+    <div class="pillars">
+      <div><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div>
+      <div><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+      <div><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="join">
+  <img src="../assets/img/cta.webp" alt="" loading="lazy">
+  <div class="inner"><p class="kicker">Join us</p><h2>Be among the first trails where <em>everyone comes home.</em></h2>
+    <a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></div>
+</section>
+</main>
+<footer class="foot">Design preview · not the live site</footer>
+<aside class="tag" aria-label="Preview">Preview 1 of 3 · Exploded view <a href="index.html">All previews</a></aside>
+
+<script>
+(() => {
+  const sec = document.getElementById("explode");
+  const stack = document.getElementById("stack");
+  const layers = [...stack.querySelectorAll(".layer")];
+  const steps = [...document.querySelectorAll(".step")];
+  const dots = [...document.querySelectorAll(".dots i")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let last = -1;
+
+  function frame() {
+    const r = sec.getBoundingClientRect();
+    const p = clamp(-r.top / (r.height - innerHeight));
+    if (p !== last) { last = p; draw(p); }
+    requestAnimationFrame(frame);
+  }
+  function draw(p) {
+    const s = stack.offsetWidth;
+    // 0–.12 closed · .12–.3 explode · .3–.82 walk through each layer · .82–1 close and turn to top view
+    const open = ease(clamp((p - .1) / .2)) * (1 - ease(clamp((p - .82) / .14)));
+    const top = ease(clamp((p - .84) / .14));
+    const gap = s * .2 * open + 2;
+    stack.style.setProperty("--lift", (open * s * .42) + "px");
+    stack.style.setProperty("--rx", lerp(58, 0, top) + "deg");
+    stack.style.setProperty("--rz", lerp(-38, 0, top) + "deg");
+    // Which layer is in focus during the walk-through (1..5), 0 before, 6 after.
+    const walk = clamp((p - .3) / .52);
+    let step = p < .3 ? (p < .14 ? 0 : 1) : p >= .82 ? 6 : 1 + Math.min(4, Math.floor(walk * 5));
+    layers.forEach((l, k) => {
+      l.style.setProperty("--z", (k * gap) + "px");
+      l.style.setProperty("--lo", open > .6 && top < .1 ? 1 : 0);
+      l.classList.toggle("dim", step >= 1 && step <= 5 && k !== step - 1 && k > step - 1);
+    });
+    steps.forEach((el, k) => el.classList.toggle("on", k === step));
+    dots.forEach((d, k) => d.classList.toggle("on", k === step));
+  }
+  if (reduce) { draw(.5); } else requestAnimationFrame(frame);
+  addEventListener("resize", () => { last = -1; });
+})();
+</script>
+</body>
+</html>

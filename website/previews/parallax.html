@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: 3D parallax · Trekker Tracker</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="previews.css?v=1">
+<style>
+/* ---------- 1. hero: photos floating at different depths; scroll flies the camera through them ---------- */
+#fly{height:340vh;position:relative}
+#fly .stage{position:sticky;top:0;height:100svh;overflow:hidden;perspective:900px;perspective-origin:50% 50%;
+  background:radial-gradient(80% 70% at 50% 50%,#132019,var(--bg) 75%)}
+.world{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.ph{--ww:calc(var(--w) * var(--k,1));position:absolute;left:50%;top:50%;width:var(--ww);aspect-ratio:var(--ar,4/3);margin:calc(var(--ww) / var(--ar-n, 1.333) / -2) 0 0 calc(var(--ww) / -2);
+  transform:translate3d(var(--x),var(--y),var(--z));border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph::after{content:"";position:absolute;inset:0;background:rgba(11,15,13,var(--fog,0))}
+.title{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:5;pointer-events:none;padding:0 var(--gut);background:radial-gradient(42% 38% at 50% 50%,rgba(11,15,13,.72),rgba(11,15,13,0))}
+@media (max-width:760px){.ph{--k:1.9}}
+.title h1{font-size:clamp(46px,8.4vw,136px);text-shadow:0 6px 40px rgba(0,0,0,.6)}
+.title p{color:var(--soft);max-width:34rem;margin:18px auto 0;font-size:clamp(16px,.6vw + 13px,20px);text-shadow:0 2px 20px rgba(0,0,0,.8)}
+.title .wrap{will-change:transform,opacity}
+.hint{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);color:var(--mute);font-size:13px;letter-spacing:.14em;z-index:6}
+
+/* ---------- 2. why it matters: lines rise out of the mist at different speeds ---------- */
+.why{position:relative;height:220vh}
+.why .stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.why .bg,.why .mid{position:absolute;inset:-12% 0;background-size:cover;background-position:center;will-change:transform}
+.why .bg{background-image:url(../assets/img/mist.webp)}
+.why .mid{background:linear-gradient(180deg,rgba(11,15,13,.2),rgba(11,15,13,.1) 40%,rgba(11,15,13,.85))}
+.why .lines{position:absolute;inset:0;display:grid;align-content:center;gap:clamp(18px,3vh,30px);padding:0 var(--gut);max-width:72rem;margin:0 auto}
+.why .line{font-size:clamp(30px,4.6vw,72px);font-weight:650;letter-spacing:-.03em;line-height:1.05;will-change:transform,opacity}
+.why .line[data-rise="1"]{padding-left:8vw}
+.why .line[data-rise="2"]{padding-left:16vw;color:var(--amber)}
+
+/* ---------- 3. mission cards: tilt toward the pointer, content floats above the card ---------- */
+.cards{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:48px;perspective:1000px}
+.card3{position:relative;border-radius:22px;min-height:400px;transform-style:preserve-3d;transition:transform .25s ease-out;
+  transform:rotateX(var(--ry,0deg)) rotateY(var(--rx,0deg))}
+.card3 .img{position:absolute;inset:0;border-radius:22px;overflow:hidden}
+.card3 .img img{width:100%;height:100%;object-fit:cover;transform:scale(1.15) translate(var(--px,0),var(--py,0));transition:transform .25s ease-out}
+.card3 .img::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,8,7,0) 30%,rgba(5,8,7,.9))}
+.card3 .txt{position:absolute;left:24px;right:24px;bottom:26px;transform:translateZ(60px)}
+.card3 .n{position:absolute;top:20px;left:24px;transform:translateZ(40px);font-size:13px;font-weight:600;color:var(--mint);letter-spacing:.12em}
+.card3 h3{font-size:clamp(24px,2.2vw,32px)}
+.card3 p{color:var(--soft);margin-top:8px}
+.card3 .glare{position:absolute;inset:0;border-radius:22px;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.18),transparent 55%);opacity:var(--go,0);transition:opacity .3s}
+
+/* ---------- 4. promise: big type with a photo window that moves slower than the page ---------- */
+.promise{position:relative;padding:clamp(90px,14vw,180px) var(--gut);overflow:hidden}
+.promise .win{position:absolute;right:var(--gut);top:12%;width:min(38vw,460px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;will-change:transform}
+.promise .win img{width:100%;height:130%;object-fit:cover;will-change:transform}
+.promise h2{position:relative;z-index:2;font-size:clamp(44px,7vw,116px);max-width:11ch;mix-blend-mode:normal}
+.promise p{position:relative;z-index:2;color:var(--soft);margin-top:22px;font-size:clamp(17px,.6vw + 14px,21px)}
+@media (max-width:760px){.promise .win{position:relative;right:auto;top:auto;width:100%;aspect-ratio:4/3;margin-top:36px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker <b>Tracker</b></span></a>
+  <nav><a href="#mission">Our mission</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section id="fly" aria-label="Every trekker, home safe">
+  <div class="stage">
+    <div class="world" id="world">
+      <!-- --x --y in vw/vh; --z depth in px (negative = far away) -->
+      <div class="ph" style="--w:30vw;--x:-30vw;--y:-20vh;--z:-200px"><img src="../assets/img/ridge.webp" alt=""></div>
+      <div class="ph" style="--w:24vw;--x:31vw;--y:-22vh;--z:-420px"><img src="../assets/img/drone.webp" alt=""></div>
+      <div class="ph" style="--w:26vw;--x:-34vw;--y:24vh;--z:-650px"><img src="../assets/img/trail.webp" alt=""></div>
+      <div class="ph" style="--w:28vw;--x:30vw;--y:22vh;--z:-900px"><img src="../assets/img/mist.webp" alt=""></div>
+      <div class="ph" style="--w:22vw;--x:-12vw;--y:-30vh;--z:-1200px"><img src="../assets/img/gate.webp" alt=""></div>
+      <div class="ph" style="--w:26vw;--x:14vw;--y:30vh;--z:-1500px"><img src="../assets/img/hills.webp" alt=""></div>
+      <div class="ph" style="--w:64vw;--x:0vw;--y:0vh;--z:-2300px;--ar:16/9;--ar-n:1.778"><img src="../assets/img/hero.webp" alt="Trekkers on a grassy mountain ridge"></div>
+    </div>
+    <div class="title"><div class="wrap" id="title">
+      <p class="kicker">Trek safety, reimagined</p>
+      <h1>Every trekker,<br><em>home safe.</em></h1>
+      <p>The mountains are vast. Our watch is wider. Trekker Tracker keeps an eye on every person on the trail.</p>
+    </div></div>
+    <div class="hint" id="hint">SCROLL TO GO IN</div>
+  </div>
+</section>
+
+<section class="why" id="why" aria-label="Why it matters">
+  <div class="stage">
+    <div class="bg" id="whyBg"></div><div class="mid"></div>
+    <div class="lines">
+      <p class="kicker" style="margin:0">Why it matters</p>
+      <div class="line" data-rise="0">Cloud closes in.</div>
+      <div class="line" data-rise="1">Signal disappears.</div>
+      <div class="line" data-rise="2">One person falls behind.</div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="mission">
+  <div class="inner">
+    <p class="kicker">Our mission</p>
+    <h2>To make every trail in the world <em>watched over.</em></h2>
+    <div class="cards">
+      <article class="card3"><div class="img"><img src="../assets/img/ridge.webp" alt="" loading="lazy"></div><span class="n">01</span>
+        <div class="txt"><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div><div class="glare"></div></article>
+      <article class="card3"><div class="img"><img src="../assets/img/drone.webp" alt="" loading="lazy"></div><span class="n">02</span>
+        <div class="txt"><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div><div class="glare"></div></article>
+      <article class="card3"><div class="img"><img src="../assets/img/gate.webp" alt="" loading="lazy"></div><span class="n">03</span>
+        <div class="txt"><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div><div class="glare"></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="promise" aria-label="Our promise">
+  <div class="win" data-speed="-.18"><img src="../assets/img/hills.webp" alt="Misty green hills with a lone tree" loading="lazy" data-inner=".12"></div>
+  <p class="kicker">Our promise</p>
+  <h2>We count people. <em>We never need to know who.</em></h2>
+  <p>No faces. No names. Just everyone, home safe.</p>
+</section>
+
+<section class="join">
+  <img src="../assets/img/cta.webp" alt="" loading="lazy" data-speed=".25" style="height:125%;top:-12%">
+  <div class="inner"><p class="kicker">Join us</p><h2>Be among the first trails where <em>everyone comes home.</em></h2>
+    <a class="btn" href="mailto:hello@trekkertracker.com">Partner with us</a></div>
+</section>
+</main>
+<footer class="foot">Design preview · not the live site</footer>
+<aside class="tag" aria-label="Preview">Preview 3 of 3 · 3D parallax <a href="index.html">All previews</a></aside>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const fly = document.getElementById("fly"), world = document.getElementById("world");
+  const title = document.getElementById("title"), hint = document.getElementById("hint");
+  const photos = [...world.querySelectorAll(".ph")];
+  const depth = photos.map(p => parseFloat(p.style.getPropertyValue("--z")));
+  const why = document.getElementById("why"), lines = [...why.querySelectorAll(".line")];
+  const speedEls = [...document.querySelectorAll("[data-speed]")];
+  let mx = 0, my = 0, tx = 0, ty = 0;
+
+  addEventListener("pointermove", e => { if (e.pointerType === "mouse") { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } });
+
+  function frame() {
+    tx += (mx - tx) * .06; ty += (my - ty) * .06;            // smooth the pointer
+    // 1. fly-through: move the camera forward through the photos
+    const r = fly.getBoundingClientRect();
+    const p = clamp(-r.top / (r.height - innerHeight));
+    const cam = p * 2500;
+    world.style.transform = `translateZ(${cam}px) rotateY(${tx * 6}deg) rotateX(${-ty * 5}deg)`;
+    photos.forEach((ph, k) => {
+      const z = depth[k] + cam;                                 // distance in front of (+) / behind (-) the screen
+      const fog = clamp(-z / 2600) * .75;
+      ph.style.setProperty("--fog", fog.toFixed(3));
+      ph.style.opacity = z > 650 ? clamp(1 - (z - 650) / 250) : 1; // fade out as it passes the camera
+    });
+    const tp = clamp(p / .35);
+    title.style.transform = `translateZ(0) scale(${1 + tp * .5})`;
+    title.style.opacity = 1 - clamp((p - .12) / .25);
+    hint.style.opacity = 1 - clamp(p / .05);
+
+    // 2. why-it-matters lines rise at different speeds
+    const wr = why.getBoundingClientRect();
+    const wp = clamp(-wr.top / (wr.height - innerHeight));
+    document.getElementById("whyBg").style.transform = `translateY(${(wp - .5) * -9}%) scale(${1.08 - wp * .08})`;
+    lines.forEach((l, k) => {
+      const t = clamp((wp - k * .22) / .3);
+      l.style.transform = `translateY(${(1 - t) * (90 + k * 50)}px)`;
+      l.style.opacity = t;
+    });
+    // 3. elements that move slower or faster than the page
+    speedEls.forEach(el => {
+      const b = el.parentElement.getBoundingClientRect();
+      const off = (b.top + b.height / 2 - innerHeight / 2);
+      el.style.transform = `translateY(${off * parseFloat(el.dataset.speed)}px)`;
+      const inner = el.querySelector("[data-inner]");
+      if (inner) inner.style.transform = `translateY(${off * parseFloat(inner.dataset.inner) - 40}px)`;
+    });
+    requestAnimationFrame(frame);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+  else { lines.forEach(l => l.style.opacity = 1); }
+
+  // Mission cards tilt toward the pointer, with a soft glare.
+  document.querySelectorAll(".card3").forEach(c => {
+    c.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse" || reduce) return;
+      const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+      c.style.setProperty("--rx", ((x - .5) * 14) + "deg"); c.style.setProperty("--ry", ((.5 - y) * 12) + "deg");
+      c.style.setProperty("--px", ((.5 - x) * 18) + "px"); c.style.setProperty("--py", ((.5 - y) * 18) + "px");
+      c.style.setProperty("--gx", x * 100 + "%"); c.style.setProperty("--gy", y * 100 + "%"); c.style.setProperty("--go", 1);
+    });
+    c.addEventListener("pointerleave", () => ["--rx", "--ry", "--px", "--py", "--go"].forEach(v => c.style.removeProperty(v)));
+  });
+})();
+</script>
+</body>
+</html>
