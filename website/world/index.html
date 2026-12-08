@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trekker Tracker · Every trekker, home safe</title>
+<meta name="description" content="Fly the real Kudremukh range in 3D and see how Trekker Tracker keeps every trekker accounted for.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../v2/favicon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/serif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--ink:#f6f3ec;--soft:rgba(246,243,236,.8);--mute:rgba(246,243,236,.55);--mint:#7af0bb;--amber:#ffb547;--gut:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box;margin:0}
+html{background:#0d1210;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#0d1210;overflow-x:clip}
+a{color:inherit}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.005em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+
+#world{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:18px var(--gut)}
+.logo{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.3)}
+.logo svg{width:24px;height:24px;color:var(--mint)}
+.top nav{display:flex;gap:26px;align-items:center;font-size:14px}
+.top nav a{text-decoration:none;color:var(--soft);text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.top nav a.cta{color:var(--ink);border:1px solid rgba(255,255,255,.45);padding:9px 16px;border-radius:999px;backdrop-filter:blur(8px);background:rgba(10,14,12,.18)}
+@media (max-width:700px){.top nav a:not(.cta){display:none}}
+
+#film{height:1300vh;position:relative;z-index:1}
+.hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.35)),linear-gradient(180deg,rgba(0,0,0,.25),transparent 20%,transparent 60%,rgba(0,0,0,.45))}
+.beat{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(64px,12vh,130px);opacity:0;visibility:hidden;max-width:58rem}
+.beat.top-l{bottom:auto;top:clamp(100px,16vh,170px)}
+.beat .k{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:650;color:var(--mint);margin-bottom:16px;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.beat h1,.beat h2{font-weight:640;letter-spacing:-.04em;line-height:.96;font-size:clamp(44px,7vw,120px);text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.beat h2{font-size:clamp(38px,5.4vw,92px)}
+.beat p{color:var(--soft);font-size:clamp(16px,.5vw + 13px,20px);line-height:1.5;margin-top:18px;max-width:34rem;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.amber{color:var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;background:var(--ink);color:#0d1210;text-decoration:none;font-weight:650;font-size:15px;padding:15px 24px;border-radius:999px;pointer-events:auto}
+.btn i{font-style:normal;transition:transform .3s}.btn:hover i{transform:translateX(4px)}
+.beat.last{pointer-events:auto}
+
+#rings i{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--mint);
+  box-shadow:0 0 0 5px rgba(122,240,187,.16),0 0 18px rgba(122,240,187,.5);opacity:0;scale:.3;transition:opacity .3s,scale .45s cubic-bezier(.2,.9,.3,1.4)}
+#rings i.on{opacity:1;scale:1}
+#rings i.lost{border-color:var(--amber);box-shadow:0 0 0 6px rgba(255,181,71,.2),0 0 26px rgba(255,181,71,.7);width:40px;height:40px;margin:-20px 0 0 -20px}
+#count{position:absolute;right:var(--gut);top:clamp(84px,13vh,130px);text-align:right;opacity:0;font-variant-numeric:tabular-nums}
+#count b{display:block;font-size:clamp(52px,7vw,104px);font-weight:620;letter-spacing:-.04em;line-height:1;color:var(--mint);transition:color .3s}
+#count span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+#count.alert b{color:var(--amber)}
+#hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:var(--soft);display:grid;justify-items:center;gap:10px}
+#hint i{width:1px;height:40px;background:linear-gradient(var(--ink),transparent);animation:drip 2s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.place{position:absolute;left:var(--gut);bottom:22px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+@media (max-width:700px){.place{display:none}}
+
+#load{position:fixed;inset:0;z-index:40;background:#0d1210;display:grid;place-items:center;transition:opacity .9s .1s}
+#load.done{opacity:0;pointer-events:none}
+#load div{display:grid;gap:14px;justify-items:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+#load b{display:block;width:160px;height:2px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+#load b::after{content:"";position:absolute;inset:0;background:var(--mint);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .3s}
+
+.after{position:relative;z-index:2;background:#0d1210;padding:clamp(90px,13vw,180px) var(--gut) 0}
+.after .in{max-width:84rem;margin:0 auto}
+.after .k{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:650;margin-bottom:22px}
+.after h2{font-size:clamp(38px,5.2vw,84px);font-weight:620;letter-spacing:-.035em;line-height:1;max-width:15ch}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,48px);margin-top:clamp(44px,6vw,90px)}
+.cols div{border-top:1px solid rgba(255,255,255,.16);padding-top:22px}
+.cols b{display:block;font-size:13px;color:var(--mint);letter-spacing:.12em;font-weight:600;margin-bottom:24px}
+.cols h3{font-size:clamp(22px,1.8vw,28px);font-weight:600;letter-spacing:-.02em}
+.cols p{color:var(--soft);margin-top:10px;line-height:1.55}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.foot{margin-top:clamp(90px,12vw,160px);border-top:1px solid rgba(255,255,255,.12);padding:28px 0 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;line-height:1.5}
+.foot a{text-decoration:none}
+
+/* no WebGL, or reduced data: a still frame instead of the world */
+.still #world{background:#0d1210 url(poster.webp) center/cover no-repeat}
+.still .beat{position:relative;opacity:1;visibility:visible;left:auto;right:auto;bottom:auto;margin:0 var(--gut) 40vh}
+.still #film{height:auto;padding-top:60vh}
+.still #count,.still #rings,.still #hint{display:none}
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="load" aria-hidden="true"><div>Loading the Western Ghats<b id="bar"></b></div></div>
+
+<header class="top">
+  <a class="logo" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 27.5 14.5 36 30 12l12 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="4.8" r="3.6" fill="#ffb547"/></svg><span>Trekker Tracker</span></a>
+  <nav><a href="#mission">Mission</a><a href="#who">Who we work with</a><a href="https://blog.trekkertracker.com/">Blog</a><a class="cta" href="mailto:hello@trekkertracker.com">Partner with us</a></nav>
+</header>
+
+<main>
+<section id="film" aria-label="The story">
+  <div class="hud">
+    <div class="vig"></div>
+    <div id="rings" aria-hidden="true"></div>
+    <div id="count" aria-hidden="true"><b id="countN">0</b><span id="countL">of 13 seen</span></div>
+
+    <div class="beat" data-in="-1" data-out=".085"><span class="k">Trek safety, reimagined</span><h1>Every trekker,<br><em>home safe.</em></h1><p>The mountains are vast. Our watch is wider.</p></div>
+    <div class="beat" data-in=".2" data-out=".27"><span class="k">Kudremukh, 6:10 am</span><h2>Thirteen set out<br><em>at first light.</em></h2></div>
+    <div class="beat" data-in=".35" data-out=".43"><h2>The mountains don't<br>send <em>warnings.</em></h2><p>Cloud closes in. Signal disappears.</p></div>
+    <div class="beat" data-in=".47" data-out=".55"><h2 class="amber">One person<br><em>falls behind.</em></h2><p>No one should be lost to a moment nobody saw.</p></div>
+    <div class="beat" data-in=".6" data-out=".66"><span class="k">Eyes in the sky</span><h2>Our watch reaches where <em>signal ends.</em></h2></div>
+    <div class="beat" data-in=".685" data-out=".74"><h2>We count people.<br><em>Never who.</em></h2><p>No faces. No names.</p></div>
+    <div class="beat" data-in=".775" data-out=".835"><h2>Help is moving<br><em>before anyone calls.</em></h2><p>Your team gets the place and the picture in an instant.</p></div>
+    <div class="beat" data-in=".875" data-out=".93"><span class="k">What changes</span><h2>The whole trail,<br><em>at a glance.</em></h2><p>From the gate to the summit, every group and every step, in one calm view.</p></div>
+    <div class="beat last" data-in=".955" data-out="2"><span class="k">Join us</span><h2>Be among the first trails where <em>everyone comes home.</em></h2><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
+
+    <div id="hint">SCROLL<i></i></div>
+    <span class="place">Kudremukh, Western Ghats · real terrain</span>
+  </div>
+</section>
+
+<section class="after" id="mission">
+  <div class="in">
+    <span class="k">Our mission</span>
+    <h2>To make every trail in the world <em>watched over.</em></h2>
+    <div class="cols">
+      <div><b>01</b><h3>No one left behind</h3><p>Every trekker accounted for, all day long.</p></div>
+      <div><b>02</b><h3>Help, sooner</h3><p>Minutes, not hours, between a problem and a response.</p></div>
+      <div><b>03</b><h3>Trails that stay open</h3><p>Confident operators and authorities keep the wild within reach.</p></div>
+    </div>
+  </div>
+  <div class="in" id="who" style="margin-top:clamp(90px,12vw,160px)">
+    <span class="k">Who we work with</span>
+    <h2>Built with the people who <em>keep trails open.</em></h2>
+    <div class="cols">
+      <div><b>Trek operators</b><h3>Bigger groups, further.</h3><p>Lead with the confidence that everyone comes back.</p></div>
+      <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
+      <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
+    </div>
+    <footer class="foot"><span>© Trekker Tracker</span><span>Terrain: real elevation of Kudremukh from AWS Terrain Tiles (SRTM and others). Trail, people and drone are an illustration. 3D: three.js (MIT).</span></footer>
+  </div>
+</section>
+</main>
+
+<script type="module">
+const load = document.getElementById("load"), bar = document.getElementById("bar");
+const done = () => load.classList.add("done");
+function still() { document.documentElement.classList.add("still"); done(); }
+const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
+if (!gl || navigator.connection?.saveData) still();
+else import("./world.js?v=1").then(m => m.start(p => { bar.style.setProperty("--p", p); if (p >= 1) setTimeout(done, 250); }))
+  .catch(e => { console.error(e); still(); });
+</script>
+</body>
+</html>
