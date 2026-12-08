@@ -31,7 +31,7 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
 
 #film{height:1300vh;position:relative;z-index:1}
 .hud{position:fixed;inset:0;z-index:5;pointer-events:none}
-.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.35)),linear-gradient(180deg,rgba(0,0,0,.25),transparent 20%,transparent 60%,rgba(0,0,0,.45))}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.35)),linear-gradient(180deg,rgba(0,0,0,.25),transparent 20%,transparent 52%,rgba(0,0,0,.62))}
 .beat{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(64px,12vh,130px);opacity:0;visibility:hidden;max-width:58rem}
 .beat.top-l{bottom:auto;top:clamp(100px,16vh,170px)}
 .beat .k{display:block;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:650;color:var(--mint);margin-bottom:16px;text-shadow:0 1px 10px rgba(0,0,0,.4)}
@@ -43,11 +43,23 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
 .btn i{font-style:normal;transition:transform .3s}.btn:hover i{transform:translateX(4px)}
 .beat.last{pointer-events:auto}
 
-#rings i{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--mint);
-  box-shadow:0 0 0 5px rgba(122,240,187,.16),0 0 18px rgba(122,240,187,.5);opacity:0;scale:.3;transition:opacity .3s,scale .45s cubic-bezier(.2,.9,.3,1.4)}
-#rings i.on{opacity:1;scale:1}
-#rings i.lost{border-color:var(--amber);box-shadow:0 0 0 6px rgba(255,181,71,.2),0 0 26px rgba(255,181,71,.7);width:40px;height:40px;margin:-20px 0 0 -20px}
-#count{position:absolute;right:var(--gut);top:clamp(84px,13vh,130px);text-align:right;opacity:0;font-variant-numeric:tabular-nums}
+#boxes i{position:absolute;left:0;top:0;border:1.5px solid var(--mint);opacity:0;transition:opacity .25s}
+#boxes i::before{content:"";position:absolute;inset:-5px;border:1px solid rgba(122,240,187,.35);clip-path:polygon(0 0,30% 0,30% 2px,2px 2px,2px 30%,0 30%,0 0,100% 0,100% 30%,calc(100% - 2px) 30%,calc(100% - 2px) 2px,70% 2px,70% 0,100% 0,100% 100%,70% 100%,70% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 70%,100% 70%,100% 100%,0 100%,0 70%,2px 70%,2px calc(100% - 2px),30% calc(100% - 2px),30% 100%,0 100%)}
+#boxes i b{position:absolute;left:-1.5px;bottom:100%;margin-bottom:3px;font:600 9px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--mint);color:#0d1210;padding:3px 5px;white-space:nowrap}
+#boxes i.on{opacity:1}
+#boxes i.tiny:not(.lost) b{display:none}
+#boxes i.lost{border-color:var(--amber);border-width:2px}
+#boxes i.lost b{background:var(--amber)}
+#hudframe{position:absolute;inset:clamp(70px,10vh,96px) var(--gut) clamp(40px,7vh,70px);opacity:0;font:600 11px/1 Inter,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.82);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#hudframe .c{position:absolute;width:22px;height:22px;border:1.5px solid rgba(255,255,255,.7)}
+#hudframe .tl{left:0;top:0;border-right:0;border-bottom:0}#hudframe .tr{right:0;top:0;border-left:0;border-bottom:0}
+#hudframe .bl{left:0;bottom:0;border-right:0;border-top:0}#hudframe .br{right:0;bottom:0;border-left:0;border-top:0}
+#hudframe .rec{position:absolute;left:34px;top:4px;display:flex;gap:8px;align-items:center}
+#hudframe .rec i{width:8px;height:8px;border-radius:50%;background:#ff4b3a;animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+#hudframe .tele{position:absolute;right:34px;top:4px;display:flex;gap:18px}
+@media (max-width:700px){#hudframe .tele span:last-child{display:none}}
+#count{position:absolute;right:calc(var(--gut) + 30px);top:clamp(110px,17vh,160px);text-align:right;opacity:0;font-variant-numeric:tabular-nums}
 #count b{display:block;font-size:clamp(52px,7vw,104px);font-weight:620;letter-spacing:-.04em;line-height:1;color:var(--mint);transition:color .3s}
 #count span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
 #count.alert b{color:var(--amber)}
@@ -80,7 +92,7 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
 .still #world{background:#0d1210 url(poster.webp) center/cover no-repeat}
 .still .beat{position:relative;opacity:1;visibility:visible;left:auto;right:auto;bottom:auto;margin:0 var(--gut) 40vh}
 .still #film{height:auto;padding-top:60vh}
-.still #count,.still #rings,.still #hint{display:none}
+.still #count,.still #boxes,.still #hudframe,.still #hint{display:none}
 </style>
 </head>
 <body>
@@ -96,7 +108,9 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
 <section id="film" aria-label="The story">
   <div class="hud">
     <div class="vig"></div>
-    <div id="rings" aria-hidden="true"></div>
+    <div id="boxes" aria-hidden="true"></div>
+    <div id="hudframe" aria-hidden="true"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+      <div class="rec"><i></i>REC <span id="tc">06:12:00</span></div><div class="tele"><span>ALT <b id="alt">0 m</b></span><span id="gps"></span></div></div>
     <div id="count" aria-hidden="true"><b id="countN">0</b><span id="countL">of 13 seen</span></div>
 
     <div class="beat" data-in="-1" data-out=".085"><span class="k">Trek safety, reimagined</span><h1>Every trekker,<br><em>home safe.</em></h1><p>The mountains are vast. Our watch is wider.</p></div>
@@ -110,7 +124,7 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
     <div class="beat last" data-in=".955" data-out="2"><span class="k">Join us</span><h2>Be among the first trails where <em>everyone comes home.</em></h2><a class="btn" href="mailto:hello@trekkertracker.com">Partner with us <i>→</i></a></div>
 
     <div id="hint">SCROLL<i></i></div>
-    <span class="place">Kudremukh, Western Ghats · real terrain</span>
+    <span class="place">Kudremukh, Western Ghats · real terrain and satellite image</span>
   </div>
 </section>
 
@@ -132,7 +146,7 @@ em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:40
       <div><b>Forest &amp; tourism departments</b><h3>Open the wild to more people.</h3><p>And keep every one of them safe.</p></div>
       <div><b>Rescue &amp; guide teams</b><h3>The right place, faster.</h3><p>Every time it matters.</p></div>
     </div>
-    <footer class="foot"><span>© Trekker Tracker</span><span>Terrain: real elevation of Kudremukh from AWS Terrain Tiles (SRTM and others). Trail, people and drone are an illustration. 3D: three.js (MIT).</span></footer>
+    <footer class="foot"><span>© Trekker Tracker</span><span>Terrain: real elevation of Kudremukh from AWS Terrain Tiles (SRTM and others). Imagery: contains modified Copernicus Sentinel data 2024. The trail, the people and the story are an illustration. 3D: three.js (MIT).</span></footer>
   </div>
 </section>
 </main>
@@ -143,7 +157,7 @@ const done = () => load.classList.add("done");
 function still() { document.documentElement.classList.add("still"); done(); }
 const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
 if (!gl || navigator.connection?.saveData) still();
-else import("./world.js?v=1").then(m => m.start(p => { bar.style.setProperty("--p", p); if (p >= 1) setTimeout(done, 250); }))
+else import("./world.js?v=12").then(m => m.start(p => { bar.style.setProperty("--p", p); if (p >= 1) setTimeout(done, 250); }))
   .catch(e => { console.error(e); still(); });
 </script>
 </body>
