@@ -52,8 +52,12 @@ th,td{border:1px solid var(--line);padding:12px 14px;text-align:left;color:var(-
 .cta{margin:64px 0 24px;padding:36px clamp(22px,4vw,44px);border-radius:24px;border:1px solid rgba(110,242,181,.35);background:linear-gradient(135deg,rgba(110,242,181,.12),rgba(255,181,71,.07))}
 .cta h2{margin:0 0 10px;font-size:clamp(24px,2.6vw,32px)}.cta p{margin:0 0 22px}
 .more{max-width:1180px;margin:0 auto;padding:40px var(--gut) 96px}.cards.flush{padding-bottom:0}.more h2{font-size:28px;margin:0 0 22px}
-footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;padding:28px var(--gut);border-top:1px solid var(--line);color:var(--mute);font-size:14px}
-footer nav{display:flex;gap:22px}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
+footer{display:grid;gap:20px;padding:40px var(--gut) 44px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .fb{display:flex;flex-direction:column;gap:4px}footer .fb b{color:var(--ink);font-weight:600;font-size:15px}footer .fb span{color:var(--mint);font-size:13px}
+footer nav{display:flex;flex-wrap:wrap;gap:10px 24px}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
+footer .fl{margin:0;font-size:12px;opacity:.8}
+@media(min-width:900px){footer{grid-template-columns:auto 1fr;align-items:center}footer nav{justify-content:flex-end}footer .fl{grid-column:1/-1}}
+@media(max-width:699px){footer nav{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}}
 .crumbs{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;text-shadow:0 1px 8px rgba(0,0,0,.8)}.crumbs a{color:var(--soft);text-decoration:none}.crumbs a:hover{color:var(--ink)}.crumbs i{font-style:normal;opacity:.5}
 .section-h{font-size:clamp(24px,2.6vw,32px);margin:8px 0 22px}.cards+.section-h{margin-top:8px}
 .glance{margin:32px 0;padding:22px 24px;border:1px solid rgba(110,242,181,.35);border-radius:18px;background:rgba(110,242,181,.06)}.glance h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--mint);margin:0 0 12px}.glance dl{margin:0;display:grid;gap:10px}.glance dl div{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:14px;border-top:1px solid var(--line);padding-top:10px}.glance dt{color:var(--mute);font-size:15px}.glance dd{margin:0;color:var(--ink);font-size:16px;overflow-wrap:anywhere}@media(max-width:520px){.glance dl div{grid-template-columns:1fr;gap:2px}}
@@ -104,8 +108,9 @@ def page(site, title, desc, canonical, body, ld=None, og_type="website", og_imag
 <header class="top"><a class="logo" href="{base}/" aria-label="{html.escape(site['name'])} Blog home">{LOGO}<span>Trekker <b>Tracker</b></span></a>
 <nav aria-label="Main"><a href="{base}/">Blog</a><a href="{site['main_site']}">Main site</a><a class="btn" href="{PARTNER}">Partner with us</a></nav></header>
 <main>{body}</main>
-<footer><span>&copy; {date.today().year} {html.escape(site['name'])} · The world's first TrekTech platform</span><span>Photos: Pexels. Diagrams are original illustrations.</span>
-<nav aria-label="Footer"><a href="{site['main_site']}/trektech/">What is TrekTech?</a><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{PARTNER}">Partner with us</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav></footer></body></html>"""
+<footer><div class="fb"><b>{html.escape(site['name'])}</b><span>The world's first TrekTech platform</span></div>
+<nav aria-label="Footer"><a href="{site['main_site']}/trektech/">What is TrekTech?</a><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{site['main_site']}/facts/">Facts</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav>
+<p class="fl">&copy; {date.today().year} {html.escape(site['name'])} · Photos: Pexels. Diagrams are original illustrations.</p></footer></body></html>"""
 
 IMG_RE = re.compile(r'<p><img alt="([^"]*)" src="([^"]+)"(?: title="([^"]*)")? ?/?></p>')
 def figures(content):
