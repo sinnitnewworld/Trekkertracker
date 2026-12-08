@@ -23,6 +23,8 @@ pilot, **Manju** the guide at the gate, and group **G-1** has 8 trekkers from Tr
 - This deletes every site, person, trek, patrol, picture and recording, including the demo site. It makes a
   backup first.
 - It keeps the settings, the certificate phones already trust, and the models.
+- To keep the demo logins for practice and only clear what happened (treks, alerts, patrols, pictures,
+  recordings), use `trekker-station reset-data --keep-logins` instead. Then skip step 3.
 
 **3. Create the first admin.** *Where: the station computer.*
 - `trekker-station first-admin asha.admin "Asha"`, and choose a password.

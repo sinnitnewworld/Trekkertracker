@@ -97,7 +97,8 @@ Day to day (on Linux with `sudo` where shown; on a Mac `~/TrekkerStation/bin/tre
 | `trekker-station ca` | Where phones get the certificate |
 | `trekker-station cert-check` | Renews the HTTPS certificate if it ran out (a Mac runs it every 10 minutes and on waking, because a Mac that slept through the 12-hour renewal was found with an expired one) |
 | `sudo trekker-station add-phone "Gate phone 1"` | Set up a checkpoint phone: shows a QR code to scan with the phone's camera (D75). The site lead can do the same on the dashboard (Setup → Checkpoint phones) |
-| `sudo trekker-station reset-data` | **Going live:** delete every site, person, trek, patrol, picture and recording (the demo and all test data). Backs up first; keeps settings, the certificate phones trust, and models. Then run `first-admin` |
+| `sudo trekker-station reset-data --keep-logins` | Delete everything that happened (treks, trekkers, alerts, incidents, patrols, AI findings, pictures, recordings, GPS positions, the audit log), but **keep the logins** and each site's setup (map, zones, drones, phone codes). Backs up first |
+| `sudo trekker-station reset-data` | **Going live:** also delete every site, person and login (the demo site too). Then run `first-admin`. Backs up first; keeps settings, the certificate phones trust, and models |
 | `sudo trekker-station uninstall [--purge]` | Remove it (with `--purge`, also all data) |
 
 ### Person detection

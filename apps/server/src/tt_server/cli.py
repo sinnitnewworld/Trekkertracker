@@ -8,6 +8,7 @@
   tt-admin create-account --name "Trek Co"; tt-admin link-site --account-id <a> --site-id <s>
   tt-admin issue-api-key --account-id <a>                                                  # prints key once
   tt-admin model list | model install [dfine-s]                    # person-detection models (D74; internet once)
+  tt-admin clear-activity [--yes]                                 # delete activity, keep logins and site setup
   tt-admin labels export --out DIR                                 # review answers as an evaluation set (D80)
   tt-admin model compare --labels DIR --candidate dfine-m          # is a new model better on our own footage? (D80)
 """
@@ -109,6 +110,9 @@ def main(argv: list[str] | None = None) -> None:
     lb.add_argument("action", choices=["export"])
     lb.add_argument("--out", required=True)
     lb.add_argument("--site-id")
+    ca = sub.add_parser("clear-activity", help="Delete treks, alerts, patrols, pictures and recordings; keep logins "
+                                               "and site setup (used by trekker-station reset-data --keep-logins)")
+    ca.add_argument("--yes", action="store_true", help="really delete (without it, only counts what would go)")
     mp = sub.add_parser("map-pack", help="Make the site's offline map pack (needs internet once; D72)")
     mp.add_argument("--site-id", help="The site's own pack (its published routes and zones)")
     mp.add_argument("--trail", help="A trail from the catalogue (its known points plus 5 km), e.g. kudremukh")
@@ -129,6 +133,15 @@ def main(argv: list[str] | None = None) -> None:
         return
     engine()
     db = next(get_session())
+    if a.cmd == "clear-activity":
+        from . import reset  # noqa: PLC0415
+        if not a.yes:
+            print("Would empty:", ", ".join(reset.activity_tables()))
+            print("Kept:", ", ".join(sorted(reset.KEEP)))
+            return
+        r = reset.clear_activity(db)
+        print(f"Deleted {r['rows']} rows from {r['tables']} tables and {r['files']} files. Logins and site setup kept.")
+        return
     if a.cmd == "create-site":
         site = Site(name=a.name, utm_epsg=a.utm_epsg)
         db.add(site)

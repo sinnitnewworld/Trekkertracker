@@ -8,8 +8,8 @@
 #   trekker-station add-phone "<name>"                         set up a checkpoint phone: shows a QR code to scan (D75)
 #   trekker-station admin <tt-admin arguments>                 e.g. admin map-pack --site-id <id>
 #   trekker-station backup | restore <file.dump>
-#   trekker-station reset-data [--yes]                         delete every site, person and recording (demo and test
-#                                                              data); keeps settings, certificate and models. Backs up first
+#   trekker-station reset-data [--keep-logins] [--yes]         delete the demo and test data; keeps settings, certificate
+#                                                              and models. --keep-logins: keep logins and site setup. Backs up
 #   trekker-station update <folder with the new version> [--force]
 #   trekker-station ca                                         where phones get the station's certificate
 #   trekker-station cert-check                                 renew the HTTPS certificate if it has run out (after sleep)
@@ -154,14 +154,27 @@ case "$cmd" in
       </dev/null 2>/dev/null | tr -d '[:space:]')"
     [ "$active" = "0" ] || die "a drone patrol is active (or the database isn't running); end it first. Nothing deleted"
     [ "$(running_treks)" = "0" ] || die "a trek is running on a real site; close it first. Nothing deleted"
-    if [ "${1:-}" != "--yes" ]; then
-      say "This deletes EVERY site, person, login, trek, patrol, alert, picture and recording on this station,"
-      say "including the demo site. A backup is made first. Settings, the certificate and models are kept."
+    keep=0; yes=0
+    for arg in "$@"; do case "$arg" in --keep-logins) keep=1 ;; --yes) yes=1 ;; *) die "unknown option $arg" ;; esac; done
+    if [ "$yes" = 0 ]; then
+      if [ "$keep" = 1 ]; then
+        say "This deletes every trek, trekker, alert, incident, patrol, AI finding, picture and recording on this"
+        say "station. Logins, sites and their setup (map, zones, drones, phones) are kept. A backup is made first."
+      else
+        say "This deletes EVERY site, person, login, trek, patrol, alert, picture and recording on this station,"
+        say "including the demo site. A backup is made first. Settings, the certificate and models are kept."
+      fi
       read -r -p "Type DELETE to go on: " answer
       [ "$answer" = DELETE ] || die "nothing deleted"
     fi
     backup
     dc stop app worker second-look media
+    if [ "$keep" = 1 ]; then
+      dc run --rm -T --no-deps app tt-admin clear-activity --yes </dev/null || { dc up -d; die "nothing was cleared"; }
+      dc up -d
+      say "Done. Logins and site setup kept; everything that happened is gone. The backup made just now can bring it back."
+      exit 0
+    fi
     dc exec -T db psql -U tt -d postgres -q -c "drop database tt with (force)" -c "create database tt owner tt" \
       </dev/null || die "the database wasn't reset; start the station again with: trekker-station start"
     dc run --rm -T --no-deps --user root --entrypoint sh app -c 'cd /var/lib/trekker/data && for f in * .[!.]*; do
