@@ -269,7 +269,7 @@ All thresholds live in `alert_rule_config` and are editable per site (F-ALT-1). 
 
 | Rule | Logic | Inputs | Default params | Priority |
 |---|---|---|---|---|
-| **A1** Count | Unique `track_id`s of class `person` with confidence ≥ c, inside the zone being checked. Writes a `zone_check`. | Observations | c = 0.4 | P0 |
+| **A1** Count | The most people of class `person` (confidence ≥ c, inside the zone being checked) seen together in one stored frame, held for at least two frames; across several video sources the largest, not the sum. Not unique `track_id`s: a track restarts whenever the tracker loses someone, which over-counted. Writes a `zone_check`. | Observations | c = 0.4 | P0 |
 | **A2** Off-route | Ground point (or GPS fix) outside the corridor for the nearest segment by more than d | Observations with geo, `position_fix` | d = 25 m beyond corridor; GPS: accuracy-aware | P0 |
 | **A3** Stationary | Same subject (GPS subject, or a person at the same ground location ± r across zone checks) not moving for more than t | GPS fixes, repeated zone checks | r = 10 m, t = 10 min | P0 |
 | **A4** Possible fall | Posture model says "lying" with confidence ≥ c, outside known rest areas | Person crops | c = 0.6 | P1 |
