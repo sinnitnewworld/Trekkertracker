@@ -141,3 +141,86 @@ def test_a_scan_look_reads_the_recording_in_full_detail(client, make, db):
     assert got["asked"]["status"] == "done" and got["asked"]["size"] == "1280×720"
     assert got["timed"]["size"] == "960×540"  # timed looks keep up with the flight: the live size
     assert isinstance(got["asked"]["look_here"], list)
+
+
+class _Fixed:
+    """A stand-in second-opinion model: finds a person at fixed pixels of whatever it is shown."""
+
+    def __init__(self, name, box, conf=0.8, fail=False):
+        self.model_id, self.box, self.conf, self.fail, self.whole, self.seen = name, box, conf, fail, False, []
+
+    def infer(self, frames):
+        from tt_server.perception.detector import Detection
+        self.seen.append((frames[0].width, frames[0].height, self.whole))
+        if self.fail:
+            raise RuntimeError("model broke")
+        return [[Detection("person", self.conf, self.box)] for _ in frames]
+
+
+def test_a_second_opinion_looks_at_a_close_up_of_each_place():
+    f = _frame(_textured(400, 300), 1000.0)
+    crop, place = search.close_up(f, [0.5, 0.5, 0.525, 0.5667])  # a 10×20 px place at (200, 150)
+    assert (crop.width, crop.height) == (160, 160) and len(crop.rgb) == 160 * 160 * 3
+    assert [round(v) for v in place] == [75, 70, 85, 90]  # the cut is centred on the place: (205, 160)
+    edge, _ = search.close_up(f, [0.0, 0.0, 0.02, 0.05])
+    assert (edge.width, edge.height) == (160, 160)  # kept inside the frame at its edge
+    spots = [{"t": 1000.0, "box": [0.5, 0.5, 0.525, 0.5667]}, {"t": 1001.0, "box": [0.1, 0.1, 0.125, 0.1667]},
+             {"t": 1002.0, "box": [0.5, 0.5, 0.525, 0.5667]}]
+    agrees = _Fixed("dfine-m", (75, 70, 85, 90))  # right on the place in the close-up
+    elsewhere = _Fixed("gdino-tiny", (0, 0, 10, 10), conf=0.9)  # a person, but not at the place
+    broken = _Fixed("broken", (75, 70, 85, 90), fail=True)
+    took = search.second_opinion(spots, lambda sp: None if sp["t"] == 1002.0 else f, [agrees, elsewhere, broken])
+    assert took >= 0
+    assert spots[0]["agree"] and spots[0]["opinions"] == [{"model": "dfine-m", "conf": 0.8},
+                                                          {"model": "gdino-tiny", "conf": 0.0}]
+    assert spots[2] == {**spots[2], "opinions": [], "agree": False}  # frame gone: no opinion, still listed
+    assert agrees.seen[0] == (160, 160, True) and not agrees.whole and not broken.whole  # one tile, then back
+    weak = [{"t": 1000.0, "box": [0.5, 0.5, 0.525, 0.5667]}]
+    search.second_opinion(weak, lambda sp: f, [_Fixed("dfine-m", (75, 70, 85, 90), conf=0.35)])
+    assert weak[0]["agree"] is False and weak[0]["opinions"][0]["conf"] == 0.35
+    det = DetrOnnxDetector(entry(), None, session=FakeSession())
+    det.whole = True
+    assert det.grid(1920, 1080) == (1, 1) and det.tile_boxes(640, 360) == [(0, 0, 640, 360)]
+
+
+def test_second_opinion_models_are_only_those_installed(monkeypatch):
+    from tt_server.config import get_settings
+    monkeypatch.setattr(get_settings(), "second_opinion_models", "test-marker, not-a-model, ")
+    search._models.clear()
+    assert search.opinion_models("dfine-s") == []
+    monkeypatch.setattr(get_settings(), "second_opinion_models", "")
+    assert search.opinion_models("dfine-s") == []
+
+
+def test_a_person_boxed_on_the_replay_becomes_a_training_example(client, make, db, tmp_path):
+    from tt_server.models.operations import Evidence
+    from tt_server.perception import learning
+    from tt_server.perception.detector import MarkerDetector
+    site, _cfg, body, pt = _patrol(client, make, db)
+    now = datetime.now(UTC).replace(microsecond=0)
+    _piece(body["video_source_id"], now - timedelta(seconds=20), 10)  # 640×360, red marker at (300, 150, 20×40)
+    look = _done_look(db, pt, now, [])
+    login_as(client, make, "operator", site)
+    t = (now - timedelta(seconds=15)).timestamp()
+    box = [300 / 640, 150 / 360, 320 / 640, 190 / 360]
+    r = client.post(f"/app/v1/sites/{site.id}/second-looks/{look.id}/marks", json={"answer": "person", "t": t,
+                                                                                    "box": box})
+    assert r.status_code == 201
+    mark = r.json()["marks"][0]
+    assert mark["box"] == box and mark["evidence_id"]
+    ev = db.get(Evidence, uuid.UUID(mark["evidence_id"]))
+    assert ev.kind == "frame"
+    # Without a box, or after the recording is gone, the alert still goes out; there is just no example.
+    r = client.post(f"/app/v1/sites/{site.id}/second-looks/{look.id}/marks", json={"answer": "person", "t": t + 2})
+    assert r.json()["marks"][1]["evidence_id"] is None and r.json()["marks"][1]["alert_id"]
+    db.expire_all()  # the marks were written by the API's own session
+    got = learning.export(db, site.id, tmp_path)
+    assert got == {"images": 1, "confirmed": 0, "missed_by_ai": 1, "rejected": 0}
+    import json
+    doc = json.loads((tmp_path / "labels.json").read_text())
+    im, a = doc["images"][0], doc["annotations"][0]
+    assert (im["width"], im["height"]) == (960, 540)  # read at the station's analysis size at least, never smaller
+    assert a["missed_by_ai"] and a["category_id"] == 1
+    assert [round(v) for v in a["bbox"]] == [450, 225, 30, 60]
+    scored = learning.score(MarkerDetector(), tmp_path, conf=0.3)
+    assert (scored["missed_by_ai"], scored["missed_found"]) == (1, 1)  # the marker model does see it

@@ -5,7 +5,9 @@ are the station's own evaluation set: real footage from our trails, checked by a
 the model by itself. It does two things:
 
 1. `export(...)` (`tt-admin labels export`): the answered snapshots as full frames plus a COCO-style file. Boxes
-   people confirmed are annotations; boxes they rejected are listed as `rejected` (with what it really was). The
+   people confirmed are annotations; boxes they rejected are listed as `rejected` (with what it really was).
+   People an operator found on the replay and boxed ("Person here", D81) are annotations too, marked
+   `missed_by_ai`: the examples a model learns most from, and the ones the comparison should be judged on. The
    frames are only *partly* labelled (other people in the same frame may not have been answered), so before training,
    finish labelling them in a labelling tool that imports COCO (for example Label Studio, Apache-2.0). Training a
    new model itself needs a graphics card and is done off the station (D-FINE's training code is Apache-2.0).
@@ -26,7 +28,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models.operations import DetectionLabel, Evidence, Observation
+from ..models.operations import DetectionLabel, Evidence, Observation, SecondLook
 from .detector import Detector, Frame, iou_of
 from .tracker import MIN_CONFIRM_CONF
 
@@ -61,12 +63,40 @@ def export(db: Session, site_id: uuid.UUID, out: pathlib.Path) -> dict:
                                 "category_id": 1 if o.cls == "person" else 2})
         else:
             rejected.append({**item, "really": lab.correct_class or "not a person"})
+    missed = 0
+    for look in db.scalars(select(SecondLook).where(SecondLook.site_id == site_id).order_by(SecondLook.created_at)):
+        for m in (look.result or {}).get("marks", []):
+            if m.get("answer") != "person" or not m.get("box") or not m.get("evidence_id"):
+                continue
+            e = db.get(Evidence, uuid.UUID(m["evidence_id"]))
+            src = pathlib.Path(e.object_uri.removeprefix("file://")) if e else None
+            if src is None or not src.exists():
+                continue
+            name = f"{e.sha256}.png"
+            if name not in images:
+                shutil.copyfile(src, out / "images" / name)
+                w, h = _png_size(src)
+                images[name] = {"id": len(images) + 1, "file_name": f"images/{name}", "width": w, "height": h,
+                                "captured_at": e.captured_at.isoformat()}
+            w, h = images[name]["width"], images[name]["height"]
+            x1, y1, x2, y2 = m["box"]
+            annotations.append({"id": len(annotations) + 1, "image_id": images[name]["id"], "category_id": 1,
+                                "bbox": [round(x1 * w, 1), round(y1 * h, 1), round((x2 - x1) * w, 1),
+                                         round((y2 - y1) * h, 1)], "missed_by_ai": True,
+                                "source": "marked on the replay"})
+            missed += 1
     doc = {"info": {"description": "Trekker Tracker review answers (D80). Partly labelled: finish labelling before "
                                    "training.", "exported_at": datetime.now(UTC).isoformat(), "site_id": str(site_id)},
            "categories": [{"id": 1, "name": "person"}, {"id": 2, "name": "hazard"}],
            "images": list(images.values()), "annotations": annotations, "rejected": rejected}
     (out / "labels.json").write_text(json.dumps(doc, indent=1))
-    return {"images": len(images), "confirmed": len(annotations), "rejected": len(rejected)}
+    return {"images": len(images), "confirmed": len(annotations) - missed, "missed_by_ai": missed,
+            "rejected": len(rejected)}
+
+
+def _png_size(path: pathlib.Path) -> tuple[int, int]:
+    head = path.read_bytes()[:24]
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
 def _frame(path: pathlib.Path) -> Frame:
@@ -78,14 +108,16 @@ def _frame(path: pathlib.Path) -> Frame:
 def score(det: Detector, folder: pathlib.Path, conf: float = MIN_CONFIRM_CONF) -> dict:
     """How one model does on an exported set: confirmed people found, rejected boxes it still calls a person."""
     doc = json.loads((folder / "labels.json").read_text())
-    by_image: dict[int, dict] = {im["id"]: {"im": im, "yes": [], "no": []} for im in doc["images"]}
+    by_image: dict[int, dict] = {im["id"]: {"im": im, "yes": [], "no": [], "missed": []} for im in doc["images"]}
     for a in doc["annotations"]:
         if a["category_id"] == 1:
             by_image[a["image_id"]]["yes"].append(a["bbox"])
+            if a.get("missed_by_ai"):
+                by_image[a["image_id"]]["missed"].append(a["bbox"])
     for r in doc["rejected"]:
         if r["detected_class"] == "person":
             by_image[r["image_id"]]["no"].append(r["bbox"])
-    found = total = fooled = rejected = 0
+    found = total = fooled = rejected = missed = missed_found = 0
     for item in by_image.values():
         if not item["yes"] and not item["no"]:
             continue
@@ -99,8 +131,10 @@ def score(det: Detector, folder: pathlib.Path, conf: float = MIN_CONFIRM_CONF) -
         found += sum(hit(b) for b in item["yes"])
         rejected += len(item["no"])
         fooled += sum(hit(b) for b in item["no"])
+        missed += len(item["missed"])
+        missed_found += sum(hit(b) for b in item["missed"])
     return {"model": det.model_id, "people": total, "found": found, "rejected_boxes": rejected,
-            "still_called_person": fooled}
+            "still_called_person": fooled, "missed_by_ai": missed, "missed_found": missed_found}
 
 
 def compare(current: dict, candidate: dict) -> str:

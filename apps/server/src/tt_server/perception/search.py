@@ -12,6 +12,10 @@ Three things the second look and uploaded footage add to the live view:
    Movement alone is not used: sun on leaves and water moves too.
 3. **Look here.** The best of these candidates, with their time and place in the frame, so an operator can replay the
    recording slowly and look where the station points (Review page).
+4. **A second opinion.** Each look-here place is cut out of its frame as a close-up and shown to the slower models
+   (D-FINE medium, and the Grounding DINO fall model when installed). A close-up fills the model's whole input, so a
+   small person is seen much larger. Places where another model also sees a person are listed first. Only 20 close-ups
+   per look, so even the slow model takes seconds, not the hours a whole recording would.
 
 Nothing here counts people or raises alerts by itself: counts still need a confirmed person (tracker.py), and a
 look-here spot only asks a person to look. An operator who sees someone marks it, which does raise an alert.
@@ -29,6 +33,9 @@ from .hazards import FALL
 MOVING = 2.5        # the box changes this many times more than its surroundings, against both neighbours
 DEDUP_S = 2.0       # one spot per place every 2 s of footage
 DEDUP_FRAC = 0.08   # "the same place": centres closer than 8 % of the frame
+AGREE = 0.4         # a second model this sure of a person (or someone lying) at the place: "another model agrees"
+CLOSE_UP = 3.0      # a close-up is this many times the place's box, at least MIN_CLOSE_UP pixels a side
+MIN_CLOSE_UP = 160
 MAX_AREA = 0.06     # a person seen from a drone is small: a box over 6 % of the frame is the model guessing at a shape
 
 
@@ -181,3 +188,91 @@ class LookHere:
                 "movement": round(min(scores), 1) if scores else None,
                 # Moving weak boxes and possible falls first; then the model's own score.
                 "score": round(b["conf"] + (0.3 if moving else 0) + (0.2 if lying else 0), 3)})
+
+
+def frame_at(path: str, offset_s: float, t: float, size: tuple[int, int]) -> Frame | None:
+    """The frame `offset_s` seconds into a recording, at `size` (its time is `t`)."""
+    from .frames import file_frames  # noqa: PLC0415
+    try:
+        for _o, f in file_frames(path, 10.0, t, w=size[0], h=size[1], seek_s=max(0.0, offset_s), duration_s=0.3):
+            return f
+    except RuntimeError:
+        return None
+    return None
+
+
+def close_up(f: Frame, box: list[float]) -> tuple[Frame, tuple[float, float, float, float]]:
+    """A square cut around the place (box in fractions), and the place's box in pixels of the cut."""
+    x1, y1, x2, y2 = box[0] * f.width, box[1] * f.height, box[2] * f.width, box[3] * f.height
+    side = int(min(max(MIN_CLOSE_UP, CLOSE_UP * max(x2 - x1, y2 - y1)), f.width, f.height))
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    left = int(min(max(0, cx - side / 2), f.width - side))
+    top = int(min(max(0, cy - side / 2), f.height - side))
+    stride, rows = f.width * 3, []
+    for y in range(top, top + side):
+        rows.append(f.rgb[y * stride + left * 3:y * stride + (left + side) * 3])
+    return Frame(side, side, b"".join(rows), t=f.t), (x1 - left, y1 - top, x2 - left, y2 - top)
+
+
+def _at_place(d, place) -> bool:
+    """A detection is "at the place" if its centre is inside the place's box, grown by half on each side."""
+    x1, y1, x2, y2 = place
+    gx, gy = (x2 - x1) / 2, (y2 - y1) / 2
+    cx, cy = (d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2
+    return x1 - gx <= cx <= x2 + gx and y1 - gy <= cy <= y2 + gy
+
+
+def second_opinion(spots: list[dict], frame_for, models: list) -> float:
+    """Adds `opinions` [{model, conf}] and `agree` to each spot (the Review page lists agreed places first).
+    `frame_for(spot)` gives the spot's frame or None. Returns seconds taken."""
+    import time  # noqa: PLC0415
+    began = time.time()
+    for sp in spots:
+        sp["opinions"], sp["agree"] = [], False
+        if not models:
+            continue
+        f = frame_for(sp)
+        if f is None:
+            continue
+        crop, place = close_up(f, sp["box"])
+        for m in models:
+            m.whole = True
+            try:
+                dets = m.infer([crop])[0]
+            except Exception:  # noqa: BLE001 - a second opinion is optional; the place stays on the list
+                continue
+            finally:
+                m.whole = False
+            conf = max((d.confidence for d in dets if (d.cls == "person" or d.cls in FALL) and _at_place(d, place)),
+                       default=0.0)
+            sp["opinions"].append({"model": m.model_id, "conf": round(conf, 3)})
+            sp["agree"] = sp["agree"] or conf >= AGREE
+    return round(time.time() - began, 1)
+
+
+_models: dict = {}
+
+
+def opinion_models(own_model_id: str) -> list:
+    """The slower models that give second opinions (`second_opinion_models`; "auto": D-FINE medium and the fall
+    model, whichever are installed), leaving out the model that made the look. Loaded once."""
+    import logging  # noqa: PLC0415
+
+    from ..config import get_settings  # noqa: PLC0415
+    from .detector import ModelError, get_detector  # noqa: PLC0415
+    s = get_settings()
+    names = (["dfine-m", s.hazard_detector] if s.second_opinion_models == "auto"
+             else s.second_opinion_models.split(","))
+    out = []
+    for name in dict.fromkeys(n.strip() for n in names if n and n.strip()):
+        if name == own_model_id or name == "test-marker":
+            continue
+        if name not in _models:
+            try:
+                _models[name] = get_detector(name, s.model_registry, s.model_dir, s.release_build)
+            except (ModelError, OSError, ValueError) as e:
+                logging.getLogger("tt.search").info("second opinion: %s not available (%s)", name, e)
+                _models[name] = None
+        if _models[name] is not None:
+            out.append(_models[name])
+    return out

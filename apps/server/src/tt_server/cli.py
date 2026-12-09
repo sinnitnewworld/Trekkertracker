@@ -45,7 +45,9 @@ def model_command(a) -> None:
                    for m in (a.current or s.detector, a.candidate)]
         for r in results:
             print(f"{r['model']:12} found {r['found']} of {r['people']} confirmed people; called "
-                  f"{r['still_called_person']} of {r['rejected_boxes']} rejected boxes a person")
+                  f"{r['still_called_person']} of {r['rejected_boxes']} rejected boxes a person"
+                  + (f"; found {r['missed_found']} of {r['missed_by_ai']} people the AI had missed (marked on the "
+                     "replay)" if r.get("missed_by_ai") else ""))
         print(learning.compare(*results))
         print("Nothing was switched. To use the candidate: tt-admin model install <id> and set TT_DETECTOR.")
         return

@@ -163,11 +163,14 @@ export interface SecondLookDto {
   frames: number | null; model: string | null; seconds_taken: number | null;
   /** Weak, unconfirmed sightings for a person to check on the replay (D81), in time order. */
   look_here: LookHereSpot[]; size: string | null;
-  marks: { answer: 'person' | 'nobody'; spot: number | null; t: number; at: string; box: number[] | null; alert_id: string | null }[];
+  marks: { answer: 'person' | 'nobody'; spot: number | null; t: number; at: string; box: number[] | null; alert_id: string | null; evidence_id: string | null }[];
+  second_opinion_s: number | null;
 }
 export interface LookHereSpot {
   t: number; at: string; box: [number, number, number, number]; kind: 'person' | 'lying'; conf: number;
   moving: boolean; movement: number | null; score: number; track_id: number | null;
+  /** Slower models' scores on a close-up of the place; `agree`: one of them is fairly sure (D81). */
+  opinions?: { model: string; conf: number }[]; agree?: boolean;
 }
 export interface ReviewItem {
   observation_id: string; class: string; confidence: number; at: string; patrol_id: string;

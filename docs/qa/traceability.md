@@ -267,7 +267,7 @@ Everything not fully built, in one list, so nothing is hidden in the tables belo
 | T-AI-6 | **Feedback:** operators can mark an observation correct or incorrect. Those labels and evidence frames are exp | Built and tested | Feedback labels (test_r4) |
 | T-AI-6a | **Review queue (D80):** snapshots to confirm; "Not a person" recounts | Built and tested | api/review.py, dashboard Review page; test_second_look, e2e "review page" |
 | T-AI-6b | **Controlled retraining (D80):** export answers, compare models, never auto-switch | Built and tested on test data | learning.py, cli.py; test_second_look |
-| T-AI-6c | **Look here and marks (D81):** weak sightings with movement, half-speed replay, Person here raises an alert | Built and tested (synthetic movement and video) | search.py, review.py, Review.tsx; test_search, e2e review |
+| T-AI-6c | **Look here and marks (D81):** weak sightings with movement, a second opinion from close-ups, half-speed replay, Person here raises an alert, a drawn box becomes a missed-person training example | Built and tested (synthetic movement and video; stand-in models) | search.py, review.py, learning.py, Review.tsx; test_search, e2e review |
 | T-AI-7 | **Evaluation harness:** an offline script computes precision and recall per class on a labelled clip set, and  | Partly built | Labels export as CSV; the precision/recall script needs labelled footage |
 | T-AI-8 | No face detection, face crops or re-identification embeddings are computed or stored. | Built and tested | No face detection or embeddings anywhere (code review) |
 | T-GEO-1 | For each detection with telemetry: take the bottom-centre pixel of the box, cast a ray using the camera intrin | Built and tested | Ray cast with lens profile (georef; test_aerial) |

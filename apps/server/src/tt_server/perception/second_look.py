@@ -25,6 +25,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from ..aerial import recordings
 from ..config import get_settings
@@ -34,7 +35,7 @@ from .detector import Detector, get_detector
 from .frames import file_frames
 from .hazards import FALL
 from .pipeline import Pipeline
-from .search import LookHere, detail, native_size, search_size
+from .search import LookHere, detail, frame_at, native_size, opinion_models, search_size, second_opinion
 
 log = logging.getLogger("tt.second_look")
 KIND = "second_look"
@@ -137,7 +138,7 @@ def run(db: Session, look: SecondLook, detector: Detector | None = None) -> None
     fps, frames = s.second_look_fps, 0
     spots = LookHere(limit=s.look_here_max)
     live_size = (s.analysis_width, s.analysis_height)
-    sizes = set()
+    sizes, piece_size = set(), {}
     for piece in pieces:
         start = max(piece.start, look.window_start)
         end = min(piece.end, look.window_end)
@@ -149,6 +150,7 @@ def run(db: Session, look: SecondLook, detector: Detector | None = None) -> None
         w, h = live_size if look.reason == "timed" else search_size(native_size(str(piece.path)),
                                                                      s.second_look_search_width, live_size)
         sizes.add(f"{w}×{h}")
+        piece_size[piece.path] = (w, h)
         with detail(det, s.second_look_tile_px if (w, h) != live_size else 0):
             for _o, f in file_frames(str(piece.path), fps, start.timestamp(), w=w, h=h, seek_s=seek,
                                      duration_s=(end - start).total_seconds()):
@@ -158,9 +160,24 @@ def run(db: Session, look: SecondLook, detector: Detector | None = None) -> None
     if ins is not None and ins.status == "done":
         zone_check_for_instruction(db, ins)  # its count now comes from this look (checks.best_observations)
     look.result = summarise(db, look, patrol, vs, live, frames, det, round(time.time() - began, 1), pipe)
-    look.result.update({"look_here": spots.finish(), "size": ", ".join(sorted(sizes))})
+    places = spots.finish()
+
+    def frame_for(sp):  # the place's frame again, from its piece, at the size it was searched at
+        at = datetime.fromtimestamp(sp["t"], UTC)
+        piece = next((p for p in pieces if p.start <= at < p.end and p.path in piece_size), None)
+        return frame_at(str(piece.path), (at - piece.start).total_seconds(), sp["t"], piece_size[piece.path]) \
+            if piece else None
+
+    look.result.update({"look_here": places, "size": ", ".join(sorted(sizes))})
     look.status, look.finished_at = "done", datetime.now(UTC)
-    db.commit()
+    db.commit()  # the verdict first: the second opinions can take minutes on a laptop (about 15 s a place)
+    if places:
+        models = opinion_models(det.model_id)
+        took = second_opinion(places, frame_for, models)
+        db.refresh(look)
+        look.result = {**look.result, "look_here": places, "second_opinion_s": took if models else None}
+        flag_modified(look, "result")
+        db.commit()
 
 
 def _people(db: Session, site_id, source_ids: list, start: datetime, end: datetime) -> int:
@@ -225,4 +242,23 @@ def as_dict(look: SecondLook) -> dict:
             "people": r.get("people"), "people_live": r.get("people_live"), "expected": r.get("expected"),
             "points": r.get("points", []), "frames": r.get("frames"), "model": r.get("model"),
             "seconds_taken": r.get("seconds_taken"), "look_here": r.get("look_here", []), "size": r.get("size"),
-            "marks": [{k: m[k] for k in ("answer", "spot", "t", "at", "box", "alert_id")} for m in r.get("marks", [])]}
+            "marks": [{k: m.get(k) for k in ("answer", "spot", "t", "at", "box", "alert_id", "evidence_id")}
+                      for m in r.get("marks", [])],
+            "second_opinion_s": r.get("second_opinion_s")}
+
+
+def save_marked_frame(db: Session, look: SecondLook, t: float):
+    """The frame a person marked "Person here" on, saved full size as evidence: with the box they drew it is a
+    training example of a person the AI missed (learning.export). None when the recording is gone."""
+    from .evidence import save_frame  # noqa: PLC0415
+    s = get_settings()
+    patrol = db.get(Patrol, look.patrol_id)
+    at = datetime.fromtimestamp(t, UTC)
+    piece = next((p for p in recordings.for_patrol(db, patrol, at - timedelta(seconds=2), at + timedelta(seconds=2))
+                  if p.start <= at < p.end and p.path.exists()), None)
+    if piece is None:
+        return None
+    size = search_size(native_size(str(piece.path)), max(s.second_look_search_width, s.analysis_width),
+                       (s.analysis_width, s.analysis_height))
+    f = frame_at(str(piece.path), (at - piece.start).total_seconds(), t, size)
+    return save_frame(db, look.site_id, f, scale=1) if f else None

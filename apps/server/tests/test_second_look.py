@@ -161,7 +161,7 @@ def test_answers_export_as_an_evaluation_set_and_compare_models(client, make, db
     client.post(f"/app/v1/sites/{site.id}/labels", json={"observation_id": by_box[rock], "label": "incorrect",
                                                          "correct_class": "rock"})
     got = learning.export(db, site.id, tmp_path)
-    assert got == {"images": 1, "confirmed": 1, "rejected": 1}
+    assert got == {"images": 1, "confirmed": 1, "missed_by_ai": 0, "rejected": 1}
     assert (tmp_path / "labels.json").exists() and len(list((tmp_path / "images").iterdir())) == 1
 
     class Fixed:

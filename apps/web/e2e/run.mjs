@@ -632,7 +632,8 @@ try {
     const look = () => ({ id: 'look-1', patrol_id: 'x', instruction_id: null, reason: 'scan', status: 'done', from: at(0), to: at(20),
       created_at: at(20), finished_at: at(25), error: null, verdict: { kind: 'clear', text: 'Zone 2: 6 of 6 expected seen, nothing needing a look. The drone can move on.' },
       people: 6, people_live: 6, expected: 6, points: [], frames: 40, model: 'dfine-s', seconds_taken: 31, size: '1920×1080',
-      look_here: [spot(6, 'person', 0.36, true), spot(14, 'lying', 0.31, false)],
+      look_here: [spot(6, 'person', 0.36, true),
+        { ...spot(14, 'lying', 0.31, false), opinions: [{ model: 'dfine-m', conf: 0.62 }, { model: 'gdino-tiny', conf: 0.12 }], agree: true }],
       marks: marked ? [{ ...marked, at: at(6), alert_id: 'a1' }] : [] });
     const looks = (u) => u.pathname.endsWith('/second-looks');
     const pieces = (u) => u.pathname.endsWith('/recordings');
@@ -655,7 +656,11 @@ try {
     const card = d.locator('.tt-card', { hasText: 'Look for people' });
     await card.getByText('Maybe someone lying down').waitFor();
     await card.getByText('Moving', { exact: true }).waitFor();
-    await card.getByRole('button', { name: 'Show' }).first().click();
+    // The place a slower model agrees on is listed first, with what each model said.
+    const first = card.locator('ol > li').first();
+    await first.getByText('Another model agrees').waitFor();
+    await first.getByText('medium model 62%, heavy model 12%').waitFor();
+    await card.locator('ol > li').nth(1).getByRole('button', { name: 'Show' }).click();
     await d.waitForFunction(() => { const v = document.querySelector('video[aria-label^="Recorded video"]');
       return v && v.readyState >= 2 && Math.abs(v.currentTime - 6) < 0.5 && v.paused && v.playbackRate === 0.5; }, null, { timeout: 15000 });
     await card.getByTestId('look-here-box').waitFor();
@@ -663,8 +668,22 @@ try {
     await snap(d, `${shots}/dashboard-review-replay.png`);
     await g(d, 'op-17b-search-replay', card.getByRole('button', { name: 'Person here' }));
     await card.getByRole('button', { name: 'Person here' }).click();
-    await card.getByText(/an alert is raised/).waitFor();
-    if (!marked || marked.answer !== 'person' || marked.spot !== 0 || Math.abs(marked.t - (from / 1000 + 6)) > 0.01) {
+    // Draw a box around the person: the place's own box is shown first; drag a new one over the figure.
+    await card.getByText('Drag a box around the person').waitFor();
+    await card.getByTestId('drawn-box').waitFor();
+    const area = await card.getByTestId('draw-box-area').boundingBox();
+    await d.mouse.move(area.x + area.width * 0.45, area.y + area.height * 0.38);
+    await d.mouse.down();
+    await d.mouse.move(area.x + area.width * 0.5, area.y + area.height * 0.45, { steps: 5 });
+    await d.mouse.move(area.x + area.width * 0.52, area.y + area.height * 0.52, { steps: 5 });
+    await d.mouse.up();
+    await snap(d, `${shots}/dashboard-review-draw.png`);
+    await g(d, 'op-17c-draw-a-box', card.getByRole('button', { name: 'Save: person here' }));
+    await card.getByRole('button', { name: 'Save: person here' }).click();
+    await card.getByText(/an alert is raised.*teach the next model/).waitFor();
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    if (!marked || marked.answer !== 'person' || marked.spot !== 0 || Math.abs(marked.t - (from / 1000 + 6)) > 0.01
+      || !marked.box || !near(marked.box[0], 0.45) || !near(marked.box[1], 0.38) || !near(marked.box[2], 0.52) || !near(marked.box[3], 0.52)) {
       throw new Error(`mark not sent as expected: ${JSON.stringify(marked)}`);
     }
     await card.getByText('Person marked').waitFor({ timeout: 20000 });

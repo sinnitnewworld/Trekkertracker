@@ -239,8 +239,11 @@ class DetrOnnxDetector:
     # Search detail (D81): when set, tiles are about this many frame pixels wide, so a small far-away person fills
     # more of the model's input. 0 keeps the registry's fixed grid (live view).
     tile_px: int = 0
+    whole: bool = False  # one tile, the whole frame (a close-up already cut out, search.second_opinion)
 
     def grid(self, w: int, h: int) -> tuple[int, int]:
+        if self.whole:
+            return 1, 1
         nx, ny = self.entry.tiles
         if self.tile_px > 0:
             ov = self.entry.overlap

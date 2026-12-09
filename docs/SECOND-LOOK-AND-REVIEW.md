@@ -109,6 +109,7 @@ Limits, honestly:
 | `TT_UPLOAD_SEARCH_WIDTH` | 2560 | (D81) The same for uploaded drone recordings |
 | `TT_UPLOAD_TILE_PX` | 480 | (D81) Tile width for uploads |
 | `TT_LOOK_HERE_MAX` | 20 | (D81) Most look-here places per look or upload |
+| `TT_SECOND_OPINION_MODELS` | auto | (D81) Models that check each place from a close-up; `auto` = `dfine-m` and the fall model if installed; empty = none |
 
 It runs as its own service (`second-look`) so it never slows the live view.
 
@@ -145,12 +146,28 @@ So the station now **points**, and **people look**.
    are left out too: a person seen from a drone is small, and such boxes are the model guessing at patches of trees.
 3. **Look here.** Up to 20 such places per look, one per place every 2 seconds. People the tracker confirmed are left
    out (they are already counted).
-4. **People's eyes.** Review → a look with places → **Replay and look**. **Show** jumps to the moment at half speed
+4. **A second opinion.** Each place is cut out of its frame as a close-up and shown to the slower models: D-FINE
+   medium and the fall model (Grounding DINO), if installed. A close-up fills the model's whole picture, so a small
+   person looks much bigger to it. If one of them is at least 40 % sure there is a person at the place, the place is
+   marked **Another model agrees** and listed first, with what each model said. Only the places are checked, not the whole
+   recording (which would take hours). On a laptop processor that is still about 15 seconds a place with both models,
+   so up to 5 minutes: the verdict and the places show first, and the second opinions appear when ready.
+   `TT_SECOND_OPINION_MODELS` (default `auto`) chooses the models.
+5. **People's eyes.** Review → a look with places → **Replay and look**. **Show** jumps to the moment at half speed
    with an orange box; **Play slowly from here** starts 3 seconds before. Watch the whole picture, not only the box.
    - **Person here**: raises an alert, "Person seen on a replay", for the operators to act on (send someone or fly
-     there). It works for someone outside every box too: pause where you see them and press it.
+     there). Then **drag a box around the person** on the picture (at a place, its box is shown to start with) and
+     press **Save: person here**, or **Save without a box**. It works for someone outside every box too: pause where
+     you see them and press it.
+   - **The box teaches the next model.** With a box, the station saves that frame (full size, as evidence, kept for
+     the site's evidence retention) and `labels export` includes it as a person **the AI missed**. `model compare` then
+     reports how many of those missed people a new model finds. These are the most useful examples there are.
    - **Nobody there**: kept, so the place shows as looked at.
    Both are logged. Pilots can't mark (they fly).
+
+**How much the second opinion helps is not measured yet either.** Close-ups cut from low-detail footage are
+blurry, and the slower models often see nothing in them; 4K uploads should do better (untested). "Another model
+agrees" is a hint about where to look first, never a reason to skip a place.
 
 **How much it helps is not measured yet.** On test footage under forest it pointed at some people and not
 others, and movement often doesn't help when the drone flies fast and low over trees (leaves move more than a

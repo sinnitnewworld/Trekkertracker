@@ -96,6 +96,9 @@ class Settings(BaseSettings):
     upload_tile_px: int = 480
     # At most this many "look here" spots per look or upload: weak, unconfirmed sightings for a person to check.
     look_here_max: int = 20
+    # Models that give a second opinion on each look-here place, from a close-up (D81). "auto": D-FINE medium and
+    # the fall model, whichever are installed; a comma list of model ids; empty: none.
+    second_opinion_models: str = "auto"
     # Sync (T-SYNC). node_id names this node in outbox rows and HLC stamps ("cloud" in the cloud). A field station
     # sets cloud_url and the field_station token it was enrolled with.
     node_id: str = "local"

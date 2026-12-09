@@ -92,7 +92,9 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | D7 | Operator, on a real station after a flight | Review → Recorded video → a minute button | The video plays; pieces older than the site's video retention are gone | |
 | D8 | Pilot | Pilot page during D5 | The pilot page has no Review panel and no snapshots to answer | |
 | D9 | Operator, on a real station after a scan with someone standing half-hidden under trees | Review → a look "after a zone scan" → **Replay and look** → **Show** on a place | The video jumps to that moment at half speed with an orange box; the look says the size analysed (e.g. 1920×1080) | |
-| D10 | Operator | In D9, press **Person here** | "An alert is raised"; Overview shows the alert "Person seen on a replay"; the place shows "Person marked" | |
+| D10 | Operator | In D9, press **Person here**, drag a box around the person, press **Save: person here** | "An alert is raised … The box is kept"; Overview shows the alert "Person seen on a replay"; the place shows "Person marked" | |
+| D10a | Site lead, after D10 | `trekker-station admin labels export --out …` | The count includes "missed_by_ai: 1" | |
+| D10b | Operator | In D9, a place with **Another model agrees** | It is at the top of the list, with the medium and heavy models' percentages | |
 | D11 | Site lead | Upload the drone's own 4K recording of the same flight | The upload finishes (slower than live: minutes per minute of video on a laptop). Its look-here places are stored with the upload (no replay screen for uploads yet) | |
 
 ## E. Companies, authority, multi-day, reports

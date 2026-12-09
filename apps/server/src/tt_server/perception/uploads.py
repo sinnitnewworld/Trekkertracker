@@ -23,7 +23,7 @@ from .detector import Detector, get_detector
 from .frames import file_frames
 from .georef import Pose, place
 from .pipeline import Pipeline, zone_at
-from .search import LookHere, detail, native_size, search_size
+from .search import LookHere, detail, frame_at, native_size, opinion_models, search_size, second_opinion
 
 UPLOAD_FPS = 2.0
 
@@ -159,10 +159,13 @@ def _analyse_video(db: Session, up: Upload, patrol: Patrol, tz: str, detector: D
             spots.add(frame, pipe.process([frame])[0]["boxes"])
             n += 1
     end = start + timedelta(seconds=max(n - 1, 0) / UPLOAD_FPS)
+    places = spots.finish()
+    took = second_opinion(places, lambda sp: frame_at(up.path, sp["t"] - start.timestamp(), sp["t"], (w, h)),
+                          opinion_models(det.model_id) if places else [])
     return {"frames": n, "observations": pipe.stats["observations"], "telemetry": bool(points),
             "missing_fields": srt.missing_fields(points) if points else ["all (no .SRT uploaded)"],
             "zone_checks_updated": _recount(db, patrol.id, start, end), "drone": drone.label,
-            "size": f"{w}×{h}", "look_here": spots.finish()}
+            "size": f"{w}×{h}", "look_here": places, "second_opinion_s": took}
 
 
 def process_queued(db: Session, limit: int = 1) -> int:

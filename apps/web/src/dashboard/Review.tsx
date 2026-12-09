@@ -11,6 +11,7 @@ const VERDICT: Record<string, { tone: 'ok' | 'warning' | 'alert' | 'neutral'; la
   clear: { tone: 'ok', label: 'Can move on' },
   no_footage: { tone: 'neutral', label: 'No recording' },
 };
+const MODEL_NAME: Record<string, string> = { 'dfine-s': 'light model', 'dfine-m': 'medium model', 'gdino-tiny': 'heavy model' };
 const REASON: Record<string, string> = { scan: 'after a zone scan', timed: 'every few minutes', asked: 'asked for' };
 
 /** Review page (D80): the second look's verdicts, the recorded video, and the AI's findings for a person to confirm.
@@ -224,12 +225,21 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
   const [now, setNow] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Drawing a box around the person before "Person here" is saved: [x1, y1, x2, y2] as fractions of the picture.
+  const [draw, setDraw] = useState<{ box: number[] | null } | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const dragFrom = useRef<[number, number] | null>(null);
+  const fracAt = (e: React.PointerEvent): [number, number] => {
+    const r = frame.current!.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
 
   const pieceAt = (t: number) => pieces.data?.find((p) => Date.parse(p.from) / 1000 <= t && t < Date.parse(p.to) / 1000) ?? null;
   const go = (t: number, spot: number | null, play: boolean) => {
     const piece = pieceAt(t);
     if (!piece) { setMsg('That part of the recording is gone (deleted after the retention period?).'); return; }
     setMsg(null);
+    setDraw(null);
     setAt({ piece, offset: Math.max(0, t - Date.parse(piece.from) / 1000), spot, play });
   };
   // Seek once the piece is loaded (or straight away when it already is); half speed for looking.
@@ -244,15 +254,27 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
     if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
   }, [at]);
 
-  const mark = async (answer: 'person' | 'nobody') => {
+  const atSpot = () => {
+    const spot = at?.spot != null ? look?.look_here[at.spot] ?? null : null;
+    return spot && at && Math.abs(Date.parse(at.piece.from) / 1000 + now - spot.t) < 1.5 ? spot : null;
+  };
+  const startPerson = () => {
+    video.current?.pause();
+    setMsg(null);
+    setDraw({ box: atSpot()?.box ?? null }); // at a place: its box to start with; drag to draw your own
+  };
+  const mark = async (answer: 'person' | 'nobody', box: number[] | null) => {
     if (!at || !look) return;
-    const spot = at.spot != null ? look.look_here[at.spot] : null;
-    const t = spot && Math.abs(Date.parse(at.piece.from) / 1000 + now - spot.t) < 1.5 ? spot.t : Date.parse(at.piece.from) / 1000 + now;
+    const spot = atSpot();
+    const t = spot ? spot.t : Date.parse(at.piece.from) / 1000 + now;
     setBusy(true);
     try {
       await api(siteUrl(siteId, `/second-looks/${look.id}/marks`), { method: 'POST',
-        json: { answer, spot: at.spot, t, box: spot ? spot.box : null } });
-      setMsg(answer === 'person' ? 'Marked: an alert is raised for the operators. Send someone or fly there.' : 'Marked: nobody there.');
+        json: { answer, spot: at.spot, t, box: answer === 'person' ? box : spot?.box ?? null } });
+      setDraw(null);
+      setMsg(answer === 'person'
+        ? `Marked: an alert is raised for the operators. Send someone or fly there.${box ? ' The box is kept to teach the next model.' : ''}`
+        : 'Marked: nobody there.');
       void looks.reload();
     } catch (e) {
       setMsg((e as ApiError).message);
@@ -262,18 +284,22 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
   };
 
   const spots = look?.look_here ?? [];
+  // Places another model agrees on first, then the strongest; each keeps its own number for marking.
+  const order = spots.map((sp, i) => ({ sp, i }))
+    .sort((a, b) => Number(!!b.sp.agree) - Number(!!a.sp.agree) || b.sp.score - a.sp.score);
   const answered = new Map((look?.marks ?? []).filter((m) => m.spot != null).map((m) => [m.spot as number, m.answer]));
   const shown: LookHereSpot | null = at?.spot != null ? spots[at.spot] ?? null : null;
   const showBox = shown && Math.abs(Date.parse(at!.piece.from) / 1000 + now - shown.t) < 1.5;
   return (
     <Card span="full" title={look ? `Look for people: ${hhmm(look.from)}–${hhmm(look.to)}` : 'Look for people'}
       loading={!look || !pieces.data} actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
-      <p className="text-small muted">The places below are where the AI saw something like a person but could not be sure.
+      <p className="text-small muted">The places below are where the AI saw something like a person but could not be sure. Places a slower model also
+        thinks are people come first.
         The video plays at half speed: look at the marked place, then a few seconds around it. People notice what the
         AI misses, so also watch the rest of the picture.</p>
       {msg && <p className="text-small" role="status">{msg}</p>}
       <div className="stack">
-        <div style={{ position: 'relative', maxWidth: 960, background: '#000', borderRadius: 6 }}>
+        <div ref={frame} style={{ position: 'relative', maxWidth: 960, background: '#000', borderRadius: 6 }}>
           {at ? (
             <video ref={video} key={at.piece.name} src={siteUrl(siteId, `/patrols/${patrolId}/recordings/${at.piece.name}`)}
               controls muted playsInline onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
@@ -290,22 +316,59 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
               width: `calc(${(shown.box[2] - shown.box[0]) * 100}% + 24px)`, height: `calc(${(shown.box[3] - shown.box[1]) * 100}% + 24px)`,
             }} />
           )}
+          {at && draw && (
+            <div data-testid="draw-box-area" aria-hidden="true"
+              style={{ position: 'absolute', inset: 0, cursor: 'crosshair', touchAction: 'none' }}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragFrom.current = fracAt(e); }}
+              onPointerMove={(e) => {
+                if (!dragFrom.current) return;
+                const [x0, y0] = dragFrom.current; const [x1, y1] = fracAt(e);
+                if (Math.abs(x1 - x0) < 0.005 && Math.abs(y1 - y0) < 0.005) return;
+                setDraw({ box: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)] });
+              }}
+              onPointerUp={() => { dragFrom.current = null; }}>
+              {draw.box && (
+                <div data-testid="drawn-box" style={{ position: 'absolute', border: '3px solid #ff3d7f', boxShadow: '0 0 0 2px #000',
+                  left: `${draw.box[0] * 100}%`, top: `${draw.box[1] * 100}%`,
+                  width: `${(draw.box[2] - draw.box[0]) * 100}%`, height: `${(draw.box[3] - draw.box[1]) * 100}%` }} />
+              )}
+            </div>
+          )}
         </div>
-        {at && canAnswer && (
+        {at && canAnswer && !draw && (
           <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
-            <Button size="sm" disabled={busy} onClick={() => mark('person')}>Person here</Button>
-            {at.spot != null && <Button size="sm" variant="secondary" disabled={busy} onClick={() => mark('nobody')}>Nobody there</Button>}
+            <Button size="sm" disabled={busy} onClick={startPerson}>Person here</Button>
+            {at.spot != null && <Button size="sm" variant="secondary" disabled={busy} onClick={() => mark('nobody', null)}>Nobody there</Button>}
             <span className="text-small muted">"Person here" marks this moment of the video and alerts the operators.</span>
           </div>
         )}
+        {at && canAnswer && draw && (
+          <div className="stack" style={{ gap: 6 }}>
+            <p className="text-small" role="status" style={{ margin: 0 }}>
+              <strong>Drag a box around the person</strong> on the picture{draw.box ? ' (or keep the box shown)' : ''}.
+              The box teaches the next model what it missed.
+            </p>
+            <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+              <Button size="sm" disabled={busy || !draw.box} onClick={() => mark('person', draw.box)}>Save: person here</Button>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => mark('person', null)}>Save without a box</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDraw(null)}>Cancel</Button>
+            </div>
+          </div>
+        )}
         <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
-          {spots.map((sp, i) => (
+          {order.map(({ sp, i }) => (
             <li key={`${sp.t}-${i}`}>
               <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
                 <span>{new Date(sp.t * 1000).toLocaleTimeString('en-GB')}</span>
                 <span>{sp.kind === 'lying' ? 'Maybe someone lying down' : 'Maybe a person'}</span>
                 <span className="text-small muted">AI sure {Math.round(sp.conf * 100)}%</span>
                 {sp.moving && <Badge tone="warning">Moving</Badge>}
+                {sp.agree && <Badge tone="alert">Another model agrees</Badge>}
+                {(sp.opinions ?? []).length > 0 && (
+                  <span className="text-small muted">
+                    {sp.opinions!.map((o) => `${MODEL_NAME[o.model] ?? o.model} ${Math.round(o.conf * 100)}%`).join(', ')}
+                  </span>
+                )}
                 {answered.get(i) === 'person' && <Badge tone="alert" solid>Person marked</Badge>}
                 {answered.get(i) === 'nobody' && <Badge tone="neutral">Nobody there</Badge>}
                 <Button size="sm" variant={at?.spot === i ? 'primary' : 'secondary'} onClick={() => go(sp.t, i, false)}>Show</Button>
@@ -315,6 +378,9 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
           ))}
         </ol>
         {look && spots.length === 0 && <p className="muted">Nothing uncertain in this look.</p>}
+        {spots.length > 0 && spots.every((sp) => sp.opinions === undefined) && (
+          <p className="text-small muted" role="status">Slower models are checking these places (a few minutes on a laptop). Start looking now.</p>
+        )}
       </div>
     </Card>
   );

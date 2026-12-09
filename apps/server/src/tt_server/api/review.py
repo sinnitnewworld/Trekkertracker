@@ -102,7 +102,8 @@ class MarkIn(BaseModel):
 def mark_spot(site_id: uuid.UUID, look_id: uuid.UUID, body: MarkIn, db: Session = Depends(get_session),
               p: Principal = Depends(require("alert.handle"))):
     """A person watched the replay (D81). "person" raises an alert: someone is in this footage that the AI could
-    not confirm on its own. "nobody" is kept so the spot is not asked about again (and for retraining)."""
+    not confirm on its own. With the box they drew, the frame is saved as evidence and exported as a training
+    example of a person the AI missed (learning.export). "nobody" is kept so the place shows as looked at."""
     look = db.get(SecondLook, look_id)
     if look is None or look.site_id != site_id:
         raise problem(404, "not_found", "Second look not found")
@@ -116,7 +117,11 @@ def mark_spot(site_id: uuid.UUID, look_id: uuid.UUID, body: MarkIn, db: Session 
     now = datetime.now(UTC)
     at = datetime.fromtimestamp(body.t, UTC)
     mark = {"answer": body.answer, "spot": body.spot, "t": body.t, "at": at.isoformat(), "box": body.box,
-            "by": str(p.user_id), "marked_at": now.isoformat(), "alert_id": None}
+            "by": str(p.user_id), "marked_at": now.isoformat(), "alert_id": None, "evidence_id": None}
+    if body.answer == "person" and body.box is not None:
+        ev = second_look.save_marked_frame(db, look, body.t)
+        if ev is not None:
+            mark["evidence_id"] = str(ev.id)
     if body.answer == "person":
         ins = db.get(PlannerInstruction, look.instruction_id) if look.instruction_id else None
         alert, _ = upsert(db, site_id, Candidate(

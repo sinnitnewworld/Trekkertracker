@@ -100,8 +100,14 @@ crossing".
     speed with an orange box. Look at the box **and the rest of the picture**; people under trees are easy for a
     person to miss and easier for the AI to miss. If you see someone, press **Person here**: it raises an alert for
     the control room. If not, press **Nobody there**. "Moving" means the shape moved against the ground around it.
+    **Another model agrees** means a slower, more careful model also thinks it is a person: those places come first.
 
     ![Look for people on the replay](../img/op-17b-search-replay.jpg)
+
+    After **Person here**, **drag a box around the person** on the picture and press **Save: person here**. The box
+    teaches the next model what it missed. In a hurry? **Save without a box**: the alert still goes out.
+
+    ![Draw a box around the person](../img/op-17c-draw-a-box.jpg)
 16. On **Alerts**, drone alerts ask **"Was the drone detection right?"**. Answer **Right** or **Wrong**; it teaches
     the next model.
     ![Was the detection right?](../img/op-19-was-detection-right.jpg)

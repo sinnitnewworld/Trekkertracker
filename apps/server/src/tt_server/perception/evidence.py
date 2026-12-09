@@ -36,8 +36,8 @@ def png_bytes(f: Frame, scale: int = 2) -> bytes:
             + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b""))
 
 
-def save_frame(db: Session, site_id: uuid.UUID, f: Frame) -> Evidence:
-    data = png_bytes(f)
+def save_frame(db: Session, site_id: uuid.UUID, f: Frame, scale: int = 2) -> Evidence:
+    data = png_bytes(f, scale)
     digest = hashlib.sha256(data).hexdigest()
     folder = pathlib.Path(get_settings().data_dir) / "evidence" / str(site_id)
     folder.mkdir(parents=True, exist_ok=True)
