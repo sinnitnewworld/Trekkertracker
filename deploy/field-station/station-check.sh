@@ -30,7 +30,15 @@ main() {
 
   IP="$(setting TT_STATION_IP)"; HTTPS_PORT="$(setting TT_HTTPS_PORT)"; HTTPS_PORT="${HTTPS_PORT:-443}"
   [ -n "$IP" ] || { echo "The station's address isn't in $ENV_FILE. Nothing done."; exit 1; }
-  B="https://$IP:$HTTPS_PORT"
+  CT=(--connect-timeout 5 --max-time 20)
+  NOW_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+  if [ -n "$NOW_IP" ] && [ "$NOW_IP" != "$IP" ]; then
+    echo "WARNING: the station is set up for $IP but this Mac's address is now $NOW_IP."
+    echo "Phones using $IP can't reach it. Checks below use $NOW_IP (ports) and localhost (web)."
+    MOVED="$IP"; IP="$NOW_IP"; B="https://localhost:$HTTPS_PORT"
+  else
+    MOVED=""; B="https://$IP:$HTTPS_PORT"
+  fi
   if [ -f "$CA" ]; then TLS=(--cacert "$CA"); else TLS=(-k); echo "Note: $CA not found; TLS not verified."; fi
 
   echo "== Trekker Tracker station check, $(date '+%Y-%m-%d %H:%M'), station $IP"
@@ -57,7 +65,7 @@ main() {
     fi
     rm -rf "$tmp"
     echo "Waiting for the station to answer..."
-    for _ in $(seq 1 60); do curl -sf "${TLS[@]}" "$B/health" >/dev/null 2>&1 && break; sleep 5; done
+    for _ in $(seq 1 24); do curl "${CT[@]}" -sf "${TLS[@]}" "$B/health" >/dev/null 2>&1 && break; sleep 5; done
   fi
   echo "== Status"
   "$CLI" status </dev/null 2>&1 | sed 's/^/  /'
@@ -66,6 +74,7 @@ main() {
   echo
   echo "== Part 2: security check"
   printf '%-4s | %-38s | %-28s | %s\n' "" "Check" "Expected" "Result"
+  if [ -n "$MOVED" ]; then row "station address" "$MOVED (as set up)" "Mac is now $IP" bad; fi
 
   # Ports
   for p in 80 443 1935 8554 8189; do
@@ -76,36 +85,36 @@ main() {
   done
 
   # TLS and redirect
-  h="$(curl -s -o /dev/null -w '%{http_code}' "${TLS[@]}" "$B/health")"
-  v="$(curl -sv -o /dev/null "${TLS[@]}" "$B/health" 2>&1 | sed -n 's/.*SSL connection using \([^ ]*\).*/\1/p' | head -1)"
+  h="$(curl "${CT[@]}" -s -o /dev/null -w '%{http_code}' "${TLS[@]}" "$B/health")"
+  v="$(curl "${CT[@]}" -sv -o /dev/null "${TLS[@]}" "$B/health" 2>&1 | sed -n 's/.*SSL connection using \([^ ]*\).*/\1/p' | head -1)"
   [ "$h" = 200 ] && row "HTTPS /health, certificate trusted" "200" "$h ${v}" ok || row "HTTPS /health, certificate trusted" "200" "$h ${v}" bad
   case "$v" in TLSv1.3|TLSv1.2) row "TLS version" "1.2 or 1.3" "$v" ok ;; *) row "TLS version" "1.2 or 1.3" "${v:-unknown}" bad ;; esac
-  r="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://$IP/anything")"
+  r="$(curl "${CT[@]}" -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://$IP/anything")"
   case "$r" in 308\ https://*) row "plain HTTP redirects to HTTPS" "308 to https" "$r" ok ;; *) row "plain HTTP redirects to HTTPS" "308 to https" "$r" bad ;; esac
-  c="$(curl -s -o /dev/null -w '%{http_code}' "http://$IP/station-ca.crt")"
+  c="$(curl "${CT[@]}" -s -o /dev/null -w '%{http_code}' "http://$IP/station-ca.crt")"
   [ "$c" = 200 ] && row "certificate download for phones" "200" "$c" ok || row "certificate download for phones" "200" "$c" bad
 
   # The checks below only mean something if the station answers.
   if [ "$h" = 200 ]; then
     # Internal routes must not be reachable through HTTPS
     for path in /metrics /Metrics //metrics /metrics/ /METRICS /%6detrics; do
-      body="$(curl -s -L --max-redirs 3 --path-as-is "${TLS[@]}" "$B$path")"
+      body="$(curl "${CT[@]}" -s -L --max-redirs 3 --path-as-is "${TLS[@]}" "$B$path")"
       if printf '%s' "$body" | grep -q '^# TYPE'; then row "GET $path" "no metrics" "METRICS SHOWN" bad; else row "GET $path" "no metrics" "blocked" ok; fi
     done
     for path in /media/auth //media/auth /media/auth/ /MEDIA/auth /media%2fauth /media/%61uth; do
-      c="$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "${TLS[@]}" -X POST -H 'Content-Type: application/json' \
+      c="$(curl "${CT[@]}" -s -o /dev/null -w '%{http_code}' --path-as-is "${TLS[@]}" -X POST -H 'Content-Type: application/json' \
            -d '{"action":"read","path":"live/x","user":"station","password":"x","ip":"127.0.0.1"}' "$B$path")"
       case "$c" in 200|400|401) row "POST $path" "blocked (not 200/400/401)" "$c REACHED APP" bad ;; *) row "POST $path" "blocked (not 200/400/401)" "$c" ok ;; esac
     done
 
     # API explorer off
     for path in /docs /redoc /openapi.json; do
-      body="$(curl -s "${TLS[@]}" "$B$path")"
+      body="$(curl "${CT[@]}" -s "${TLS[@]}" "$B$path")"
       if printf '%s' "$body" | grep -qiE 'swagger-ui|redoc|"openapi"'; then row "GET $path" "gone" "STILL THERE" bad; else row "GET $path" "gone" "gone" ok; fi
     done
 
     # Security headers
-    hdr="$(curl -sI "${TLS[@]}" "$B/")"
+    hdr="$(curl "${CT[@]}" -sI "${TLS[@]}" "$B/")"
     for name in x-frame-options x-content-type-options content-security-policy referrer-policy; do
       val="$(printf '%s' "$hdr" | tr -d '\r' | grep -i "^$name:" | head -1 | cut -c1-60)"
       [ -n "$val" ] && row "header $name" "present" "$(printf '%s' "$val" | cut -d: -f2- | cut -c1-28)" ok || row "header $name" "present" "missing" bad
