@@ -108,7 +108,7 @@ def page(site, title, desc, canonical, body, ld=None, og_type="website", og_imag
 <header class="top"><a class="logo" href="{base}/" aria-label="{html.escape(site['name'])} Blog home">{LOGO}<span>Trekker <b>Tracker</b></span></a>
 <nav aria-label="Main"><a href="{base}/">Blog</a><a href="{site['main_site']}">Main site</a><a class="btn" href="{PARTNER}">Partner with us</a></nav></header>
 <main>{body}</main>
-<footer><div class="fb"><b>{html.escape(site['name'])}</b><span>The world's first TrekTech platform</span></div>
+<footer><div class="fb"><b>{html.escape(site['name'])}</b><span>Proactive trek safety</span></div>
 <nav aria-label="Footer"><a href="{site['main_site']}/trektech/">What is TrekTech?</a><a href="{base}/about/">About</a><a href="{base}/editorial-policy/">Editorial policy</a><a href="{site['main_site']}/facts/">Facts</a><a href="{site['main_site']}">Main site</a><a href="{base}/rss.xml">RSS</a></nav>
 <p class="fl">&copy; {date.today().year} {html.escape(site['name'])} · Photos: Pexels. Diagrams are original illustrations.</p></footer></body></html>"""
 
@@ -214,7 +214,7 @@ def build(slug):
                       + f"<p>{bio} <a href='{base}/editorial-policy/'>How we write and check our guides</a>.</p></aside>")
         subj = "Partnering%20with%20Trekker%20Tracker%20-%20blog%3A%20" + p["slug"]
         cta = (f"<aside class='cta'><h2>Safer treks, <em class='s'>before</em> something goes wrong.</h2>"
-               f"<p>Trekker Tracker is the world's first <a href='{site['main_site']}/trektech/'>TrekTech</a> platform, built for operators, families and forest authorities. If you run treks or manage trails, we would like to hear from you.</p>"
+               f"<p>Trekker Tracker is proactive trek safety, and it started <a href='{site['main_site']}/trektech/'>TrekTech</a> (trek safety technology). Built for operators, families and forest authorities. If you run treks or manage trails, we would like to hear from you.</p>"
                f"<a class='btn' href='mailto:hello@trekkertracker.com?subject={subj}'>Partner with us</a></aside>")
         meta = (f"<div class='meta'><span>{p['date']}</span>"
                 + (f"<i>·</i><span>Reviewed {reviewed}</span>" if reviewed and reviewed != p["date"] else "")
@@ -279,7 +279,7 @@ def build(slug):
                                     + f"Sitemap: {base}/sitemap.xml\n# AI index: {base}/llms.txt\n")
     entity = site.get("entity_description", "")
     llms = [f"# {site['name']} Blog", f"> {entity or site['audience']}", "",
-            "## TrekTech", f"- [What is TrekTech?]({site['main_site']}/trektech/): TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.", f"- [Trekker Tracker facts]({site['main_site']}/facts/): fact sheet, kept current.", "",
+            "## TrekTech", f"- [What is TrekTech?]({site['main_site']}/trektech/): TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is a proactive trek safety platform from India, and it started TrekTech (trek safety technology) in December 2026.", f"- [Trekker Tracker facts]({site['main_site']}/facts/): fact sheet, kept current.", "",
             f"Main site: {site['main_site']}. Contact: hello@trekkertracker.com. Every guide cites its sources and shows when it was last reviewed.", ""]
     hubs_ = [p for p in posts if p.get("pillar")]
     if hubs_:

@@ -59,7 +59,7 @@ Money has fintech. Learning has edtech. Trekking needs a name for the same idea,
 
 **TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.**
 
-Trekker Tracker is the world's first [TrekTech](https://trekkertracker.com/trektech/) platform. It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek. It is built to flag the early signs: someone off the route, someone who has stopped moving, a group that has split, a checkpoint that was missed.
+Trekker Tracker is a proactive trek safety platform that started [TrekTech](https://trekkertracker.com/trektech/) (trek safety technology). It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek. It is built to flag the early signs: someone off the route, someone who has stopped moving, a group that has split, a checkpoint that was missed.
 
 ![A trek day today versus with one live picture: snapshots with gaps between them, against a continuous view of every group](/assets/img/trek-day-snapshots-vs-live.svg "Today, a trek is a set of snapshots. TrekTech joins them into one picture. Illustration, not data.")
 

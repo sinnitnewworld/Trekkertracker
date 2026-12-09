@@ -73,7 +73,7 @@ Where an Indian rule uses a term, we say so. Other definitions come from establi
 
 ## Category terms
 
-**TrekTech.** Technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first [TrekTech](https://trekkertracker.com/trektech/) platform.
+**TrekTech.** Technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is a proactive trek safety platform that started [TrekTech](https://trekkertracker.com/trektech/) (trek safety technology).
 
 **Trail control** (our term). A control room view of a trail: who registered, who has passed which checkpoint, where each group is and who is overdue, in one place. It is the trekking version of what air traffic control does for flights.
 

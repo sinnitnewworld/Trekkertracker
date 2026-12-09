@@ -50,9 +50,17 @@ referring domains, enquiries (mailto subject carries the post slug).
 - Off-site mentions drive brand answers: LinkedIn, Crunchbase, Reddit/Quora answers, trekking community sites and press using the entity sentence and linking the site.
 - Measure weekly with state/geo-prompts.json in each engine (09-browser-ops Mode C, needs owner's Chrome); log to state/geo-log.csv; never fabricate results.
 
-## TrekTech category (owner decision, 2026-12-08)
+## Positioning (owner decision, 2026-12-09; replaces the 2026-12-08 "world's first TrekTech platform" line)
 
-Positioning: "Trekker Tracker, the world's first TrekTech platform." Full plan: TrekTech Content Strategy doc (https://claude.ai/artifact/6rm3kEwndyZEzeoh34KUZg).
+- Category: Trekker Tracker STARTED TrekTech (trek safety technology), coined December 2026. An origin fact, not a "first" claim.
+- Point of view: "Watched over, not searched for." Search and rescue starts after something goes wrong; TrekTech starts before.
+- Brand line (titles, descriptions, schema, llms.txt): "Trekker Tracker: proactive trek safety."
+- Proof: one live view of every trek (registrations, GPS, checkpoints, drone video); SOP-ready records (headcounts, 30-minute check-ins); privacy by design.
+- No superlatives about Trekker Tracker anywhere (world's first, only, #1, leading).
+- Launch event: TrekTech Report 2027, the state of trek safety in India, on 17 April 2027 (first anniversary of Karnataka's trekking SOP).
+- Full plan: Trekker Tracker positioning and GEO content strategy doc (https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs). Earlier TrekTech plan: https://claude.ai/artifact/6rm3kEwndyZEzeoh34KUZg.
+- Content pillars: (1) trekking rules and the SOP, (2) SOP compliance for operators, (3) families and trekkers, (4) TrekTech, the category (report, manifesto, glossary, state index).
+- Ranked next pieces: Karnataka SOP compliance kit (templates); every Karnataka forest trek in one dated table; TrekTech Report 2027; manifesto "Watched over, not searched for"; what the Karnataka trekking app records; state trek safety index.
 - Hub: https://trekkertracker.com/trektech/ (main site, live 2026-12-08). Every state hub carries a "TrekTech on these trails" box (template, automatic for `pillar: true`).
 - New blog topics to add to the backlog, in this order: "How Indian states already use tech on trails" (policy explainer), "What to do if a trekker goes missing" (if not already covered), "GPS watch vs PLB vs phone apps vs TrekTech" (comparison), "TrekTech glossary: checkpoint, headcount, overdue alert, trail control".
 - Measure monthly: Google position for "TrekTech" and "trektech india"; Search Console impressions for queries containing "trektech"; AI answers to "What is TrekTech?" (see geo-prompts.json).

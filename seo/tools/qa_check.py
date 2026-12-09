@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FM = re.compile(r"^---\s*\n(.*?)\n---\s*\n(.*)$", re.S)
-BANNED = ["in today's fast-paced world", "delve", "game-changer", "unlock the power", "in conclusion,",
+BANNED = ["world's first", "worlds first", "india's first", "the only platform", "#1 trek", "in today's fast-paced world", "delve", "game-changer", "unlock the power", "in conclusion,",
           "it is important to note", "tapestry", "navigating the landscape"]
 STAT = re.compile(r"\b\d+(\.\d+)?\s?(%|percent|crore|lakh|million|billion)\b", re.I)
 

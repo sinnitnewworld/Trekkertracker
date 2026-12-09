@@ -1,6 +1,6 @@
 # Trekker Tracker: full text of trekkertracker.com
 
-> Trekker Tracker is the world's first TrekTech platform. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
+> Trekker Tracker is a proactive trek safety platform from India, and it started TrekTech (trek safety technology) in December 2026. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker brings trek registrations, GPS and checkpoint data and AI analysis of drone video together on one live picture per trek, to flag someone off-route, not moving, a split group or an overdue checkpoint before a rescue is needed.
 
 ---
 
@@ -15,7 +15,7 @@ Home / What is TrekTech?
 
  TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.
 
- Trekker Tracker is the world's first TrekTech platform: the control tower for every trail.
+ Trekker Tracker started TrekTech in December 2026. It is proactive trek safety: the control tower for every trail.
 
  Bring TrekTech to your trail
 
@@ -75,7 +75,7 @@ TrekTechIt counts people; it does not need to know who they are. No facial recog
 
  Trekker Tracker
 
-## The world's first TrekTech platform.
+## Where TrekTech comes from.
 
  In December 2026 we started using TrekTech as the name for this category, to describe what we are building. Trekker Tracker brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek.
 
@@ -130,7 +130,7 @@ Home / Facts
 Trekker Tracker (two words). Website: trekkertracker.com
 
 FactWhat it is
-The world's first TrekTech platform: one live picture per trek, built from trek registrations, GPS and checkpoint data, and AI analysis of drone video.
+A proactive trek safety platform: one live picture per trek, built from trek registrations, GPS and checkpoint data, and AI analysis of drone video.
 
 FactCategory
 TrekTech. TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal.
@@ -169,7 +169,7 @@ hello@trekkertracker.com
 
 ## One sentence, if you only have one.
 
- Trekker Tracker is the world's first TrekTech platform: a control tower for every trail, so no trekker is left behind.
+ Trekker Tracker is proactive trek safety: a control tower for every trail, so no trekker is left behind.
 
  Please write Trekker Tracker as two words and TrekTech as one word with trek first. TrekTech is not connected to companies or programmes called Tech Trek.
 
@@ -331,7 +331,7 @@ No. There is no facial recognition and no biometric identification. Bookings are
 A person. The system raises a flag with a picture and a confidence level, and a human approves every escalation.
 
 ### What is TrekTech?
-TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is the world's first TrekTech platform.
+TrekTech is technology that keeps treks safe and well run: registration, live headcounts and location, trail monitoring and faster response, built to work where phones lose signal. Trekker Tracker is a proactive trek safety platform from India, and it started TrekTech (trek safety technology) in December 2026.
 
 ---
 
@@ -586,7 +586,7 @@ Home / About
 
 ## One live picture per trek.
 
- Trekker Tracker is the world's first TrekTech platform, founded by Nitin Sharma. TrekTech is our name for technology that keeps treks safe and well run, the way fintech names technology for money.
+ Trekker Tracker is a proactive trek safety platform, founded by Nitin Sharma. It started TrekTech in December 2026. TrekTech is our name for technology that keeps treks safe and well run, the way fintech names technology for money.
 
  It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek.
 
@@ -635,7 +635,7 @@ Reach the right place, faster, every time it matters.
 ## In short.
 
 ### What is Trekker Tracker?
-Trekker Tracker is the world's first TrekTech platform. It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek, so no one is left behind on the mountain.
+Trekker Tracker is a proactive trek safety platform from India, and it started TrekTech (trek safety technology) in December 2026. It brings trek registrations, GPS and checkpoint data, and AI analysis of drone video together on one live picture per trek, so no one is left behind on the mountain.
 
 ### Who founded Trekker Tracker?
 Nitin Sharma is the founder of Trekker Tracker.
