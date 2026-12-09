@@ -496,7 +496,7 @@
   "evidence": [
    "https://trekking.hp.gov.in"
   ],
-  "status": "planned"
+  "status": "drafted"
  },
  {
   "topic": "Tadiandamol trek rules and booking 2026",
@@ -510,7 +510,7 @@
   "evidence": [
    "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
   ],
-  "status": "planned"
+  "status": "drafted"
  },
  {
   "topic": "How drones are used in search and rescue in India",
@@ -524,7 +524,7 @@
   "evidence": [
    "SERP: incident news only; no explainer ranks"
   ],
-  "status": "planned"
+  "status": "drafted"
  },
  {
   "topic": "Trekking rules in India by state",
@@ -652,5 +652,89 @@
    "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
   ],
   "status": "planned"
+ },
+ {
+  "topic": "Triund trek rules and registration (Kangra)",
+  "target_keyword": "triund trek registration",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail",
+  "type": "post",
+  "evidence": [
+   "SERP not yet checked; Kangra check-post orders 2025-26 sourced in Himachal hub"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
+ },
+ {
+  "topic": "Kareri lake trek permission Kangra",
+  "target_keyword": "kareri trek permission",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail",
+  "type": "post",
+  "evidence": [
+   "Jan 2026 Kangra order needs SP-office permission (ThePrint)"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
+ },
+ {
+  "topic": "Indrahar Pass trek registration Kangra 2026",
+  "target_keyword": "indrahar pass registration",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail",
+  "type": "post",
+  "evidence": [
+   "July 2026 Kangra monsoon order route list (Tribune)"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
+ },
+ {
+  "topic": "What a drone can and cannot see on a forest trail: sourced limits",
+  "target_keyword": "drone limits forest trail",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Aerial trail intelligence",
+  "type": "post",
+  "evidence": [
+   "NDRF advisory note limits; no figures on canopy found yet"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
+ },
+ {
+  "topic": "Drone airspace zones for trek operators: green yellow red",
+  "target_keyword": "drone rules india airspace map trek",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Aerial trail intelligence",
+  "type": "post",
+  "evidence": [
+   "PIB Drone Rules 2021 and airspace map release"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
+ },
+ {
+  "topic": "Kodagu trekking: Tadiandamol, Kumara Parvatha and Talacauvery compared",
+  "target_keyword": "kodagu trek booking",
+  "intent": "informational",
+  "stage": "awareness",
+  "pillar": "Trekking rules by state and trail",
+  "type": "post",
+  "evidence": [
+   "portal listing read 4 Nov 2026 lists 3 Kodagu treks"
+  ],
+  "status": "new",
+  "added": "2026-12-09",
+  "serp_checked": false
  }
 ]

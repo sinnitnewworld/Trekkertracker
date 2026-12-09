@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Three layers of trekker registration in Himachal Pradesh, as reported</title>
+<desc id="d">Layer 1: the state Trekking Management System portal, where trekkers and agencies can sign up. Layer 2: Kullu district, where a September 2022 report said operators and service providers must register on the portal. Layer 3: Kangra district, where check posts and registration were ordered in 2025 and 2026, with a monsoon order in force until 15 October 2026. Confirm current orders with the district.</desc>
+<rect width="600" height="560" rx="24" fill="#111815"/>
+<text x="300" y="46" text-anchor="middle" font-size="22" font-weight="700" fill="#f3f1ea">Who asks you to register</text>
+<rect x="24" y="76" width="552" height="112" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="108" font-size="20" font-weight="700" fill="#6ef2b5">1  State portal (TMS)</text>
+<text x="44" y="136" font-size="17" fill="#f3f1ea">trekking.hp.gov.in: sign-up links for</text>
+<text x="44" y="160" font-size="17" fill="#f3f1ea">trekkers and for agencies</text>
+<rect x="24" y="206" width="552" height="112" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="238" font-size="20" font-weight="700" fill="#6ef2b5">2  Kullu district (report, Sep 2022)</text>
+<text x="44" y="266" font-size="17" fill="#f3f1ea">Operators and service providers must</text>
+<text x="44" y="290" font-size="17" fill="#f3f1ea">register; trekkers are advised to</text>
+<rect x="24" y="336" width="552" height="112" rx="16" fill="#201b12" stroke="#ffb547" stroke-opacity=".6"/>
+<text x="44" y="368" font-size="20" font-weight="700" fill="#ffb547">3  Kangra district (2025 and 2026)</text>
+<text x="44" y="396" font-size="17" fill="#f3f1ea">Check posts at route starts; register in</text>
+<text x="44" y="420" font-size="17" fill="#f3f1ea">person. Monsoon order ran to 15 Oct 2026</text>
+<text x="300" y="490" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">Orders change. Ask the district</text>
+<text x="300" y="512" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">before you start.</text>
+<text x="300" y="542" text-anchor="middle" font-size="15" fill="#9aa69e">Summary of reports cited in the post.</text>
+</svg>
