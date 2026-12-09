@@ -20,6 +20,7 @@ x-app: &app
     TT_SITE_ID: ${TT_SITE_ID:-}
     TT_NODE_ID: ${TT_NODE_ID:-field:station}
     TT_COOKIE_SECURE: "true"
+    TT_API_DOCS: "false"
     TT_LOG_FORMAT: json
     TT_METRICS_TOKEN: ${TT_METRICS_TOKEN:-}
     TT_MEDIA_HOST: ${TT_STATION_IP:?set TT_STATION_IP}

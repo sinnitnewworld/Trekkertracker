@@ -5,6 +5,7 @@ Publishing to `live/<drone stream code>` (the short address) needs no password: 
 while that drone has an active patrol.
 Reading (analysis, dashboard playback through the station) needs the station's read token, from this machine only.
 """
+import hmac
 import ipaddress
 import uuid
 
@@ -35,11 +36,14 @@ async def media_auth(request: Request, db: Session = Depends(get_session)):
         body = await request.json()
     except ValueError:
         return Response(status_code=400)
+    if not isinstance(body, dict):
+        return Response(status_code=400)
     action, path = body.get("action"), str(body.get("path") or "")
     user, password = body.get("user") or "", body.get("password") or ""
     if action in ("read", "playback"):
         local = _from_station(body.get("ip") or "0.0.0.0")  # noqa: S104
-        ok = user == "station" and password == get_settings().media_read_token and local
+        want = get_settings().media_read_token
+        ok = bool(want) and user == "station" and hmac.compare_digest(password.encode(), want.encode()) and local
         return Response(status_code=200 if ok else 401)
     if action != "publish" or not path.startswith("live/"):
         return Response(status_code=401)
@@ -51,7 +55,7 @@ async def media_auth(request: Request, db: Session = Depends(get_session)):
         vs = db.get(VideoSource, uuid.UUID(name))
     except ValueError:
         return Response(status_code=401)
-    if vs is None or not vs.stream_key_hash or not password or token_hash(password) != vs.stream_key_hash:
+    if vs is None or not vs.stream_key_hash or not password or not hmac.compare_digest(token_hash(password), vs.stream_key_hash):
         return Response(status_code=401)
     if db.get(Patrol, vs.patrol_id).status != "active":
         return Response(status_code=401)

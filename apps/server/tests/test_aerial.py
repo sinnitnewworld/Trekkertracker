@@ -213,6 +213,8 @@ def test_media_auth_hook_publish_and_read(client, make, db):
         return client.post("/media/auth", json={"ip": "192.168.1.20", "protocol": "rtmp", **kw}).status_code
     assert auth(action="publish", path=path, user="pilot", password=body["stream_key"]) == 200
     assert auth(action="publish", path=path, user="pilot", password="wrong") == 401
+    # Junk is refused cleanly (VAPT 2026-12: a JSON list or string was a server error).
+    assert [client.post("/media/auth", json=j).status_code for j in ([], "x", 1)] == [400, 400, 400]
     from tt_server.config import get_settings
     tok = get_settings().media_read_token
     assert auth(action="read", path=path, user="station", password=tok) == 401  # not from this machine

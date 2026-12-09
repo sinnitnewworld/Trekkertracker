@@ -8,7 +8,9 @@ from . import admin, aerial, map_pack, authority, booking, camps, checkin, compa
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Trekker Tracker", version=__version__)
+    docs = get_settings().api_docs
+    app = FastAPI(title="Trekker Tracker", version=__version__, docs_url="/docs" if docs else None,
+                  redoc_url="/redoc" if docs else None, openapi_url="/openapi.json" if docs else None)
     from ..observability import instrument  # noqa: PLC0415
 
     instrument(app)

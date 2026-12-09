@@ -10,3 +10,8 @@ apps/server/tests
 docs
 !docs/guides
 .github
+# Never bake settings or logins into the image (VAPT 2026-12).
+**/.env
+**/*.env
+**/demo-logins.json
+**/.pytest_cache

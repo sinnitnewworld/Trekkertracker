@@ -1,8 +1,48 @@
 # Security review
 
-Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code review by the build team, not an outside penetration test. Get an independent test before a site goes live.
+Code review 2026-12-04; attack test on a local copy 2026-12-09 (below). Both against the code on branch `ccr-0764290e-nwsxvq`. A code review by the build team, not an outside penetration test. Get an independent test before a site goes live.
 
-## What was checked
+## Attack test (VAPT) on a local copy, 9 December 2026
+
+Done by the build team on a copy of the station running in the test machine, with demo data. Not an outside test. The Docker images could not be built here (the test machine's containers have no internet), so the app was run directly with the same code; the HTTPS proxy, open ports and the media server are checked on the real station (the Mac) separately.
+
+**What was tried**
+
+| Attack | Result |
+|---|---|
+| Every route that needs a login (232 routes), called with no login, as a site lead of another site, and as a guide | Pass. 726 calls: none answered to the wrong person and none crashed. Now a permanent test (`test_route_matrix.py`). |
+| Broken ids in the address (`/sites/not-a-uuid/...`) | **Failed, fixed** (row 7). |
+| Cross-site request forgery: a form or `text/plain` post from another site | Pass. Only JSON is accepted (422 otherwise) and the cookie is `SameSite=Strict`. |
+| Session cookie | `HttpOnly`, `SameSite=Strict`, `Secure` on the station. A cookie stops working after logout. |
+| Guessing passwords | Pass: locked after 8 wrong tries in 15 minutes. **But** the lock was per username only (row 8). |
+| Finding which usernames exist from how long a login takes | About 2 ms difference; now the same work either way (row 9). |
+| Path tricks to read files (`../`, `%2e%2e`, `//`) on the screens, map packs, recordings and uploads | Pass. Every file route uses a fixed list or a stored id; uploads are saved under a new id with a fixed content type and `nosniff`. |
+| A 20 MB login body | Refused while reading (413). |
+| Junk JSON to every token-based route (sync, devices, Tracker App, satellite, booking, PIN login, media check) | One crash, fixed (row 10). Everything else refused cleanly. |
+| API explorer (`/docs`, `/openapi.json`) | Open to anyone on the station network: a full map of the API for an attacker (row 11). |
+| What goes into the station image | A local `.env` file could have been copied in (row 12). The installers make new random passwords; the committed `try.env` is marked public and for trying only. |
+| Secret comparisons | Metrics token, media read token and stream keys now compared in constant time (row 13). |
+
+**Found and fixed**
+
+| # | Problem | Risk | Fix | Test |
+|---|---|---|---|---|
+| 7 | A malformed site id in the address or `?site_id=` crashed the request (server error). | Noisy errors; a crash path an attacker can trigger at will. | Refused with a plain 404. | `test_route_matrix.py` |
+| 8 | Wrong passwords locked the username for everyone. | Anyone on the site network could lock the site lead out for 15 minutes during an emergency. | The lock now counts per username **and** device address, plus a limit per address across all usernames (40 in 15 minutes) against guessing many names. | `test_wrong_logins_and_codes_are_throttled` |
+| 9 | Unknown usernames skipped the password hash. | Small timing difference could reveal which usernames exist. | The same hashing work is done either way. | Measured: 108 ms vs 112 ms |
+| 10 | The media server's sign-in check crashed on a JSON list or string. | Internal only (not reachable through HTTPS), but a crash path. | Refused with 400. | `test_media_auth_hook_publish_and_read` |
+| 11 | The API explorer was on at the station. | Helps an attacker map the system. | `TT_API_DOCS=false` in the station's settings; still on for development. | `test_the_station_can_hide_the_api_explorer` |
+| 12 | The image build could copy a local `.env` or demo login file. | Passwords baked into an image. | Excluded in `Dockerfile.dockerignore`. | Review |
+| 13 | Tokens compared with `==`. | Theoretical timing leak. | `hmac.compare_digest`. | Existing tests |
+
+**Checked and accepted**
+
+- **No HSTS header.** Phones reach the station by IP address, and browsers ignore HSTS for IP addresses. Plain HTTP only hands out the certificate and redirects.
+- **Logout can be triggered by another page.** Low: it only signs the user out.
+- **Wristband codes are stored as they are** (not hashed). They are long random codes, and the Tracker App only sends positions for that one group.
+- **The app trusts the proxy's address header from any container.** Only the station's own containers can reach the app's port; the HTTPS proxy replaces the header from outside.
+
+## What was checked (code review, 4 December 2026)
 
 | Area | Result | Evidence |
 |---|---|---|
@@ -41,4 +81,5 @@ Checked on 2026-12-04 against the code on branch `ccr-0764290e-nwsxvq`. A code r
 |---|---|---|
 | Field ↔ cloud uses a node token, not mutual TLS | A leaked token lets someone push data for that site until revoked. Revoke is built. | Before the cloud goes live |
 | Station passwords in a root-only file | Anyone with root on the station laptop can read them; the disk is encrypted, so a stolen, powered-off laptop doesn't expose them. | Accepted |
+| Network check of the real station | Open ports, TLS and the media server on the Mac station: planned for 9 December evening. | Tonight |
 | Independent penetration test | This review is by the team that built it. | Before the first live site |

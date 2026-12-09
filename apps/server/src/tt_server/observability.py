@@ -83,7 +83,9 @@ def instrument(app: FastAPI) -> None:
         s = get_settings()
         token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
         local = request.client is not None and request.client.host in ("127.0.0.1", "::1", "testclient")
-        if not ((s.metrics_token and token == s.metrics_token) or (not s.metrics_token and local)):
+        import hmac  # noqa: PLC0415
+
+        if not ((s.metrics_token and hmac.compare_digest(token.encode(), s.metrics_token.encode())) or (not s.metrics_token and local)):
             raise problem(403, "forbidden", "Metrics are available on the station itself or with the metrics token")
         return PlainTextResponse(render(), media_type="text/plain; version=0.0.4")
 

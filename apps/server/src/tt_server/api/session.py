@@ -2,14 +2,14 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..auth.principal import Principal
-from ..auth.security import new_token, token_hash, valid_pin, verify_secret, verify_totp
+from ..auth.security import hash_secret, new_token, token_hash, valid_pin, verify_secret, verify_totp
 from ..config import get_settings
 from ..db import get_session
 from ..models.operations import AuditEvent
@@ -58,14 +58,23 @@ def _usable(user: User | None) -> bool:
 
 
 THROTTLE_WINDOW = timedelta(minutes=15)
+_DUMMY_HASH = hash_secret("not a real password")
 
 
-def _throttled(db: Session, action: str, actor_id: str) -> None:
-    """Too many wrong passwords or codes for one username: wait (the audit log is the counter)."""
-    n = db.scalar(select(func.count()).select_from(AuditEvent).where(
-        AuditEvent.action == action, AuditEvent.actor_id == actor_id,
-        AuditEvent.at > datetime.now(UTC) - THROTTLE_WINDOW))
-    if n >= get_settings().login_max_failures:
+def _throttled(db: Session, action: str, actor_id: str | None, client: str | None = None, limit: int = 0) -> None:
+    """Too many wrong passwords or codes: wait (the audit log is the counter).
+
+    For logins the count is per username AND per device address, so someone typing wrong passwords on purpose
+    can't lock the site lead out from another machine (VAPT 2026-12); a per-address limit stops guessing
+    across many usernames.
+    """
+    q = select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == action, AuditEvent.at > datetime.now(UTC) - THROTTLE_WINDOW)
+    if actor_id is not None:
+        q = q.where(AuditEvent.actor_id == actor_id)
+    if client is not None:
+        q = q.where(AuditEvent.entity == "client", AuditEvent.entity_id == client)
+    if db.scalar(q) >= (limit or get_settings().login_max_failures):
         raise problem(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts",
                       "Too many wrong tries. Wait 15 minutes, then try again.")
 
@@ -75,16 +84,21 @@ def _set_cookie(response: Response, token: str) -> None:
 
 
 @router.post("/login", response_model=MeOut)
-def login(body: LoginIn, response: Response, db: Session = Depends(get_session)):
-    _throttled(db, "login.failed", body.username[:64])
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_session)):
+    client = (request.client.host if request.client else "unknown")[:64]
+    _throttled(db, "login.failed", body.username[:64], client)
+    _throttled(db, "login.failed", None, client, limit=get_settings().login_max_failures * 5)
     user = db.scalars(select(User).where(User.username == body.username)).first()
     code = (body.totp or "").strip()
     if not code and get_settings().login_code_required:
         raise problem(status.HTTP_401_UNAUTHORIZED, "code_required", "This station also needs the authenticator code")
+    if not _usable(user):
+        verify_secret(_DUMMY_HASH, body.password)  # same work as a real check, so timing doesn't reveal usernames
     if not _usable(user) or not verify_secret(user.password_hash, body.password) or (
         code and not verify_totp(user.totp_secret, code)
     ):
-        audit.record(db, action="login.failed", actor_kind="user", actor_id=body.username[:64])
+        audit.record(db, action="login.failed", actor_kind="user", actor_id=body.username[:64],
+                     entity="client", entity_id=client)
         db.commit()
         raise problem(status.HTTP_401_UNAUTHORIZED, "unauthenticated",
                       "Wrong username, password or code" if code else "Wrong username or password")

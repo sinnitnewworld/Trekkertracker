@@ -1,4 +1,5 @@
 """Request dependencies: database session, current principal, permission checks."""
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -60,17 +61,23 @@ def _log_break_glass(db: Session, p: Principal, site_id, request: Request, permi
     db.commit()
 
 
+def _site_of(raw) -> uuid.UUID | None:
+    """The site id from the request; a malformed one is refused cleanly (VAPT 2026-12: it was a 500)."""
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(str(raw))
+    except ValueError:
+        raise problem(status.HTTP_404_NOT_FOUND, "not_found", "No such site") from None
+
+
 def require(permission: str) -> Callable[..., Principal]:
     """Dependency factory: permission at the request's site (path or query `site_id`), plus step-up if needed."""
 
     def check(request: Request, p: Principal = Depends(current_principal),
               db: Session = Depends(get_session)) -> Principal:
-        raw = request.path_params.get("site_id") or request.query_params.get("site_id") or get_settings().site_id
-        site_id = None
-        if raw:
-            import uuid
-
-            site_id = uuid.UUID(str(raw))
+        site_id = _site_of(request.path_params.get("site_id") or request.query_params.get("site_id")
+                           or get_settings().site_id)
         if not p.can(permission, site_id):
             raise problem(status.HTTP_403_FORBIDDEN, "forbidden", "You don't have permission for this action")
         if p.only_by_break_glass(permission, site_id):
@@ -87,10 +94,7 @@ def require_any(*permissions: str) -> Callable[..., Principal]:
 
     def check(request: Request, p: Principal = Depends(current_principal),
               db: Session = Depends(get_session)) -> Principal:
-        import uuid
-
-        raw = request.path_params.get("site_id") or get_settings().site_id
-        site_id = uuid.UUID(str(raw)) if raw else None
+        site_id = _site_of(request.path_params.get("site_id") or get_settings().site_id)
         allowed = [perm for perm in permissions if p.can(perm, site_id)]
         if not allowed:
             raise problem(status.HTTP_403_FORBIDDEN, "forbidden", "You don't have permission for this action")

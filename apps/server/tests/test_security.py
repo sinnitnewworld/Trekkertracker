@@ -88,6 +88,12 @@ def test_wrong_logins_and_codes_are_throttled(client, make, db):
     r = client.post("/app/v1/session/login", json={"username": u.username, "password": "correct horse",
                                                    "totp": totp_now(secret)})
     assert r.status_code == 429 and r.json()["code"] == "too_many_attempts"
+    # ...but only from the address that guessed: the real user on another machine still gets in (VAPT 2026-12).
+    from fastapi.testclient import TestClient
+
+    other = TestClient(client.app, client=("192.0.2.7", 50000))
+    assert other.post("/app/v1/session/login", json={"username": u.username, "password": "correct horse",
+                                                     "totp": totp_now(secret)}).status_code == 200
 
     v, secret_v = make.user()
     make.grant(v, "site_lead", "site", make.site())
@@ -167,3 +173,19 @@ def test_csv_cells_never_run_as_spreadsheet_formulas():
         "'=HYPERLINK(\"x\")", "'+1", "'-2", "'@SUM(A1)", "'\tx", "G-1", "", -3, 1.5, None]
     body = _csv([{"group": "=cmd|' /C calc'!A0", "trekkers": 5, "late_min": -4}], "t").body.decode()
     assert body.splitlines()[1].startswith("'=cmd") and body.splitlines()[1].endswith(",5,-4")
+
+
+def test_the_station_can_hide_the_api_explorer(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from tt_server.api.app import create_app
+    from tt_server.config import get_settings
+
+    monkeypatch.setenv("TT_API_DOCS", "false")
+    get_settings.cache_clear()
+    try:
+        c = TestClient(create_app())
+        assert [c.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404, 404, 404]
+    finally:
+        monkeypatch.delenv("TT_API_DOCS")
+        get_settings.cache_clear()

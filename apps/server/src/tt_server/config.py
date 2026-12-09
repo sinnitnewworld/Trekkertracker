@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="TT_", env_file=".env", extra="ignore", protected_namespaces=("settings_",))
 
     role: Literal["field", "cloud", "camp"] = "field"
+    # The API explorer (/docs, /redoc, /openapi.json). On for development; the station turns it off (VAPT 2026-12).
+    api_docs: bool = True
     database_url: str = "postgresql+psycopg://tt@127.0.0.1:55432/tt_dev"
     # Site this node serves (field and camp roles). Cloud serves all sites.
     site_id: str | None = None
