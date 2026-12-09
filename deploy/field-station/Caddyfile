@@ -30,7 +30,8 @@ http:// {
 https://{$TT_STATION_IP}, https://{$TT_STATION_HOST}, https://localhost {
 	tls internal
 	# For the station's own processes only: the media server's sign-in check and the metrics.
-	@internal path /media/auth /metrics
+	# Also every variant below them (/metrics/, /media/auth/x), so nothing reaches the app by a trailing slash.
+	@internal path /media/auth /media/auth/* /metrics /metrics/*
 	respond @internal 404
 	encode gzip
 	reverse_proxy app:8000

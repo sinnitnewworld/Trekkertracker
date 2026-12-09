@@ -42,6 +42,22 @@ Done by the build team on a copy of the station running in the test machine, wit
 - **Wristband codes are stored as they are** (not hashed). They are long random codes, and the Tracker App only sends positions for that one group.
 - **The app trusts the proxy's address header from any container.** Only the station's own containers can reach the app's port; the HTTPS proxy replaces the header from outside.
 
+## Network check of the real station (the Mac), 9 December 2026
+
+Run on the station after updating it to e40d704, with `deploy/field-station/station-check.sh` (the report is kept on the station). **38 of 38 checks passed.**
+
+| Area | Result |
+|---|---|
+| Ports | Open only where needed: 80, 443 (web), 1935, 8554, 8189 (video). Closed from the network: 8000 (app), 5432 (database), 8889, 9997, 9998 (media server web, API, metrics). |
+| HTTPS | TLS 1.3, certificate trusted from the station's own authority; plain HTTP only hands out the certificate and redirects (308) to HTTPS. |
+| Internal addresses | `/metrics` and `/media/auth` blocked through HTTPS in every spelling tried (case, double slash, trailing slash, encoded characters). A trailing slash got past the proxy's filter to the app, which refused it (405); the filter now also covers everything under those paths. |
+| API explorer | Gone after the update (`/docs`, `/redoc`, `/openapi.json`). |
+| Headers | Frame blocking, `nosniff`, full content security policy, no referrer. |
+| Video | Watching (RTSP) without the station's password and sending (RTMP) without a stream key are both refused. |
+| Passwords | Database password and media token are 48 random characters, not the public sample ones; the settings file is readable only by its owner (600). |
+
+**Found on the way:** the router had moved the Mac from 192.168.0.112 to .118, so phones and the station's HTTPS name no longer matched. Fixed on the Mac with a manual address (DHCP with manual address, .112). In the product, `trekker-station status` now warns when this happens and `trekker-station address` moves the station to its new address.
+
 ## What was checked (code review, 4 December 2026)
 
 | Area | Result | Evidence |
@@ -81,5 +97,4 @@ Done by the build team on a copy of the station running in the test machine, wit
 |---|---|---|
 | Field ↔ cloud uses a node token, not mutual TLS | A leaked token lets someone push data for that site until revoked. Revoke is built. | Before the cloud goes live |
 | Station passwords in a root-only file | Anyone with root on the station laptop can read them; the disk is encrypted, so a stolen, powered-off laptop doesn't expose them. | Accepted |
-| Network check of the real station | Open ports, TLS and the media server on the Mac station: planned for 9 December evening. | Tonight |
 | Independent penetration test | This review is by the team that built it. | Before the first live site |
