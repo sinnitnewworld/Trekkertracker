@@ -652,7 +652,7 @@ try {
     await d.route(marks, (r) => { marked = r.request().postDataJSON(); r.fulfill({ status: 201, json: look() }); });
     await d.goto('/#/review');
     await d.getByText('2 places to look at').waitFor({ timeout: 20000 });
-    await d.getByRole('button', { name: 'Replay and look' }).click();
+    await d.locator('.tt-card', { hasText: 'Second look' }).getByRole('button', { name: 'Replay and look' }).click();
     const card = d.locator('.tt-card', { hasText: 'Look for people' });
     await card.getByText('Maybe someone lying down').waitFor();
     await card.getByText('Moving', { exact: true }).waitFor();
@@ -688,6 +688,51 @@ try {
     }
     await card.getByText('Person marked').waitFor({ timeout: 20000 });
     for (const u of [looks, pieces, file, marks]) await d.unroute(u);
+  });
+
+  await check('dashboard: the drone\'s own uploaded recording has its own replay; "Person here" goes to that upload (D81)', async () => {
+    // Stand-ins as above: an analysed upload with one place, and its video (WebM, byte ranges).
+    const clip = `${tmpdir()}/tt-e2e-replay.webm`;
+    const bytes = readFileSync(clip);
+    const from = Date.now() - 30 * 60000;
+    const at = (s) => new Date(from + s * 1000).toISOString();
+    let marked = null;
+    const footage = () => [{ id: 'up-1', patrol_id: 'x', filename: 'DJI_0042.MP4', status: 'done', created_at: at(60),
+      from: at(0), to: at(19.5), size: '2560×1440', frames: 40, second_opinion_s: 12,
+      look_here: [{ t: from / 1000 + 9, at: at(9), box: [0.469, 0.417, 0.488, 0.483], kind: 'person', conf: 0.33, moving: false,
+        movement: 1.2, score: 0.33, track_id: 4, opinions: [{ model: 'dfine-m', conf: 0.08 }], agree: false }],
+      marks: marked ? [{ ...marked, at: at(9), alert_id: 'a2', evidence_id: null }] : [] }];
+    const list = (u) => u.pathname.endsWith('/uploaded-footage');
+    const file = (u) => u.pathname.endsWith('/uploads/up-1/video');
+    const marks = (u) => u.pathname.endsWith('/uploads/up-1/marks');
+    await d.route(list, (r) => r.fulfill({ json: footage() }));
+    await d.route(file, (r) => {
+      const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range ?? '');
+      if (!m) return r.fulfill({ body: bytes, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' } });
+      const a = Number(m[1]); const z = m[2] ? Math.min(Number(m[2]), bytes.length - 1) : bytes.length - 1;
+      return r.fulfill({ status: 206, body: bytes.subarray(a, z + 1), contentType: 'video/webm',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${bytes.length}` } });
+    });
+    await d.route(marks, (r) => { marked = r.request().postDataJSON(); r.fulfill({ status: 201, json: footage()[0] }); });
+    await d.goto('/#/review');
+    const ups = d.locator('.tt-card', { hasText: "The drone's own recordings" });
+    await ups.getByText('DJI_0042.MP4').waitFor({ timeout: 20000 });
+    await ups.getByText('searched at 2560×1440', { exact: false }).waitFor();
+    await ups.getByRole('button', { name: 'Replay and look' }).click();
+    const card = d.locator('.tt-card', { hasText: 'Look for people: DJI_0042.MP4' });
+    await card.getByText('medium model 8%').waitFor();
+    await card.getByRole('button', { name: 'Show' }).click();
+    await d.waitForFunction(() => { const v = document.querySelector('video[aria-label^="Recorded video"]');
+      return v && v.readyState >= 2 && Math.abs(v.currentTime - 9) < 0.5 && v.paused; }, null, { timeout: 15000 });
+    await card.getByRole('button', { name: 'Person here' }).click();
+    await card.getByRole('button', { name: 'Save without a box' }).click();
+    await card.getByText(/an alert is raised/).waitFor();
+    if (!marked || marked.answer !== 'person' || marked.spot !== 0 || marked.box !== null) {
+      throw new Error(`upload mark not sent as expected: ${JSON.stringify(marked)}`);
+    }
+    await card.getByText('Person marked').waitFor({ timeout: 20000 });
+    await snap(d, `${shots}/dashboard-review-upload-replay.png`);
+    for (const u of [list, file, marks]) await d.unroute(u);
   });
 
   await check('dashboard: the detailed map (sample terrain pack) shows the trail, zones and drone sightings', async () => {

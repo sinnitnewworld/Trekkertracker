@@ -18,7 +18,7 @@ import pathlib
 import urllib.request
 from dataclasses import asdict, dataclass
 
-from .detector import ModelError
+from .detector import APPROVED_LICENCES, ModelError
 
 
 @dataclass(frozen=True)
@@ -128,6 +128,46 @@ def install(model_id: str, folder: str | pathlib.Path) -> pathlib.Path:
         entry.update(classes=[c for c, _, _ in m.prompts], class_index=None, extra={
             "vocab": vocab.name, "vocab_sha256": m.vocab[1], "prompts": {c: [p, th] for c, p, th in m.prompts}})
     reg["models"] = [x for x in reg["models"] if x.get("id") != m.id] + [entry]
+    reg_path.write_text(json.dumps(reg, indent=2) + "\n")
+    return reg_path
+
+
+def add_local(file: str | pathlib.Path, model_id: str, folder: str | pathlib.Path, *, licence: str,
+              source: str, tiles: tuple[int, int] = (3, 2)) -> pathlib.Path:
+    """Register a person model trained elsewhere (tools/training): an ONNX file with inputs `pixel_values`
+    (1×3×640×640, 0..1) and outputs `logits` and `pred_boxes`, person at class 0. Copies it into `folder`,
+    checks it loads and has those outputs, and adds it to registry.json. It is not switched on."""
+    src = pathlib.Path(file)
+    if not src.is_file():
+        raise ModelError(f"No such file: {src}")
+    if model_id in CATALOGUE:
+        raise ModelError(f"{model_id} is a catalogue model; give the trained model its own name")
+    if not model_id.replace("-", "").replace("_", "").isalnum():
+        raise ModelError("Model names use letters, numbers, - and _ only")
+    if licence not in APPROVED_LICENCES:
+        raise ModelError(f"Licence {licence} is not on the approved list ({', '.join(sorted(APPROVED_LICENCES))})")
+    import onnxruntime as ort  # noqa: PLC0415
+    try:
+        sess = ort.InferenceSession(str(src), providers=["CPUExecutionProvider"])
+    except Exception as e:  # noqa: BLE001 (any load failure means "not a usable model")
+        raise ModelError(f"The file does not load as an ONNX model: {e}") from e
+    outs = {o.name for o in sess.get_outputs()}
+    if not {"logits", "pred_boxes"} <= outs:
+        raise ModelError(f"The model's outputs are {sorted(outs)}; expected logits and pred_boxes")
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    sha = _sha256(src)
+    final = folder / f"{model_id}-{sha[:8]}.onnx"
+    if src.resolve() != final.resolve():
+        part = final.with_suffix(".part")
+        part.write_bytes(src.read_bytes())
+        part.replace(final)
+    reg_path = folder / "registry.json"
+    reg = json.loads(reg_path.read_text()) if reg_path.exists() else {"models": []}
+    entry = {"id": model_id, "version": sha[:8], "file": final.name, "input_size": 640, "classes": ["person"],
+             "class_index": {"person": 0}, "licence": licence, "sha256": sha, "format": "detr",
+             "tiles": list(tiles), "overlap": 0.2, "source": source}
+    reg["models"] = [x for x in reg["models"] if x.get("id") != model_id] + [entry]
     reg_path.write_text(json.dumps(reg, indent=2) + "\n")
     return reg_path
 

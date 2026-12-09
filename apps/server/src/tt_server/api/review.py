@@ -1,6 +1,7 @@
 """The review page (D80): recordings to replay, the second look's verdicts, and snapshots of what the AI found for a
 person to confirm. Not the pilot's screen: the pilot flies (only possible falls reach them, as leads)."""
 import io
+import pathlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -22,9 +23,12 @@ from ..models.operations import (
     Patrol,
     PlannerInstruction,
     SecondLook,
+    Upload,
     VideoSource,
 )
 from ..perception import second_look
+from ..perception.evidence import save_frame
+from ..perception.search import frame_at
 from ..rules.alerts import Candidate, upsert
 from .deps import problem, require
 
@@ -107,9 +111,17 @@ def mark_spot(site_id: uuid.UUID, look_id: uuid.UUID, body: MarkIn, db: Session 
     look = db.get(SecondLook, look_id)
     if look is None or look.site_id != site_id:
         raise problem(404, "not_found", "Second look not found")
-    if not look.window_start.timestamp() - 1 <= body.t <= look.window_end.timestamp() + 1:
-        raise problem(422, "outside_look", "That time is not in this look's footage")
-    spots = (look.result or {}).get("look_here", [])
+    ins = db.get(PlannerInstruction, look.instruction_id) if look.instruction_id else None
+    _add_mark(db, site_id, p, look, "second_look", body, look.window_start.timestamp(), look.window_end.timestamp(),
+              lambda: second_look.save_marked_frame(db, look, body.t), ins.zone_id if ins else None)
+    return second_look.as_dict(look)
+
+
+def _add_mark(db: Session, site_id: uuid.UUID, p: Principal, owner, entity: str, body: MarkIn, t_from: float,
+              t_to: float, save, zone_id) -> dict:
+    if not t_from - 1 <= body.t <= t_to + 1:
+        raise problem(422, "outside_look", "That time is not in this footage")
+    spots = (owner.result or {}).get("look_here", [])
     if body.spot is not None and body.spot >= len(spots):
         raise problem(422, "no_such_spot", "No such look-here spot")
     if body.box is not None and not (0 <= body.box[0] < body.box[2] <= 1 and 0 <= body.box[1] < body.box[3] <= 1):
@@ -119,22 +131,81 @@ def mark_spot(site_id: uuid.UUID, look_id: uuid.UUID, body: MarkIn, db: Session 
     mark = {"answer": body.answer, "spot": body.spot, "t": body.t, "at": at.isoformat(), "box": body.box,
             "by": str(p.user_id), "marked_at": now.isoformat(), "alert_id": None, "evidence_id": None}
     if body.answer == "person" and body.box is not None:
-        ev = second_look.save_marked_frame(db, look, body.t)
+        ev = save()
         if ev is not None:
             mark["evidence_id"] = str(ev.id)
     if body.answer == "person":
-        ins = db.get(PlannerInstruction, look.instruction_id) if look.instruction_id else None
         alert, _ = upsert(db, site_id, Candidate(
-            "person_marked", "warning", f"mark:{look.id}:{round(body.t)}",
+            "person_marked", "warning", f"mark:{owner.id}:{round(body.t)}",
             f"Person seen on the replay at {at:%H:%M:%S} UTC (marked by the operator): send someone or fly there",
-            zone_id=ins.zone_id if ins else None, confidence=1.0), now)
+            zone_id=zone_id, confidence=1.0), now)
         mark["alert_id"] = str(alert.id)
-    look.result = {**(look.result or {}), "marks": [*(look.result or {}).get("marks", []), mark]}
-    flag_modified(look, "result")
-    audit.record(db, action="second_look.mark", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
-                 entity="second_look", entity_id=str(look.id), payload={k: mark[k] for k in ("answer", "spot", "at")})
+    owner.result = {**(owner.result or {}), "marks": [*(owner.result or {}).get("marks", []), mark]}
+    flag_modified(owner, "result")
+    audit.record(db, action=f"{entity}.mark", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity=entity, entity_id=str(owner.id), payload={k: mark[k] for k in ("answer", "spot", "at")})
     db.commit()
-    return second_look.as_dict(look)
+    return mark
+
+
+def _footage(up: Upload) -> dict:
+    r = up.result or {}
+    start = datetime.fromisoformat(r["start"]) if r.get("start") else None
+    return {"id": up.id, "patrol_id": up.patrol_id, "filename": up.filename, "status": up.status,
+            "created_at": up.created_at, "from": start,
+            "to": start + timedelta(seconds=r.get("duration_s") or 0) if start else None,
+            "size": r.get("size"), "frames": r.get("frames"), "look_here": r.get("look_here", []),
+            "second_opinion_s": r.get("second_opinion_s"),
+            "marks": [{k: m.get(k) for k in ("answer", "spot", "t", "at", "box", "alert_id", "evidence_id")}
+                      for m in r.get("marks", [])]}
+
+
+def _upload(db: Session, site_id: uuid.UUID, upload_id: uuid.UUID) -> Upload:
+    up = db.get(Upload, upload_id)
+    if up is None or up.site_id != site_id or up.kind != "video":
+        raise problem(404, "not_found", "Uploaded video not found")
+    return up
+
+
+@router.get("/patrols/{patrol_id}/uploaded-footage")
+def list_uploaded_footage(site_id: uuid.UUID, patrol_id: uuid.UUID, db: Session = Depends(get_session),
+                          _: Principal = Depends(require("dashboard.view"))):
+    """The drone's own recordings uploaded for this patrol (D81), with their look-here places, newest first."""
+    pt = _patrol(db, site_id, patrol_id)
+    ups = db.scalars(select(Upload).where(Upload.patrol_id == pt.id, Upload.kind == "video")
+                     .order_by(Upload.created_at.desc()).limit(20)).all()
+    return [_footage(u) for u in ups]
+
+
+@router.get("/uploads/{upload_id}/video")
+def uploaded_video(site_id: uuid.UUID, upload_id: uuid.UUID, db: Session = Depends(get_session),
+                   p: Principal = Depends(require("video.view"))):
+    """The uploaded file itself, for the replay (byte ranges, so the player can jump to a place). Audited."""
+    up = _upload(db, site_id, upload_id)
+    path = pathlib.Path(up.path)
+    if up.status != "done" or not path.exists():
+        raise problem(404, "not_found", "Video not available (deleted after the site's video retention period?)")
+    audit.record(db, action="upload.view", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="upload", entity_id=str(up.id), payload={"file": up.filename})
+    db.commit()
+    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, no-store"})
+
+
+@router.post("/uploads/{upload_id}/marks", status_code=201)
+def mark_upload_spot(site_id: uuid.UUID, upload_id: uuid.UUID, body: MarkIn, db: Session = Depends(get_session),
+                     p: Principal = Depends(require("alert.handle"))):
+    """As for a second look's replay: "Person here" on an uploaded recording."""
+    up = _upload(db, site_id, upload_id)
+    r = up.result or {}
+    if up.status != "done" or not r.get("start"):
+        raise problem(409, "not_ready", "This upload has not been analysed yet")
+    t0 = datetime.fromisoformat(r["start"]).timestamp()
+
+    def save():
+        f = frame_at(up.path, body.t - t0, body.t, tuple(r["frame_size"]))
+        return save_frame(db, site_id, f, scale=1) if f else None
+    _add_mark(db, site_id, p, up, "upload", body, t0, t0 + (r.get("duration_s") or 0), save, None)
+    return _footage(up)
 
 
 @router.get("/review/queue")

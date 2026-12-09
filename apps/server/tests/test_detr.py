@@ -190,6 +190,48 @@ def test_install_verifies_and_writes_the_registry(tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*.part"))
 
 
+def test_a_model_trained_here_is_checked_and_registered_but_not_switched_on(tmp_path, monkeypatch):
+    """tools/training makes model.onnx; `tt-admin model add` copies it in beside the catalogue models (D81)."""
+    import onnxruntime
+    from tt_server.config import Settings
+    blob = b"trained model bytes"
+    trained = tmp_path / "model.onnx"
+    trained.write_bytes(blob)
+    folder = tmp_path / "models"
+    monkeypatch.setattr(onnxruntime, "InferenceSession", lambda *a, **k: FakeSession())
+    with pytest.raises(ModelError, match="approved"):
+        catalogue.add_local(trained, "dfine-s-aerial", folder, licence="CC-BY-NC-4.0", source="x")
+    with pytest.raises(ModelError, match="catalogue model"):
+        catalogue.add_local(trained, catalogue.DEFAULT, folder, licence="Apache-2.0", source="x")
+    with pytest.raises(ModelError, match="letters"):
+        catalogue.add_local(trained, "../evil", folder, licence="Apache-2.0", source="x")
+    with pytest.raises(ModelError, match="No such file"):
+        catalogue.add_local(tmp_path / "missing.onnx", "dfine-s-aerial", folder, licence="Apache-2.0", source="x")
+
+    class Yolo(FakeSession):
+        def get_outputs(self):
+            return [_IO("output0")]
+    monkeypatch.setattr(onnxruntime, "InferenceSession", lambda *a, **k: Yolo())
+    with pytest.raises(ModelError, match="logits and pred_boxes"):
+        catalogue.add_local(trained, "dfine-s-aerial", folder, licence="Apache-2.0", source="x")
+    assert not (folder / "registry.json").exists()
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", lambda *a, **k: FakeSession())
+    reg_path = catalogue.add_local(trained, "dfine-s-aerial", folder, licence="Apache-2.0",
+                                   source="fine-tuned from dfine-s on HERIDAL")
+    [m] = json.loads(reg_path.read_text())["models"]
+    assert m["id"] == "dfine-s-aerial" and m["format"] == "detr" and m["class_index"] == {"person": 0}
+    assert m["sha256"] == hashlib.sha256(blob).hexdigest() and (folder / m["file"]).read_bytes() == blob
+    assert m["source"] == "fine-tuned from dfine-s on HERIDAL" and m["input_size"] == 640
+    # adding it again replaces the entry; the station's detector setting is untouched
+    catalogue.add_local(trained, "dfine-s-aerial", folder, licence="Apache-2.0", source="again")
+    assert [x["source"] for x in json.loads(reg_path.read_text())["models"]] == ["again"]
+    assert Settings().detector != "dfine-s-aerial"
+    # and the station can load it from the registry like any catalogue model
+    [e] = load_registry(reg_path)
+    assert DetrOnnxDetector(e, folder, session=FakeSession()).model_id == "dfine-s-aerial"
+
+
 class BoxesSession(FakeSession):
     """Returns fixed person boxes (centre x, y, width, height as tile fractions) with fixed scores, in any tile."""
 

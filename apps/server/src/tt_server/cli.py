@@ -11,6 +11,7 @@
   tt-admin clear-activity [--yes]                                 # delete activity, keep logins and site setup
   tt-admin labels export --out DIR                                 # review answers as an evaluation set (D80)
   tt-admin model compare --labels DIR --candidate dfine-m          # is a new model better on our own footage? (D80)
+  tt-admin model add dfine-s-aerial --file model.onnx --source "..." # register a model from tools/training
 """
 import argparse
 import getpass
@@ -49,7 +50,20 @@ def model_command(a) -> None:
                   + (f"; found {r['missed_found']} of {r['missed_by_ai']} people the AI had missed (marked on the "
                      "replay)" if r.get("missed_by_ai") else ""))
         print(learning.compare(*results))
-        print("Nothing was switched. To use the candidate: tt-admin model install <id> and set TT_DETECTOR.")
+        print("Nothing was switched. To use the candidate: set TT_DETECTOR to its id (a catalogue model needs "
+              "tt-admin model install <id> first; one made with tools/training needs tt-admin model add).")
+        return
+    if a.action == "add":
+        if not a.model_id or not a.file or not a.source:
+            raise SystemExit('usage: tt-admin model add <new-id> --file model.onnx --source "fine-tuned from ... on ..." '
+                             "[--licence Apache-2.0]")
+        folder = pathlib.Path(a.dir or pathlib.Path(get_settings().data_dir) / "models")
+        try:
+            reg = models.add_local(a.file, a.model_id, folder, licence=a.licence, source=a.source)
+        except (ModelError, OSError) as e:
+            raise SystemExit(f"Not added: {e}") from e
+        print(json.dumps({"added": a.model_id, "registry": str(reg)}))
+        print(f"Not switched on. Check it first: tt-admin model compare --labels DIR --candidate {a.model_id}")
         return
     if a.action == "list":
         for m in models.listing():
@@ -102,12 +116,15 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--batch", type=int, default=4)
     b.add_argument("--frames", type=int, default=0, help="Stop after this many frames (0: whole file)")
     md = sub.add_parser("model", help="Person-detection models: list, or install one (needs internet once; D74)")
-    md.add_argument("action", choices=["list", "install", "compare"])
+    md.add_argument("action", choices=["list", "install", "compare", "add"])
     md.add_argument("model_id", nargs="?", default=None)
     md.add_argument("--dir", help="Where to keep models (default: the station's data folder, models/)")
     md.add_argument("--labels", help="compare: a folder made by `labels export`")
     md.add_argument("--candidate", help="compare: the model to test")
     md.add_argument("--current", help="compare: the model to test against (default: the station's own)")
+    md.add_argument("--file", help="add: an ONNX model made with tools/training")
+    md.add_argument("--source", help="add: where it came from, e.g. 'fine-tuned from dfine-s on HERIDAL + our marks'")
+    md.add_argument("--licence", default="Apache-2.0", help="add: the trained model's licence (approved list only)")
     lb = sub.add_parser("labels", help="Review answers as an evaluation set (D80); never retrains anything")
     lb.add_argument("action", choices=["export"])
     lb.add_argument("--out", required=True)

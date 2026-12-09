@@ -95,7 +95,8 @@ For you to try the whole build on the demo, without a drone. About 2 hours. Tick
 | D10 | Operator | In D9, press **Person here**, drag a box around the person, press **Save: person here** | "An alert is raised … The box is kept"; Overview shows the alert "Person seen on a replay"; the place shows "Person marked" | |
 | D10a | Site lead, after D10 | `trekker-station admin labels export --out …` | The count includes "missed_by_ai: 1" | |
 | D10b | Operator | In D9, a place with **Another model agrees** | It is at the top of the list, with the medium and heavy models' percentages | |
-| D11 | Site lead | Upload the drone's own 4K recording of the same flight | The upload finishes (slower than live: minutes per minute of video on a laptop). Its look-here places are stored with the upload (no replay screen for uploads yet) | |
+| D11 | Site lead | Upload the drone's own 4K recording of the same flight; when it is analysed, open Review | The upload finishes (slower than live: minutes per minute of video on a laptop). **The drone's own recordings** lists it with "searched at 3840×2160" (or the size it was analysed at) and its places; **Replay and look** plays it at half speed with the places marked; marking works as in D10. If it won't play, the recording is H.265: open the dashboard in Safari on the Mac, or set the drone to record H.264 | |
+| D12 | Site lead | Only after a GPU training run (tools/training/README.md): `tt-admin model add dfine-s-aerial --file model.onnx --source "..."`, then `tt-admin model compare --labels <labels from days after training> --candidate dfine-s-aerial` | The model is added but the station keeps using the old one. Compare prints both models' results on your own footage, including missed people found; switch only if better | |
 
 ## E. Companies, authority, multi-day, reports
 

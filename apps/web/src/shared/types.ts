@@ -166,6 +166,12 @@ export interface SecondLookDto {
   marks: { answer: 'person' | 'nobody'; spot: number | null; t: number; at: string; box: number[] | null; alert_id: string | null; evidence_id: string | null }[];
   second_opinion_s: number | null;
 }
+/** The drone's own recording uploaded after landing, searched in full detail (D81). */
+export interface UploadedFootage {
+  id: string; patrol_id: string; filename: string; status: 'uploading' | 'queued' | 'analysing' | 'done' | 'failed';
+  created_at: string; from: string | null; to: string | null; size: string | null; frames: number | null;
+  look_here: LookHereSpot[]; second_opinion_s: number | null; marks: SecondLookDto['marks'];
+}
 export interface LookHereSpot {
   t: number; at: string; box: [number, number, number, number]; kind: 'person' | 'lying'; conf: number;
   moving: boolean; movement: number | null; score: number; track_id: number | null;

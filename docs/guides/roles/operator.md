@@ -108,6 +108,11 @@ crossing".
     teaches the next model what it missed. In a hurry? **Save without a box**: the alert still goes out.
 
     ![Draw a box around the person](../img/op-17c-draw-a-box.jpg)
+
+    **The drone's own recordings.** When the pilot uploads the drone's 4K recording after landing, it appears on
+    Review under **The drone's own recordings** once it has been searched (that takes several minutes). Press
+    **Replay and look**: the same half-speed replay, places and buttons as above, with more detail. If the video
+    won't play, open the dashboard in Safari on the Mac (the drone recorded H.265).
 16. On **Alerts**, drone alerts ask **"Was the drone detection right?"**. Answer **Right** or **Wrong**; it teaches
     the next model.
     ![Was the detection right?](../img/op-19-was-detection-right.jpg)

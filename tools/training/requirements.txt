@@ -1,0 +1,12 @@
+# Training kit for the aerial person model (D81). Not part of the station; run on a separate GPU machine.
+# These exact versions were tested together. All have permissive licences (BSD, Apache-2.0, MIT, HPND).
+# onnxruntime is pinned to the station's own version so the export check behaves exactly like the station.
+torch==2.15.0
+transformers==5.27.0
+safetensors==0.8.0
+scipy==1.18.1
+numpy==2.5.5
+pillow==13.0.0
+onnx==1.23.2
+onnxscript==0.7.2
+onnxruntime==1.22.1

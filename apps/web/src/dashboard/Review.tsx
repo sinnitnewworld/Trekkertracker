@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Card, DashboardGrid, EmptyState } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { hhmm, usePoll } from '../shared/hooks';
-import type { LookHereSpot, PatrolDto, RecordingPiece, ReviewQueue, SecondLookDto } from '../shared/types';
+import type { LookHereSpot, PatrolDto, RecordingPiece, ReviewQueue, SecondLookDto, UploadedFootage } from '../shared/types';
+
+type Mark = SecondLookDto['marks'][number];
 import { Updated } from '../shared/Updated';
 
 const VERDICT: Record<string, { tone: 'ok' | 'warning' | 'alert' | 'neutral'; label: string }> = {
@@ -23,8 +25,8 @@ export function ReviewPage({ siteId, canAnswer }: { siteId: string; canAnswer: b
     if (!patrolId && patrols.data?.length) setPatrolId(patrols.data[0].id);
   }, [patrols.data, patrolId]);
   const patrol = patrols.data?.find((p) => p.id === patrolId) ?? null;
-  const [replayId, setReplayId] = useState<string | null>(null);
-  useEffect(() => setReplayId(null), [patrolId]);
+  const [replay, setReplay] = useState<{ kind: 'look' | 'upload'; id: string } | null>(null);
+  useEffect(() => setReplay(null), [patrolId]);
 
   return (
     <div className="stack-lg">
@@ -51,10 +53,15 @@ export function ReviewPage({ siteId, canAnswer }: { siteId: string; canAnswer: b
           </label>
           {patrol && (
             <DashboardGrid>
-              <Looks siteId={siteId} patrol={patrol} onReplay={setReplayId} />
-              {replayId && (
-                <SearchReplay siteId={siteId} patrolId={patrol.id} lookId={replayId} canAnswer={canAnswer}
-                  onClose={() => setReplayId(null)} />
+              <Looks siteId={siteId} patrol={patrol} onReplay={(id) => setReplay({ kind: 'look', id })} />
+              <Uploaded siteId={siteId} patrolId={patrol.id} onReplay={(id) => setReplay({ kind: 'upload', id })} />
+              {replay?.kind === 'look' && (
+                <LookReplay key={replay.id} siteId={siteId} patrolId={patrol.id} lookId={replay.id} canAnswer={canAnswer}
+                  onClose={() => setReplay(null)} />
+              )}
+              {replay?.kind === 'upload' && (
+                <UploadReplay key={replay.id} siteId={siteId} patrolId={patrol.id} uploadId={replay.id} canAnswer={canAnswer}
+                  onClose={() => setReplay(null)} />
               )}
               <Findings siteId={siteId} patrolId={patrol.id} canAnswer={canAnswer} />
               <Recordings siteId={siteId} patrolId={patrol.id} />
@@ -129,6 +136,45 @@ function LookRow({ look, onReplay }: { look: SecondLookDto; onReplay: (id: strin
         </div>
       )}
     </li>
+  );
+}
+
+function Uploaded({ siteId, patrolId, onReplay }: { siteId: string; patrolId: string; onReplay: (id: string) => void }) {
+  const list = usePoll<UploadedFootage[]>(siteUrl(siteId, `/patrols/${patrolId}/uploaded-footage`), 20000);
+  return (
+    <Card span="half" title="The drone's own recordings" loading={!list.data && !list.error}>
+      {list.data && list.data.length === 0 ? (
+        <EmptyState icon="drone" title="Nothing uploaded yet"
+          text="After landing, the pilot uploads the drone's own recording (pilot page). It has far more detail than the live view, so the station searches it again and lists places to look at here." />
+      ) : (
+        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {list.data?.map((u) => {
+            const n = u.look_here.length;
+            const open = n - new Set(u.marks.map((m) => m.spot)).size;
+            return (
+              <li key={u.id} className="stack" style={{ gap: 4 }}>
+                <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <strong>{u.filename}</strong>
+                  <span className="text-small muted">
+                    {u.from ? `${hhmm(u.from)}–${hhmm(u.to)}` : hhmm(u.created_at)}{u.size ? `, searched at ${u.size}` : ''}
+                  </span>
+                </div>
+                {u.status === 'done' ? (
+                  <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                    <span className="text-small">
+                      {n === 0 ? 'Nothing uncertain found.' : <><strong>{n} {n === 1 ? 'place' : 'places'} to look at</strong>
+                        {open < n ? ` (${Math.max(open, 0)} not looked at yet)` : ''}</>}
+                    </span>
+                    {u.from && <Button size="sm" variant="secondary" onClick={() => onReplay(u.id)}>Replay and look</Button>}
+                  </div>
+                ) : u.status === 'failed' ? <Badge tone="alert">Could not be analysed</Badge>
+                  : <Badge tone="neutral">{u.status === 'analysing' ? 'Being searched…' : 'Waiting'}</Badge>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -215,13 +261,43 @@ function Recordings({ siteId, patrolId }: { siteId: string; patrolId: string }) 
 
 /** Search replay (D81): the recording, slowed down, with the places the AI was not sure about. A person looks and
  *  answers; "Person here" raises an alert. People see what a model misses: small, half-hidden, under trees. */
-function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
+/** What the replay plays: a second look over the station's one-minute pieces, or one uploaded recording. */
+interface ReplaySource {
+  title: string; spots: LookHereSpot[]; marks: Mark[]; pieces: { name: string; url: string; from: string; to: string }[];
+  markUrl: string; ready: boolean; reload: () => void;
+}
+
+function LookReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
   { siteId: string; patrolId: string; lookId: string; canAnswer: boolean; onClose: () => void }) {
   const looks = usePoll<SecondLookDto[]>(siteUrl(siteId, `/second-looks?patrol_id=${patrolId}&limit=20`), 15000);
   const pieces = usePoll<RecordingPiece[]>(siteUrl(siteId, `/patrols/${patrolId}/recordings`), 60000);
   const look = looks.data?.find((l) => l.id === lookId) ?? null;
+  return <SearchReplay canAnswer={canAnswer} onClose={onClose} source={{
+    title: look ? `Look for people: ${hhmm(look.from)}–${hhmm(look.to)}` : 'Look for people',
+    spots: look?.look_here ?? [], marks: look?.marks ?? [], ready: !!look && !!pieces.data,
+    pieces: (pieces.data ?? []).map((p) => ({ ...p, url: siteUrl(siteId, `/patrols/${patrolId}/recordings/${p.name}`) })),
+    markUrl: siteUrl(siteId, `/second-looks/${lookId}/marks`), reload: () => void looks.reload(),
+  }} />;
+}
+
+function UploadReplay({ siteId, patrolId, uploadId, canAnswer, onClose }:
+  { siteId: string; patrolId: string; uploadId: string; canAnswer: boolean; onClose: () => void }) {
+  const list = usePoll<UploadedFootage[]>(siteUrl(siteId, `/patrols/${patrolId}/uploaded-footage`), 15000);
+  const up = list.data?.find((u) => u.id === uploadId) ?? null;
+  return <SearchReplay canAnswer={canAnswer} onClose={onClose} source={{
+    title: up ? `Look for people: ${up.filename}` : 'Look for people',
+    spots: up?.look_here ?? [], marks: up?.marks ?? [], ready: !!up,
+    pieces: up?.from && up.to ? [{ name: up.id, url: siteUrl(siteId, `/uploads/${up.id}/video`), from: up.from,
+      to: new Date(Date.parse(up.to) + 1000).toISOString() }] : [],
+    markUrl: siteUrl(siteId, `/uploads/${uploadId}/marks`), reload: () => void list.reload(),
+  }} />;
+}
+
+function SearchReplay({ source, canAnswer, onClose }: { source: ReplaySource; canAnswer: boolean; onClose: () => void }) {
+  type Piece = ReplaySource['pieces'][number];
   const video = useRef<HTMLVideoElement>(null);
-  const [at, setAt] = useState<{ piece: RecordingPiece; offset: number; spot: number | null; play: boolean } | null>(null);
+  const [at, setAt] = useState<{ piece: Piece; offset: number; spot: number | null; play: boolean } | null>(null);
+  const [cantPlay, setCantPlay] = useState(false);
   const [now, setNow] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -234,12 +310,13 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
     return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
   };
 
-  const pieceAt = (t: number) => pieces.data?.find((p) => Date.parse(p.from) / 1000 <= t && t < Date.parse(p.to) / 1000) ?? null;
+  const pieceAt = (t: number) => source.pieces.find((p) => Date.parse(p.from) / 1000 <= t && t < Date.parse(p.to) / 1000) ?? null;
   const go = (t: number, spot: number | null, play: boolean) => {
     const piece = pieceAt(t);
     if (!piece) { setMsg('That part of the recording is gone (deleted after the retention period?).'); return; }
     setMsg(null);
     setDraw(null);
+    setCantPlay(false);
     setAt({ piece, offset: Math.max(0, t - Date.parse(piece.from) / 1000), spot, play });
   };
   // Seek once the piece is loaded (or straight away when it already is); half speed for looking.
@@ -255,7 +332,7 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
   }, [at]);
 
   const atSpot = () => {
-    const spot = at?.spot != null ? look?.look_here[at.spot] ?? null : null;
+    const spot = at?.spot != null ? source.spots[at.spot] ?? null : null;
     return spot && at && Math.abs(Date.parse(at.piece.from) / 1000 + now - spot.t) < 1.5 ? spot : null;
   };
   const startPerson = () => {
@@ -264,18 +341,18 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
     setDraw({ box: atSpot()?.box ?? null }); // at a place: its box to start with; drag to draw your own
   };
   const mark = async (answer: 'person' | 'nobody', box: number[] | null) => {
-    if (!at || !look) return;
+    if (!at) return;
     const spot = atSpot();
     const t = spot ? spot.t : Date.parse(at.piece.from) / 1000 + now;
     setBusy(true);
     try {
-      await api(siteUrl(siteId, `/second-looks/${look.id}/marks`), { method: 'POST',
+      await api(source.markUrl, { method: 'POST',
         json: { answer, spot: at.spot, t, box: answer === 'person' ? box : spot?.box ?? null } });
       setDraw(null);
       setMsg(answer === 'person'
         ? `Marked: an alert is raised for the operators. Send someone or fly there.${box ? ' The box is kept to teach the next model.' : ''}`
         : 'Marked: nobody there.');
-      void looks.reload();
+      source.reload();
     } catch (e) {
       setMsg((e as ApiError).message);
     } finally {
@@ -283,16 +360,16 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
     }
   };
 
-  const spots = look?.look_here ?? [];
+  const spots = source.spots;
   // Places another model agrees on first, then the strongest; each keeps its own number for marking.
   const order = spots.map((sp, i) => ({ sp, i }))
     .sort((a, b) => Number(!!b.sp.agree) - Number(!!a.sp.agree) || b.sp.score - a.sp.score);
-  const answered = new Map((look?.marks ?? []).filter((m) => m.spot != null).map((m) => [m.spot as number, m.answer]));
+  const answered = new Map(source.marks.filter((m) => m.spot != null).map((m) => [m.spot as number, m.answer]));
   const shown: LookHereSpot | null = at?.spot != null ? spots[at.spot] ?? null : null;
   const showBox = shown && Math.abs(Date.parse(at!.piece.from) / 1000 + now - shown.t) < 1.5;
   return (
-    <Card span="full" title={look ? `Look for people: ${hhmm(look.from)}–${hhmm(look.to)}` : 'Look for people'}
-      loading={!look || !pieces.data} actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
+    <Card span="full" title={source.title}
+      loading={!source.ready} actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
       <p className="text-small muted">The places below are where the AI saw something like a person but could not be sure. Places a slower model also
         thinks are people come first.
         The video plays at half speed: look at the marked place, then a few seconds around it. People notice what the
@@ -301,7 +378,7 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
       <div className="stack">
         <div ref={frame} style={{ position: 'relative', maxWidth: 960, background: '#000', borderRadius: 6 }}>
           {at ? (
-            <video ref={video} key={at.piece.name} src={siteUrl(siteId, `/patrols/${patrolId}/recordings/${at.piece.name}`)}
+            <video ref={video} key={at.piece.name} src={at.piece.url} onError={() => setCantPlay(true)}
               controls muted playsInline onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
               onSeeked={(e) => setNow(e.currentTarget.currentTime)}
               aria-label="Recorded video, half speed" style={{ width: '100%', display: 'block', borderRadius: 6 }} />
@@ -377,7 +454,11 @@ function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
             </li>
           ))}
         </ol>
-        {look && spots.length === 0 && <p className="muted">Nothing uncertain in this look.</p>}
+        {cantPlay && (
+          <p className="text-small" role="alert">This browser can't play this video. Drone recordings are often H.265
+            (HEVC): open this page in Safari on the Mac, or set the drone to record H.264.</p>
+        )}
+        {source.ready && spots.length === 0 && <p className="muted">Nothing uncertain in this footage.</p>}
         {spots.length > 0 && spots.every((sp) => sp.opinions === undefined) && (
           <p className="text-small muted" role="status">Slower models are checking these places (a few minutes on a laptop). Start looking now.</p>
         )}

@@ -173,16 +173,27 @@ agrees" is a hint about where to look first, never a reason to skip a place.
 others, and movement often doesn't help when the drone flies fast and low over trees (leaves move more than a
 standing person). The replay and **Person here** are what make the rest findable: a person watching slowed-down video.
 
+**The drone's own recordings.** A recording uploaded after the flight (the drone's 4K file) is searched the same
+way, at up to 2560 pixels wide, and gets the same second opinion. The Review page lists it under **The drone's own
+recordings** with its time span, the size it was searched at and its places; **Replay and look** opens the same
+half-speed replay with the same marks. A drawn box saves that frame, read from the upload itself. Most drones record
+H.265 by default, which Chrome and Edge often can't play: on the Mac, open the dashboard in Safari, or set the drone
+to record H.264.
+
+**A person model that has seen people from above.** `tools/training` is a kit to train one (item 6 of D81); its
+README has the steps. It mixes a public aerial set (HERIDAL: drone photos of people in rough terrain, listed as CC BY
+3.0, commercial use allowed with credit; read from the AIR project because the dataset page itself couldn't be
+reached from here, so check it before use) with the people operators confirmed or boxed on the replay, fine-tunes
+the station's own D-FINE on a rented graphics card, and checks the exported file gives the same answers in the
+station's own runtime. `tt-admin model add` puts it beside the other models without switching it on; `model compare`
+on footage it never trained on decides. Other sets: VisDrone gives no licence (ask the authors); WiSARD, SARD and
+NOMAD: licence not confirmed. AIR (a model trained on HERIDAL) is Apache-2.0 code with CC BY 4.0 weights, but an older
+Keras RetinaNet; not used. HERIDAL is Croatian scrub, not Western Ghats forest: our own labelled footage matters more.
+
 **Not built yet, honestly:**
-- A replay screen for **uploads**: their look-here places are stored with the upload but not shown.
-- A person model trained on **aerial** views (item 5 of D81). The best candidate found: HERIDAL, about 500 4000×3000
-  photos of people in rough terrain from a drone, licensed CC BY 3.0 (commercial use allowed with credit; read from
-  the AIR project, the dataset page itself couldn't be reached from here, so check it before use). AIR, a
-  model trained on it, is Apache-2.0 code with CC BY 4.0 weights, but it is an older Keras RetinaNet and would need
-  converting and testing. VisDrone gives no licence (ask the authors); WiSARD, SARD and NOMAD: licence not
-  confirmed. Training D-FINE on HERIDAL plus our own answered close-ups needs a GPU machine (hours, not minutes) and
-  then `model compare` on our footage before anyone switches. HERIDAL is Croatian scrub, not Western Ghats forest:
-  our own labelled footage matters more.
+- The kit has only been run on a computer without a graphics card, on made-up pictures, to prove each step works
+  (prepare, train, export, add, compare). No real training run has been done, so whether an aerial model finds more
+  people here is unknown.
 - Thermal cameras see people under thin canopy far better than any model on a colour picture. That is a drone choice,
   not software (the station can analyse a thermal stream as video, untested).
 

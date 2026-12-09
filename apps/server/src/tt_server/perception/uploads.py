@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from ..config import get_settings
 from ..models.operations import Drone, Observation, Patrol, PlannerInstruction, Upload, VideoSource
@@ -119,6 +120,11 @@ def process(db: Session, up: Upload, detector: Detector | None = None) -> None:
         up = db.get(Upload, up.id)
         up.status, up.error = "failed", str(e)[:500]
     db.commit()
+    if up.status == "done" and up.kind in ("video", "image"):
+        try:
+            add_second_opinions(db, up)
+        except Exception:  # noqa: BLE001 - optional: the places are already on the Review page
+            db.rollback()
 
 
 def _probe_creation(path: str) -> datetime | None:
@@ -159,13 +165,28 @@ def _analyse_video(db: Session, up: Upload, patrol: Patrol, tz: str, detector: D
             spots.add(frame, pipe.process([frame])[0]["boxes"])
             n += 1
     end = start + timedelta(seconds=max(n - 1, 0) / UPLOAD_FPS)
-    places = spots.finish()
-    took = second_opinion(places, lambda sp: frame_at(up.path, sp["t"] - start.timestamp(), sp["t"], (w, h)),
-                          opinion_models(det.model_id) if places else [])
     return {"frames": n, "observations": pipe.stats["observations"], "telemetry": bool(points),
             "missing_fields": srt.missing_fields(points) if points else ["all (no .SRT uploaded)"],
             "zone_checks_updated": _recount(db, patrol.id, start, end), "drone": drone.label,
-            "size": f"{w}×{h}", "look_here": places, "second_opinion_s": took}
+            "size": f"{w}×{h}", "frame_size": [w, h], "start": start.isoformat(),
+            "duration_s": round(max(n - 1, 0) / UPLOAD_FPS, 1), "model": det.model_id, "look_here": spots.finish()}
+
+
+def add_second_opinions(db: Session, up: Upload) -> None:
+    """After the upload is done (D81): a second opinion on each look-here place, from a close-up. Minutes on a
+    laptop, so it runs after the result is saved; the Review page shows the places straight away."""
+    r = up.result or {}
+    places = r.get("look_here") or []
+    if not places or "start" not in r:
+        return
+    start = datetime.fromisoformat(r["start"]).timestamp()
+    size = tuple(r["frame_size"])
+    models = opinion_models(r.get("model", ""))
+    took = second_opinion(places, lambda sp: frame_at(up.path, sp["t"] - start, sp["t"], size), models)
+    db.refresh(up)
+    up.result = {**up.result, "look_here": places, "second_opinion_s": took if models else None}
+    flag_modified(up, "result")
+    db.commit()
 
 
 def process_queued(db: Session, limit: int = 1) -> int:

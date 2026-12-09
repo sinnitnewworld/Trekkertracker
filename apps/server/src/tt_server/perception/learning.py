@@ -28,7 +28,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models.operations import DetectionLabel, Evidence, Observation, SecondLook
+from ..models.operations import DetectionLabel, Evidence, Observation, SecondLook, Upload
 from .detector import Detector, Frame, iou_of
 from .tracker import MIN_CONFIRM_CONF
 
@@ -64,8 +64,11 @@ def export(db: Session, site_id: uuid.UUID, out: pathlib.Path) -> dict:
         else:
             rejected.append({**item, "really": lab.correct_class or "not a person"})
     missed = 0
-    for look in db.scalars(select(SecondLook).where(SecondLook.site_id == site_id).order_by(SecondLook.created_at)):
-        for m in (look.result or {}).get("marks", []):
+    owners = [*db.scalars(select(SecondLook).where(SecondLook.site_id == site_id).order_by(SecondLook.created_at)),
+              *db.scalars(select(Upload).where(Upload.site_id == site_id, Upload.kind == "video")
+                          .order_by(Upload.created_at))]
+    for owner in owners:
+        for m in (owner.result or {}).get("marks", []):
             if m.get("answer") != "person" or not m.get("box") or not m.get("evidence_id"):
                 continue
             e = db.get(Evidence, uuid.UUID(m["evidence_id"]))
@@ -114,7 +117,7 @@ def score(det: Detector, folder: pathlib.Path, conf: float = MIN_CONFIRM_CONF) -
             by_image[a["image_id"]]["yes"].append(a["bbox"])
             if a.get("missed_by_ai"):
                 by_image[a["image_id"]]["missed"].append(a["bbox"])
-    for r in doc["rejected"]:
+    for r in doc.get("rejected", []):
         if r["detected_class"] == "person":
             by_image[r["image_id"]]["no"].append(r["bbox"])
     found = total = fooled = rejected = missed = missed_found = 0

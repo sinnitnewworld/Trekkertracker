@@ -224,3 +224,44 @@ def test_a_person_boxed_on_the_replay_becomes_a_training_example(client, make, d
     assert [round(v) for v in a["bbox"]] == [450, 225, 30, 60]
     scored = learning.score(MarkerDetector(), tmp_path, conf=0.3)
     assert (scored["missed_by_ai"], scored["missed_found"]) == (1, 1)  # the marker model does see it
+
+
+def test_uploaded_recordings_can_be_replayed_and_marked(client, make, db, tmp_path):
+    """The drone's own recording (D81): analysed in full detail, its unsure places listed on the Review page,
+    played with byte ranges, and "Person here" with a box raises an alert and keeps a training example."""
+    from tt_server.models.operations import Upload
+    from tt_server.perception import learning
+    from tt_server.perception.uploads import process_queued
+
+    from .test_aerial import tus_upload
+    site, _cfg, body, pt = _patrol(client, make, db)
+    v = tmp_path / "DJI_0002.MP4"  # 1280×720; a red marker (the test "person") seen for a moment only, at 2 s
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    "color=c=0x3d6b35:s=1280x720:r=10,drawbox=x=600:y=300:w=24:h=48:color=red:t=fill:"
+                    "enable='between(t,1.95,2.2)'", "-t", "5", "-pix_fmt", "yuv420p", str(v)], check=True)
+    uid = tus_upload(client, site, pt.id, "DJI_0002.MP4", v.read_bytes(), chunk=1 << 20)
+    assert process_queued(db) == 1
+    up = db.get(Upload, uuid.UUID(uid))
+    db.refresh(up)
+    assert up.status == "done", up.error
+    assert up.result["size"] == "1280×720"  # full detail: more than the live 960×540
+    login_as(client, make, "operator", site)
+    got = client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/uploaded-footage").json()
+    assert len(got) == 1 and got[0]["filename"] == "DJI_0002.MP4" and got[0]["from"] and got[0]["to"]
+    spots = got[0]["look_here"]
+    assert len(spots) == 1 and "opinions" in spots[0]  # seen once: not confirmed, so a place to look at
+    url = f"/app/v1/sites/{site.id}/uploads/{uid}"
+    whole = client.get(f"{url}/video")
+    part = client.get(f"{url}/video", headers={"Range": "bytes=0-99"})
+    assert whole.status_code == 200 and part.status_code == 206 and part.content == whole.content[:100]
+    sp = spots[0]
+    r = client.post(f"{url}/marks", json={"answer": "person", "spot": 0, "t": sp["t"], "box": sp["box"]})
+    assert r.status_code == 201, r.text
+    mark = r.json()["marks"][0]
+    assert mark["alert_id"] and mark["evidence_id"]
+    assert client.post(f"{url}/marks", json={"answer": "person", "t": sp["t"] + 3600}).status_code == 422
+    login_as(client, make, "pilot", site)
+    assert client.post(f"{url}/marks", json={"answer": "nobody", "spot": 0, "t": sp["t"]}).status_code == 403
+    db.expire_all()
+    got = learning.export(db, site.id, tmp_path / "out")
+    assert got["missed_by_ai"] == 1
