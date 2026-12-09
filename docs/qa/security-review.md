@@ -44,7 +44,7 @@ Done by the build team on a copy of the station running in the test machine, wit
 
 ## Network check of the real station (the Mac), 9 December 2026
 
-Run on the station after updating it to e40d704, with `deploy/field-station/station-check.sh` (the report is kept on the station). **38 of 38 checks passed.**
+Run on the station after updating it to e40d704, with `deploy/field-station/station-check.sh` (the report is kept on the station). **38 of 38 checks passed.** Re-run after updating to 79e32cb, with the SRT check added: **39 of 39 passed.**
 
 | Area | Result |
 |---|---|
@@ -53,7 +53,7 @@ Run on the station after updating it to e40d704, with `deploy/field-station/stat
 | Internal addresses | `/metrics` and `/media/auth` blocked through HTTPS in every spelling tried (case, double slash, trailing slash, encoded characters). A trailing slash got past the proxy's filter to the app, which refused it (405); the filter now also covers everything under those paths. |
 | API explorer | Gone after the update (`/docs`, `/redoc`, `/openapi.json`). |
 | Headers | Frame blocking, `nosniff`, full content security policy, no referrer. |
-| Video | Watching (RTSP) without the station's password and sending (RTMP) without a stream key are both refused. Sending over SRT (UDP 8890, the drones' SRT input) is checked from 79e32cb onwards. |
+| Video | Watching (RTSP) without the station's password and sending (RTMP) without a stream key are both refused. Sending over SRT (UDP 8890, the drones' SRT input) without a key is refused too. |
 | Passwords | Database password and media token are 48 random characters, not the public sample ones; the settings file is readable only by its owner (600). |
 
 **Found on the way:** the router had moved the Mac from 192.168.0.112 to .118, so phones and the station's HTTPS name no longer matched. Fixed on the Mac with a manual address (DHCP with manual address, .112). In the product, `trekker-station status` now warns when this happens and `trekker-station address` moves the station to its new address.
