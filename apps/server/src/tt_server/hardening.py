@@ -121,3 +121,14 @@ class SecurityHeaders:
             await send(msg)
 
         await self.app(scope, receive, add)
+
+
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(v):
+    """A CSV cell that a spreadsheet won't run as a formula: text starting with = + - @ (or a tab or return) gets a
+    leading apostrophe, which spreadsheets show as plain text. Numbers are left as they are."""
+    if isinstance(v, str) and v.startswith(_FORMULA_START):
+        return "'" + v
+    return v

@@ -4,6 +4,7 @@ Expected presence is worked out per group and summed per zone across every route
 the group's place on its route comes from recent GPS, else its last checkpoint scan moved on at the planned pace,
 else the plan from the trek start.
 """
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -125,12 +126,17 @@ def expected_presence(db: Session, site_id: uuid.UUID, now: datetime | None = No
     return out
 
 
+def label_order(label: str) -> list:
+    """Sort key that puts "Zone 2" before "Zone 10" (numbers compared as numbers, the rest ignoring case)."""
+    return [(0, int(x), "") if x.isdigit() else (1, 0, x.casefold()) for x in re.split(r"(\d+)", label or "") if x]
+
+
 def current_zones(db: Session, site_id: uuid.UUID) -> list[Zone]:
     v = db.scalars(select(ConfigVersion).where(ConfigVersion.site_id == site_id, ConfigVersion.status == "published")
                    ).first()
     if v is None:
         return []
-    return db.scalars(select(Zone).where(Zone.config_version_id == v.id).order_by(Zone.label)).all()
+    return sorted(db.scalars(select(Zone).where(Zone.config_version_id == v.id)).all(), key=lambda z: label_order(z.label))
 
 
 def _centroid(db: Session, zone_id: uuid.UUID) -> tuple[float, float]:

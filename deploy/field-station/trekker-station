@@ -40,9 +40,9 @@ set_setting() {  # set_setting NAME VALUE: replace or add one line in the settin
 }
 
 dc() {
-  local files=(-f "$here/compose.yaml")
-  [ "$(setting TT_GPU 2>/dev/null)" = "1" ] && files+=(-f "$here/compose.gpu.yaml")
-  docker compose --project-directory "$here" --env-file "$TT_ENV" "${files[@]}" "$@"
+  local compose_files=(-f "$here/compose.yaml")
+  [ "$(setting TT_GPU 2>/dev/null)" = "1" ] && compose_files+=(-f "$here/compose.gpu.yaml")
+  docker compose --project-directory "$here" --env-file "$TT_ENV" "${compose_files[@]}" "$@"
 }
 
 # Treks running on real sites. The demo site's sample treks (`trekker-station demo`) never end, so they don't hold up

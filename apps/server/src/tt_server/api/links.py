@@ -34,10 +34,21 @@ def messages(site_id: uuid.UUID, direction: str | None = None, limit: int = 50, 
     """Recent messages: at the base, what arrived from camps; at a camp, what is queued and sent."""
     if not _this_site(site_id):
         return []  # link messages belong to the station's own site; other sites have none here
-    q = select(LinkMessage).order_by(LinkMessage.created_at.desc()).limit(min(limit, 200))
+    q = select(LinkMessage).order_by(LinkMessage.created_at.desc())
     if direction in ("in", "out"):
         q = q.where(LinkMessage.direction == direction)
-    return [_out(db, m) for m in db.scalars(q).all()]
+    if get_settings().site_id is not None:
+        return [_out(db, m) for m in db.scalars(q.limit(min(limit, 200))).all()]
+    # A server not tied to one site keeps every site's messages: show only those from this site's camps.
+    return [_out(db, m) for m in db.scalars(q.limit(2000)).all() if _of_site(db, m, site_id)][:min(limit, 200)]
+
+
+def _of_site(db: Session, m: LinkMessage, site_id: uuid.UUID) -> bool:
+    """On a station tied to one site every message is that site's; otherwise the sending camp says which site."""
+    if get_settings().site_id is not None:
+        return True
+    cp = links.cp_by_node(db, m.from_node)
+    return cp is not None and cp.site_id == site_id
 
 
 def _this_site(site_id: uuid.UUID) -> bool:
@@ -70,7 +81,7 @@ def mark_sent(site_id: uuid.UUID, message_id: uuid.UUID, db: Session = Depends(g
               _: Principal = Depends(require("alert.handle"))):
     """At a camp with a manual messenger: the operator has sent the text shown."""
     m = db.get(LinkMessage, message_id)
-    if m is None or m.direction != "out" or not _this_site(site_id):
+    if m is None or m.direction != "out" or not _this_site(site_id) or not _of_site(db, m, site_id):
         raise problem(404, "not_found", "Message not found")
     m.sent_at = m.sent_at or datetime.now(UTC)
     db.commit()

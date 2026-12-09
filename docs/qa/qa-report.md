@@ -2,10 +2,45 @@
 
 | | |
 |---|---|
-| **Date** | 4 December 2026 |
+| **Date** | 4 December 2026; second full pass 9 December 2026 (§0) |
 | **Branch** | `ccr-0764290e-nwsxvq` |
 | **Scope** | Everything built for PRD §13 / TRD §18, releases R1 to R4 (software parts) |
 | **Verdict** | **Ready for your acceptance testing on the demo. Not ready for a live site.** The software does what the documents ask for most requirements, and every gap is listed below. A live site still needs real drone and footage tests, the AI models chosen, signed updates and an independent penetration test. The installer (with TLS on the field network) is built and must be tried on the station laptop. |
+
+## 0. Second full QA pass, 9 December 2026 (after D74–D81)
+
+85 commits and about 13,000 changed lines since the pass below: person detection (D-FINE), installers for Mac, Windows
+and Linux, map packs and the trail list, recordings and replay, the second look, the Review page, search help and
+the training kit.
+
+| Check | Result |
+|---|---|
+| Server tests (real Postgres + PostGIS) | **235 pass** |
+| Browser tests (fresh demo, axe on every screen, phone/tablet/desktop) | **62 checks pass** |
+| Lint and type checks (ruff, TypeScript), translations complete (kn, hi) | Clean |
+| Python packages (pip-audit) | No known vulnerabilities |
+| Web packages (npm audit, including build tools) | 2 found in the build tool, fixed (Vite 6.4.6, esbuild 0.25.12); now 0. They affected only the developer's preview server, never the station |
+| Installer scripts (shellcheck) | Clean after one rename |
+| Every API route checked for a login and a permission (232 routes, automated listing) | All guarded. The 29 without a user login use a device, partner, sync-node or tracker token, or are the health check, the CSV template, and two internal routes the web front blocks from outside |
+| Every route that loads a record by its id checked for a site check | One gap, fixed (1 below) |
+| Requirements | 343 IDs: 268 built and tested, 40 partly, 17 need hardware or footage, 12 not built, 6 Phase 2 ([traceability.md](traceability.md)) |
+
+**Found and fixed in this pass**
+
+| # | Where | Problem | Fix |
+|---|---|---|---|
+| 1 | Camp links (security) | On a server not tied to one site (the cloud), an operator of any site could list and mark every site's satellite messages | Messages are shown only to the site of the camp that sent them; test added |
+| 2 | CSV downloads (security) | Text typed by people (trek, group, company names) went into CSV files as is; a value starting with `=` would run as a formula when opened in Excel | Such cells get a leading apostrophe and open as plain text; test added |
+| 3 | Overview | "On the trail" counted trekkers only, while the groups table below counted staff too, so the two numbers disagreed | The card counts everyone out there and says how many are staff; test checks both agree |
+| 4 | Zone lists | Zones were sorted as text: Zone 1, Zone 10, Zone 11, Zone 2 | Number order everywhere zones are listed; test added |
+| 5 | Build tools | Known vulnerabilities in Vite and esbuild | Upgraded |
+
+**Seen, not changed (minor)**
+* On a phone, wide tables (groups today) scroll sideways inside their box, with no hint that they do.
+* New wristband codes are 22 characters: fine for printing or scanning, too long to write on a blank band by hand.
+* The pilot page's file picker is the browser's plain button.
+* The 4 December "still open" items below are unchanged: real drones, real footage measurements, signed updates,
+  an independent penetration test. The internal one follows this pass ([security-review.md](security-review.md)).
 
 ## 1. What was checked
 

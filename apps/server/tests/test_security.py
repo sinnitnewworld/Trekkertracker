@@ -52,6 +52,31 @@ def test_link_messages_belong_to_the_stations_own_site(client, make, db, monkeyp
         get_settings.cache_clear()
 
 
+def test_without_a_fixed_site_link_messages_show_only_at_their_camps_site(client, make, db):
+    """A server not tied to one site (the cloud) keeps every site's satellite texts; each site sees its own."""
+    from tt_server.models.operations import ControlPoint
+    a, b = make.site("Site A"), make.site("Site B")
+    camp = ControlPoint(site_id=a.id, kind="camp", label="Camp A")
+    db.add(camp)
+    db.flush()
+    node = f"camp-{str(camp.id)[-6:]}"
+    m = LinkMessage(msg_id=uuid.uuid4().hex[:16], direction="out", channel="satellite", priority=5, kind="status",
+                    from_node=node, body={}, text=f"TT1 S {node}")
+    db.add(m)
+    db.commit()
+    assert get_settings().site_id is None
+    try:
+        login_as(client, make, "operator", b)
+        assert client.get(f"/app/v1/sites/{b.id}/links/messages").json() == []
+        assert client.post(f"/app/v1/sites/{b.id}/links/messages/{m.id}/sent").status_code == 404
+        login_as(client, make, "operator", a)
+        assert [x["id"] for x in client.get(f"/app/v1/sites/{a.id}/links/messages").json()] == [str(m.id)]
+        assert client.post(f"/app/v1/sites/{a.id}/links/messages/{m.id}/sent").status_code == 200
+    finally:  # the sync schema is not emptied between tests
+        db.execute(LinkMessage.__table__.delete())
+        db.commit()
+
+
 def test_wrong_logins_and_codes_are_throttled(client, make, db):
     u, secret = make.user()
     make.grant(u, "operator", "site", make.site())
@@ -133,3 +158,12 @@ def test_security_headers_on_every_response(client):
     assert "script-src 'self';" in csp and "default-src 'self'" in csp and "unsafe-eval" not in csp
     # The API explorer loads its scripts from a CDN, so it keeps the smaller policy.
     assert "script-src" not in client.get("/docs").headers["content-security-policy"]
+
+
+def test_csv_cells_never_run_as_spreadsheet_formulas():
+    from tt_server.api.reports import _csv
+    from tt_server.hardening import safe_cell
+    assert [safe_cell(v) for v in ("=HYPERLINK(\"x\")", "+1", "-2", "@SUM(A1)", "\tx", "G-1", "", -3, 1.5, None)] == [
+        "'=HYPERLINK(\"x\")", "'+1", "'-2", "'@SUM(A1)", "'\tx", "G-1", "", -3, 1.5, None]
+    body = _csv([{"group": "=cmd|' /C calc'!A0", "trekkers": 5, "late_min": -4}], "t").body.decode()
+    assert body.splitlines()[1].startswith("'=cmd") and body.splitlines()[1].endswith(",5,-4")

@@ -26,8 +26,8 @@ export function OverviewPage({ siteId, go, onCount }: { siteId: string; go: (to:
         <Updated at={ov.updatedAt} error={ov.error} />
       </div>
       <DashboardGrid>
-        <MetricCard span="third" label="On the trail" value={d?.people.on_trail ?? '–'} loading={!d}
-          caption={d ? `${d.people.checked_in} checked in, ${d.people.checked_out} out` : undefined} />
+        <MetricCard span="third" label="On the trail" value={d ? d.people.on_trail + (d.people.staff_on_trail ?? 0) : '–'} loading={!d}
+          caption={d ? `${d.people.staff_on_trail ? `Including ${d.people.staff_on_trail} staff · ` : ''}${d.people.checked_in} checked in, ${d.people.checked_out} out` : undefined} />
         <MetricCard span="third" label="Open alerts" value={d ? d.alerts.critical + d.alerts.warning + d.alerts.info : '–'} loading={!d}
           status={!d ? undefined : d.alerts.critical ? 'alert' : d.alerts.warning ? 'warning' : 'clear'}
           caption={d ? `${d.alerts.critical} critical, ${d.alerts.warning} warning` : undefined} />

@@ -15,6 +15,7 @@ from ..models.operations import Alert, ControlPoint, Incident
 from ..models.people import GroupStage, Trek, TrekGroup, Trekker, TrekStage
 from ..models.platform import DeviceEnrolment
 from ..models.site_config import RoutePoint, Zone
+from ..perception.zones import label_order
 from ..sync.capture import delete_where
 from .deps import problem, require
 
@@ -224,7 +225,8 @@ def enrol_control_point(site_id: uuid.UUID, cp_id: uuid.UUID, db: Session = Depe
 def _cp_out(db: Session, cp: ControlPoint, now: datetime) -> dict:
     pt = db.get(RoutePoint, cp.point_id) if cp.point_id else None
     zone_ids = [uuid.UUID(z) for z in (cp.zone_ids or [])]
-    zones = db.scalars(select(Zone.label).where(Zone.id.in_(zone_ids)).order_by(Zone.label)).all() if zone_ids else []
+    zones = sorted(db.scalars(select(Zone.label).where(Zone.id.in_(zone_ids))).all(), key=label_order) \
+        if zone_ids else []
     owned = db.scalars(select(TrekGroup).where(TrekGroup.owner_control_point_id == cp.id)).all()
     present, walking = [], []
     for g in owned:

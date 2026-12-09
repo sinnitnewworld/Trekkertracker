@@ -60,6 +60,9 @@ def overview(site_id: uuid.UUID, db: Session = Depends(get_session), _: Principa
                          .where(TrekGroup.trek_id.in_(trek_ids), Trekker.role == "trekker")
                          .group_by(Trekker.status)).all() if trek_ids else []
     by = dict(members)
+    staff_out = db.scalar(select(func.count()).select_from(Trekker).join(TrekGroup, TrekGroup.id == Trekker.group_id)
+                          .where(TrekGroup.trek_id.in_(trek_ids), Trekker.role != "trekker",
+                                 Trekker.status.in_(ON_TRAIL))) if trek_ids else 0
     sev = dict(db.execute(select(Alert.severity, func.count()).where(
         Alert.site_id == site_id, Alert.status.in_(["open", "acknowledged"])).group_by(Alert.severity)).all())
     incidents_open = db.scalar(select(func.count()).select_from(Incident).where(
@@ -71,6 +74,8 @@ def overview(site_id: uuid.UUID, db: Session = Depends(get_session), _: Principa
                    "status": t.status, "start_date": t.start_date, "end_date": t.end_date} for t in treks],
         "people": {"registered": sum(by.values()), "checked_in": by.get("checked_in", 0),
                    "on_trail": sum(by.get(s, 0) for s in ON_TRAIL),
+                   # Guides and other staff out there too: the groups table counts them, so the total must as well.
+                   "staff_on_trail": staff_out or 0,
                    "checked_out": by.get("checked_out", 0) + by.get("closed_manual", 0) + by.get("evacuated", 0)},
         "alerts": {"critical": sev.get("critical", 0), "warning": sev.get("warning", 0), "info": sev.get("info", 0)},
         "incidents_open": incidents_open,

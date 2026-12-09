@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 
 from ..auth.principal import Principal
 from ..db import get_session
+from ..hardening import safe_cell
+from ..perception.zones import label_order
 from ..models.operations import Alert, BillingCount, Incident, ZoneCheck
 from ..models.people import Registration, ScanEvent, Trek, TrekGroup, Trekker
 from ..models.platform import Site
@@ -41,7 +43,8 @@ def _zone_coverage(db: Session, site_id: uuid.UUID, start: datetime, end: dateti
     rows = db.execute(select(Zone.label, func.count(ZoneCheck.id), func.avg(ZoneCheck.coverage_fraction))
                       .join(Zone, Zone.id == ZoneCheck.zone_id)
                       .where(ZoneCheck.site_id == site_id, ZoneCheck.checked_at >= start, ZoneCheck.checked_at < end)
-                      .group_by(Zone.label).order_by(Zone.label)).all()
+                      .group_by(Zone.label)).all()
+    rows = sorted(rows, key=lambda r: label_order(r[0]))
     return [{"zone": z, "drone_checks": n, "average_coverage_pct": round((c or 0) * 100)} for z, n, c in rows]
 
 
@@ -105,7 +108,7 @@ def _csv(rows: list[dict], name: str) -> Response:
     if rows:
         w = csv.DictWriter(buf, fieldnames=list(rows[0]))
         w.writeheader()
-        w.writerows(rows)
+        w.writerows({k: safe_cell(v) for k, v in r.items()} for r in rows)
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

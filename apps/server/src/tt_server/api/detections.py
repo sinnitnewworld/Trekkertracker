@@ -17,6 +17,7 @@ from .. import audit
 from ..auth.principal import Principal
 from ..config import get_settings
 from ..db import get_session
+from ..hardening import safe_cell
 from ..models.operations import Alert, DetectionLabel, Evidence, Observation, ZoneReference
 from ..models.platform import Site
 from ..models.site_config import Zone
@@ -89,9 +90,10 @@ def labels(site_id: uuid.UUID, format: str = "json", db: Session = Depends(get_s
         w.writerow(["labelled_at", "label", "detected_class", "correct_class", "confidence", "frame_time",
                     "alert_rule", "model_id", "model_version", "evidence_sha256"])
         for lab, cls, conf, t, sha, rule in rows:
-            w.writerow([lab.at.isoformat(), lab.label, cls or "", lab.correct_class or "",
-                        f"{conf:.3f}" if conf is not None else "", t.isoformat() if t else "", rule or "",
-                        lab.model_id or "", lab.model_version or "", sha or ""])
+            w.writerow([safe_cell(c) for c in (
+                lab.at.isoformat(), lab.label, cls or "", lab.correct_class or "",
+                f"{conf:.3f}" if conf is not None else "", t.isoformat() if t else "", rule or "",
+                lab.model_id or "", lab.model_version or "", sha or "")])
         return Response(buf.getvalue(), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="detection-labels.csv"'})
     summary: dict[tuple, dict] = {}

@@ -35,6 +35,8 @@ def test_overview_counts_today(client, make, db):
     assert ov["treks"][0]["route"] == "Route A"
     assert ov["people"]["checked_in"] == 3  # staff not counted as trekkers
     assert ov["groups"][0]["code"] == "G-1" and ov["groups"][0]["staff"] == 1
+    # The "on the trail" card and the groups table count the same people (staff included)
+    assert sum(g["on_trail"] for g in ov["groups"]) == ov["people"]["on_trail"] + ov["people"]["staff_on_trail"]
     assert client.get(f"/app/v1/sites/{site.id}/incidents").json() == []
 
 
@@ -55,3 +57,9 @@ def test_day_pack_is_company_scoped(client, make, db):
     assert [r["booking_ref"] for r in mine["treks"][0]["registrations"]] == ["A-1"]
     assert len(mine["groups"]) == 1 and len(mine["credentials"]) == 2
     assert client.get(f"/app/v1/sites/{site.id}/overview").status_code == 403  # guides don't get the dashboard
+
+
+def test_zones_are_listed_in_number_order():
+    from tt_server.perception.zones import label_order
+    names = ["Zone 10", "zone 2", "Zone 1", "Camp A", "Zone 11", "", "Zone 2b"]
+    assert sorted(names, key=label_order) == ["", "Camp A", "Zone 1", "zone 2", "Zone 2b", "Zone 10", "Zone 11"]

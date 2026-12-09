@@ -21,7 +21,7 @@ export interface GroupDto {
 export interface Overview {
   date: string;
   treks: { id: string; route: string; start_time: string; status: string; start_date: string; end_date: string }[];
-  people: { registered: number; checked_in: number; on_trail: number; checked_out: number };
+  people: { registered: number; checked_in: number; on_trail: number; staff_on_trail?: number; checked_out: number };
   alerts: { critical: number; warning: number; info: number };
   incidents_open: number;
   groups: GroupDto[];

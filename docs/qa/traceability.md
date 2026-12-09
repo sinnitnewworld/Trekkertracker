@@ -1,6 +1,6 @@
 # Requirements traceability
 
-Every requirement ID in the PRD, the TRD and the edge-case architecture, with what was built and the evidence. Checked on 4 Dec 2026 against the code on branch `ccr-0764290e-nwsxvq`.
+Every requirement ID in the PRD, the TRD and the edge-case architecture, with what was built and the evidence. Checked on 4 Dec 2026, rechecked on 9 Dec 2026 (full QA after D74–D81), against the code on branch `ccr-0764290e-nwsxvq`.
 
 Evidence names the automated test file (`apps/server/tests/…`) or the browser test (`e2e`, in `apps/web/e2e/run.mjs`) that proves it. *Built and tested* means an automated test exercises it; it does not mean it has been tried with real drones, radios or footage.
 
@@ -10,18 +10,18 @@ Where the build differed from a requirement and you accepted the difference, the
 
 | Status | Count |
 |---|---|
-| Built and tested | 262 |
+| Built and tested | 268 |
 | Partly built | 40 |
 | Built; needs hardware or footage to prove | 17 |
 | Not built | 12 |
 | Deferred by decision | 0 |
 | Phase 2 by plan | 6 |
-| **Total** | **337** |
+| **Total** | **343** |
 
 | Document | Built and tested | Partly built | Built; needs hardware or footage to prove | Not built | Deferred by decision | Phase 2 by plan |
 |---|---|---|---|---|---|---|
 | PRD | 82 | 12 | 7 | 1 | 0 | 4 |
-| TRD | 129 | 16 | 10 | 5 | 0 | 2 |
+| TRD | 135 | 16 | 10 | 5 | 0 | 2 |
 | Edge cases | 51 | 12 | 0 | 6 | 0 | 0 |
 
 ## Open items
