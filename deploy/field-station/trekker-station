@@ -12,6 +12,7 @@
 #                                                              and models. --keep-logins: keep logins and site setup. Backs up
 #   trekker-station update <folder with the new version> [--force]
 #   trekker-station ca                                         where phones get the station's certificate
+#   trekker-station address [new address]                    the station moved to another network address: use it
 #   trekker-station cert-check                                 renew the HTTPS certificate if it has run out (after sleep)
 #   trekker-station uninstall [--purge]
 set -euo pipefail
@@ -86,12 +87,44 @@ backup() {
   say "Backup made: $db and files-$stamp.tar.gz"
 }
 
+this_ip() {  # this machine's current address on the site network
+  if [ "$OS" = Darwin ]; then
+    local iface; iface="$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')"
+    { [ -n "$iface" ] && ipconfig getifaddr "$iface"; } 2>/dev/null || ipconfig getifaddr en0 2>/dev/null \
+      || ipconfig getifaddr en1 2>/dev/null || true
+  else
+    hostname -I 2>/dev/null | awk '{print $1}'
+  fi
+}
+moved_warning() {
+  local set now; set="$(setting TT_STATION_IP)"; now="$(this_ip)"
+  if [ -n "$now" ] && [ -n "$set" ] && [ "$now" != "$set" ]; then
+    say "WARNING: the station is set up for $set but this machine's address is now $now."
+    say "Phones can't reach it. Fix: give this machine a fixed address $set on the router (best), or run"
+    say "  trekker-station address $now"
+  fi
+}
+
 cmd="${1:-status}"; shift || true
 case "$cmd" in
   status)
     dc ps
     say ""
     say "Treks running now: $(running_treks || echo '?') (and $(running_treks '' || echo '?') sample treks on the demo site)"
+    moved_warning
+    ;;
+  address)
+    need_root
+    new="${1:-$(this_ip)}"; old="$(setting TT_STATION_IP)"
+    echo "$new" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || die "not an address: '$new'"
+    [ "$new" != "$old" ] || { say "The station already uses $new."; exit 0; }
+    if [ "$(running_treks)" != "0" ] && [ "${2:-}" != "--force" ]; then
+      die "a trek is running; phones on the trail use $old. Change the address after every trek is closed"
+    fi
+    set_setting TT_STATION_IP "$new"
+    dc up -d
+    say "The station now answers at https://$new (it was $old)."
+    say "Phones keep their certificate; open https://$new on each (checkpoint phones: run add-phone again for a new QR)."
     ;;
   logs) dc logs --tail 200 -f "$@" ;;
   start) need_root; dc up -d ;;

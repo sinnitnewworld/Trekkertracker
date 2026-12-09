@@ -28,7 +28,7 @@ Phones on the same Wi-Fi can open `https://<laptop-address>:8443` only after tru
 
 Any standard laptop or desktop works (D74). A 4-core processor, 8 GB of memory and 30 GB free disk is enough; 16 GB of memory is better. An NVIDIA graphics card makes person detection about 5 times faster but isn't needed. Pick the steps for the machine's system; afterwards everything works the same.
 
-Before any of them: give the station a fixed address in the site router (for example 192.168.1.10), and set the machine to power on after a power cut where it allows it (BIOS: **Restore on AC power loss** → **Power on**; Mac: System Settings → Energy → **Start up automatically after a power failure**).
+Before any of them: give the station a fixed address in the site router (for example 192.168.1.10; on a Mac you can instead use System Settings → Wi-Fi → Details → TCP/IP → **Using DHCP with manual address**). If the address changes anyway, phones can't reach the station; `trekker-station status` warns, and `trekker-station address` switches the station to its new address, and set the machine to power on after a power cut where it allows it (BIOS: **Restore on AC power loss** → **Power on**; Mac: System Settings → Energy → **Start up automatically after a power failure**).
 
 ### B1. Linux (Ubuntu 22.04 / 24.04, Debian 12; other Linux with Docker and systemd)
 
