@@ -1,7 +1,7 @@
 # Awaiting owner review
 
 ## Post batches awaiting approval
-### Batch 2026-12-09 (branch post/2026-12-09) - awaiting owner approval
+### Batch 2026-12-09 - APPROVED and published 2026-12-09 (merged, deployed, verified)
 Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-09
 1. himachal-trekking-rules-registration - Himachal state hub (pillar). Keyword: himachal trekking registration
 2. tadiandamol-trek-rules-booking - Karnataka trail spoke. Keyword: tadiandamol trek booking
