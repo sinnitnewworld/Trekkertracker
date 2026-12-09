@@ -1,1 +1,31 @@
 date,engine,prompt,mentioned,cited,top_sources
+2026-12-09,google_ai_mode,What is Trekker Tracker?,yes,yes,trekkertracker.com; inca-trail.com.pe (name clash); Fire-Fast compass (name clash)
+2026-12-09,chatgpt,What is Trekker Tracker?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,What is Trekker Tracker?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,How do forest departments in India monitor trekkers on trails?,no,no,NDTV; Deccan Herald; The Times of India; Aranya Vihaara; Indiahikes; himalaya trekkers
+2026-12-09,chatgpt,How do forest departments in India monitor trekkers on trails?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,How do forest departments in India monitor trekkers on trails?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,What tools can trek operators in India use to track their groups and stay compliant with forest rules?,no,no,Kerala Trekking; The Hindu; Indiahikes (YouTube); himalaya trekkers; ladakhbikerental.com
+2026-12-09,chatgpt,What tools can trek operators in India use to track their groups and stay compliant with forest rules?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,What tools can trek operators in India use to track their groups and stay compliant with forest rules?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,Are drones used to keep trekkers safe in India?,no,no,Indiahikes; himalaya trekkers; Tamil Nadu Forest Dept; The Times of India; Wildlife Trust of India
+2026-12-09,chatgpt,Are drones used to keep trekkers safe in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,Are drones used to keep trekkers safe in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,Is there a system to track trekkers in Karnataka?,no,no,Deccan Herald (x2); outlooktraveller (Instagram); NammaTrip; aravindgundumane.com
+2026-12-09,chatgpt,Is there a system to track trekkers in Karnataka?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,Is there a system to track trekkers in Karnataka?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,What are the trekking rules in Karnataka in 2026?,no,no,elneeru; The Hindu; Wanderophile; Tripbae; Aranya Vihaara; ByneKaadu; thefootnote.online (Instagram) [full list checked]
+2026-12-09,chatgpt,What are the trekking rules in Karnataka in 2026?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,What are the trekking rules in Karnataka in 2026?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,Do I need a guide to trek in Karnataka forests?,no,no,Kstoa Voice (Facebook); Hindustan Times; News18; The Hindu; Aranya Vihaara; elneeru
+2026-12-09,chatgpt,Do I need a guide to trek in Karnataka forests?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,Do I need a guide to trek in Karnataka forests?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,What should I do if my family member is unreachable on a trek in India?,no,no,Indiahikes; BootsnAll; Quora; Indian Helpline
+2026-12-09,chatgpt,What should I do if my family member is unreachable on a trek in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,What should I do if my family member is unreachable on a trek in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,How are drones used in search and rescue for missing trekkers in India?,no,no,ideaForge; droneworld.co.in; Skydio; HP SDRF (Facebook); DJI Enterprise (YouTube); The Hindu
+2026-12-09,chatgpt,How are drones used in search and rescue for missing trekkers in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,How are drones used in search and rescue for missing trekkers in India?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,google_ai_mode,What is TrekTech?,no,no,"trektech.co.uk; Tracxn (Trek Tech Corp IT Services, Ahmedabad); trektechadventures.co.uk; Star Trek (YouTube)"
+2026-12-09,chatgpt,What is TrekTech?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-09,perplexity,What is TrekTech?,not_checked,not_checked,sign-in required in owner's Chrome
