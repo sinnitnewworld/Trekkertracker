@@ -1001,6 +1001,31 @@ try {
     await ph.close();
   });
 
+  // ---------------------------------------------------------------- the user guides on the station
+  await check('guides: the login links to the station\'s guides; pages, pictures and PDFs load on a phone', async () => {
+    const ctx = await context({ ...devices['Pixel 7'] });
+    const p = await ctx.newPage();
+    await p.goto('/');
+    await p.getByRole('link', { name: 'Step-by-step guides (in English)' }).click();
+    await p.getByRole('heading', { level: 1, name: 'Trekker Tracker user guides' }).waitFor();
+    await p.getByRole('link', { name: 'Operator', exact: true }).first().click();
+    await p.getByRole('heading', { level: 1, name: 'Operator guide' }).waitFor();
+    const broken = await p.evaluate(async () => {
+      for (const img of document.images) { img.loading = 'eager'; if (!img.complete) await new Promise((r) => { img.onload = img.onerror = r; }); }
+      return [...document.images].filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src'));
+    });
+    if (broken.length) throw new Error(`pictures not loading: ${broken.join(', ')}`);
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) throw new Error(`the guide is ${overflow}px wider than the phone`);
+    const pdf = await p.request.get(await p.getByRole('link', { name: 'Download PDF' }).getAttribute('href', { timeout: 5000 })
+      .then((h) => new URL(h, p.url()).href));
+    if (pdf.status() !== 200 || !(await pdf.body()).subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Error(`PDF: ${pdf.status()}`);
+    await p.goto('/guides/together.html#a9-the-team-gets-ready');
+    await p.getByRole('heading', { name: 'A9. The team gets ready' }).waitFor();
+    await snap(p, `${shots}/guides-phone.png`);
+    await ctx.close();
+  });
+
   // ---------------------------------------------------------------- responsive screenshots
   await check('dashboard: tablet and phone layouts (overview and camps) load without horizontal scroll', async () => {
     for (const [name, dev] of [['tablet', devices['iPad (gen 7)']], ['phone', devices['Pixel 7']]]) {

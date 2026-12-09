@@ -52,6 +52,7 @@ export function Login({ onDone, languages = false }: { onDone: (me: Me) => void;
             <Button type="submit" variant="primary" loading={busy} block>{t('Log in')}</Button>
           </div>
         </Card>
+        <p className="muted"><a href="/guides/">{t('Step-by-step guides (in English)')}</a></p>
       </form>
     </div>
   );

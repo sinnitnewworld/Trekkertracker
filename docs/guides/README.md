@@ -24,6 +24,20 @@ look at.**
 | Authority | Sees counts, incidents and reports; asks for evidence | Laptop or phone, `/authority.html` | [Authority](roles/authority.md) |
 | Support, compliance, finance | Help from our team; records and billing | Laptop | [Other roles](roles/other-roles.md) |
 
+## Where to read them
+
+- **On the station:** open `https://<station>/guides/`, or press **Step-by-step guides** under the login. Works
+  without internet, on any phone or laptop on the site Wi-Fi, and always matches the version installed there.
+- **On paper or offline:** download a PDF and print it for the paper pack.
+
+| PDF | For |
+|---|---|
+| [Start here](pdf/start-here.pdf) | This page |
+| [Everyone together](pdf/everyone-together.pdf) | The whole team, one season in order |
+| [Platform admin](pdf/platform-admin.pdf) · [Site lead](pdf/site-lead.pdf) · [Operator](pdf/operator.pdf) | The office and the control room |
+| [Pilot](pdf/pilot.pdf) · [Guide](pdf/guide.pdf) · [Group leader](pdf/group-leader.pdf) | The trail |
+| [Trekking company](pdf/company.pdf) · [Authority](pdf/authority.pdf) · [Other roles](pdf/other-roles.pdf) | Partners and our team |
+
 ## Before anyone starts
 
 - **The station** is a laptop at the site that runs everything. It works without internet. Its address on the site
@@ -50,6 +64,15 @@ after a change:
 ```
 E2E_GUIDE=docs/guides/img apps/web/e2e/run.sh
 ```
+
+Then make the PDFs again, and commit both:
+
+```
+node apps/web/scripts/build-guide-pdfs.mjs
+```
+
+The station's pages are made from these same files when the station is built (`npm run build` in `apps/web`). The
+build stops if a link, a section, a picture or a PDF is missing.
 
 One picture shows an example, not a live result: the three second-look verdicts on the Review page (the test
 doesn't record video, so no real verdict exists). The wording of each verdict is the real one.

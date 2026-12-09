@@ -128,6 +128,7 @@ Full description: [docs/SECOND-LOOK-AND-REVIEW.md](../../docs/SECOND-LOOK-AND-RE
    - **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
    - **iPhone / iPad:** install the downloaded profile (Settings → Profile downloaded), then Settings → General → About → Certificate Trust Settings → turn on "Trekker Tracker field station".
 3. Open `https://<station-address>`: guides use `/checkpoint.html`, group leaders `/tracker.html`, pilots `/pilot.html`.
+4. The illustrated user guides, with a printable PDF for each role, are at `https://<station-address>/guides/` (also linked under every login). No login needed, no internet needed.
 
 ## D. Try it on GitHub (Codespaces), no install
 

@@ -11,6 +11,8 @@ COPY apps/web/package.json apps/web/package-lock.json apps/web/
 RUN cd apps/web && npm ci --no-audit --no-fund
 COPY packages/ui packages/ui
 COPY apps/web apps/web
+# The user guides become pages at /guides/ (with their PDFs), built by apps/web/scripts/build-guides.mjs.
+COPY docs/guides docs/guides
 RUN cd apps/web && npm run build
 
 # ---- the media server (MediaMTX, MIT licence): one static binary from its official image

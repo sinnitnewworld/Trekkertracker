@@ -8,4 +8,5 @@
 **/var
 apps/server/tests
 docs
+!docs/guides
 .github
