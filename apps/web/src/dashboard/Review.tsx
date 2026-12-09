@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Card, DashboardGrid, EmptyState } from '@trekker-tracker/ui';
 import { ApiError, api, siteUrl } from '../shared/api';
 import { hhmm, usePoll } from '../shared/hooks';
-import type { PatrolDto, RecordingPiece, ReviewQueue, SecondLookDto } from '../shared/types';
+import type { LookHereSpot, PatrolDto, RecordingPiece, ReviewQueue, SecondLookDto } from '../shared/types';
 import { Updated } from '../shared/Updated';
 
 const VERDICT: Record<string, { tone: 'ok' | 'warning' | 'alert' | 'neutral'; label: string }> = {
@@ -22,6 +22,8 @@ export function ReviewPage({ siteId, canAnswer }: { siteId: string; canAnswer: b
     if (!patrolId && patrols.data?.length) setPatrolId(patrols.data[0].id);
   }, [patrols.data, patrolId]);
   const patrol = patrols.data?.find((p) => p.id === patrolId) ?? null;
+  const [replayId, setReplayId] = useState<string | null>(null);
+  useEffect(() => setReplayId(null), [patrolId]);
 
   return (
     <div className="stack-lg">
@@ -48,7 +50,11 @@ export function ReviewPage({ siteId, canAnswer }: { siteId: string; canAnswer: b
           </label>
           {patrol && (
             <DashboardGrid>
-              <Looks siteId={siteId} patrol={patrol} />
+              <Looks siteId={siteId} patrol={patrol} onReplay={setReplayId} />
+              {replayId && (
+                <SearchReplay siteId={siteId} patrolId={patrol.id} lookId={replayId} canAnswer={canAnswer}
+                  onClose={() => setReplayId(null)} />
+              )}
               <Findings siteId={siteId} patrolId={patrol.id} canAnswer={canAnswer} />
               <Recordings siteId={siteId} patrolId={patrol.id} />
             </DashboardGrid>
@@ -59,7 +65,7 @@ export function ReviewPage({ siteId, canAnswer }: { siteId: string; canAnswer: b
   );
 }
 
-function Looks({ siteId, patrol }: { siteId: string; patrol: PatrolDto }) {
+function Looks({ siteId, patrol, onReplay }: { siteId: string; patrol: PatrolDto; onReplay: (id: string) => void }) {
   const looks = usePoll<SecondLookDto[]>(siteUrl(siteId, `/second-looks?patrol_id=${patrol.id}&limit=20`), 8000);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -85,15 +91,17 @@ function Looks({ siteId, patrol }: { siteId: string; patrol: PatrolDto }) {
           text="The station looks again, slower and more carefully, after each zone scan and every few minutes of flight." />
       ) : (
         <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {looks.data?.map((l) => <LookRow key={l.id} look={l} />)}
+          {looks.data?.map((l) => <LookRow key={l.id} look={l} onReplay={onReplay} />)}
         </ul>
       )}
     </Card>
   );
 }
 
-function LookRow({ look }: { look: SecondLookDto }) {
+function LookRow({ look, onReplay }: { look: SecondLookDto; onReplay: (id: string) => void }) {
   const v = look.verdict ? VERDICT[look.verdict.kind] : null;
+  const spots = look.look_here?.length ?? 0;
+  const open = spots - new Set((look.marks ?? []).map((m) => m.spot)).size;
   return (
     <li className="stack" style={{ gap: 4 }}>
       <div className="row">
@@ -107,7 +115,16 @@ function LookRow({ look }: { look: SecondLookDto }) {
       {look.status === 'done' && (
         <div className="text-small muted">
           {look.people ?? 0} people (live view {look.people_live ?? 0}){look.expected != null ? `, ${look.expected} expected` : ''}.
-          {' '}{look.frames ?? 0} frames in {look.seconds_taken ?? '?'} s
+          {' '}{look.frames ?? 0} frames in {look.seconds_taken ?? '?'} s{look.size ? ` at ${look.size}` : ''}
+        </div>
+      )}
+      {look.status === 'done' && spots > 0 && (
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <span className="text-small">
+            <strong>{spots} {spots === 1 ? 'place' : 'places'} to look at</strong>
+            {open < spots ? ` (${Math.max(open, 0)} not looked at yet)` : ''}: the AI was not sure.
+          </span>
+          <Button size="sm" variant="secondary" onClick={() => onReplay(look.id)}>Replay and look</Button>
         </div>
       )}
     </li>
@@ -191,6 +208,114 @@ function Recordings({ siteId, patrolId }: { siteId: string; patrolId: string }) 
             <p className="text-small muted">Each button is one minute of video, by start time. Watching is logged.</p>
           </div>
         )}
+    </Card>
+  );
+}
+
+/** Search replay (D81): the recording, slowed down, with the places the AI was not sure about. A person looks and
+ *  answers; "Person here" raises an alert. People see what a model misses: small, half-hidden, under trees. */
+function SearchReplay({ siteId, patrolId, lookId, canAnswer, onClose }:
+  { siteId: string; patrolId: string; lookId: string; canAnswer: boolean; onClose: () => void }) {
+  const looks = usePoll<SecondLookDto[]>(siteUrl(siteId, `/second-looks?patrol_id=${patrolId}&limit=20`), 15000);
+  const pieces = usePoll<RecordingPiece[]>(siteUrl(siteId, `/patrols/${patrolId}/recordings`), 60000);
+  const look = looks.data?.find((l) => l.id === lookId) ?? null;
+  const video = useRef<HTMLVideoElement>(null);
+  const [at, setAt] = useState<{ piece: RecordingPiece; offset: number; spot: number | null; play: boolean } | null>(null);
+  const [now, setNow] = useState(0);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pieceAt = (t: number) => pieces.data?.find((p) => Date.parse(p.from) / 1000 <= t && t < Date.parse(p.to) / 1000) ?? null;
+  const go = (t: number, spot: number | null, play: boolean) => {
+    const piece = pieceAt(t);
+    if (!piece) { setMsg('That part of the recording is gone (deleted after the retention period?).'); return; }
+    setMsg(null);
+    setAt({ piece, offset: Math.max(0, t - Date.parse(piece.from) / 1000), spot, play });
+  };
+  // Seek once the piece is loaded (or straight away when it already is); half speed for looking.
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !at) return;
+    const seek = () => {
+      v.playbackRate = 0.5;
+      v.currentTime = at.offset;
+      if (at.play) void v.play().catch(() => undefined); else v.pause();
+    };
+    if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
+  }, [at]);
+
+  const mark = async (answer: 'person' | 'nobody') => {
+    if (!at || !look) return;
+    const spot = at.spot != null ? look.look_here[at.spot] : null;
+    const t = spot && Math.abs(Date.parse(at.piece.from) / 1000 + now - spot.t) < 1.5 ? spot.t : Date.parse(at.piece.from) / 1000 + now;
+    setBusy(true);
+    try {
+      await api(siteUrl(siteId, `/second-looks/${look.id}/marks`), { method: 'POST',
+        json: { answer, spot: at.spot, t, box: spot ? spot.box : null } });
+      setMsg(answer === 'person' ? 'Marked: an alert is raised for the operators. Send someone or fly there.' : 'Marked: nobody there.');
+      void looks.reload();
+    } catch (e) {
+      setMsg((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const spots = look?.look_here ?? [];
+  const answered = new Map((look?.marks ?? []).filter((m) => m.spot != null).map((m) => [m.spot as number, m.answer]));
+  const shown: LookHereSpot | null = at?.spot != null ? spots[at.spot] ?? null : null;
+  const showBox = shown && Math.abs(Date.parse(at!.piece.from) / 1000 + now - shown.t) < 1.5;
+  return (
+    <Card span="full" title={look ? `Look for people: ${hhmm(look.from)}–${hhmm(look.to)}` : 'Look for people'}
+      loading={!look || !pieces.data} actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
+      <p className="text-small muted">The places below are where the AI saw something like a person but could not be sure.
+        The video plays at half speed: look at the marked place, then a few seconds around it. People notice what the
+        AI misses, so also watch the rest of the picture.</p>
+      {msg && <p className="text-small" role="status">{msg}</p>}
+      <div className="stack">
+        <div style={{ position: 'relative', maxWidth: 960, background: '#000', borderRadius: 6 }}>
+          {at ? (
+            <video ref={video} key={at.piece.name} src={siteUrl(siteId, `/patrols/${patrolId}/recordings/${at.piece.name}`)}
+              controls muted playsInline onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+              onSeeked={(e) => setNow(e.currentTarget.currentTime)}
+              aria-label="Recorded video, half speed" style={{ width: '100%', display: 'block', borderRadius: 6 }} />
+          ) : (
+            <div className="text-small" style={{ color: '#fff', padding: 24 }}>Choose a place below to start.</div>
+          )}
+          {at && shown && showBox && (
+            <div aria-hidden="true" data-testid="look-here-box" style={{
+              position: 'absolute', pointerEvents: 'none', border: '3px solid #ffb020', borderRadius: 4,
+              boxShadow: '0 0 0 2px #000',
+              left: `calc(${shown.box[0] * 100}% - 12px)`, top: `calc(${shown.box[1] * 100}% - 12px)`,
+              width: `calc(${(shown.box[2] - shown.box[0]) * 100}% + 24px)`, height: `calc(${(shown.box[3] - shown.box[1]) * 100}% + 24px)`,
+            }} />
+          )}
+        </div>
+        {at && canAnswer && (
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            <Button size="sm" disabled={busy} onClick={() => mark('person')}>Person here</Button>
+            {at.spot != null && <Button size="sm" variant="secondary" disabled={busy} onClick={() => mark('nobody')}>Nobody there</Button>}
+            <span className="text-small muted">"Person here" marks this moment of the video and alerts the operators.</span>
+          </div>
+        )}
+        <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
+          {spots.map((sp, i) => (
+            <li key={`${sp.t}-${i}`}>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <span>{new Date(sp.t * 1000).toLocaleTimeString('en-GB')}</span>
+                <span>{sp.kind === 'lying' ? 'Maybe someone lying down' : 'Maybe a person'}</span>
+                <span className="text-small muted">AI sure {Math.round(sp.conf * 100)}%</span>
+                {sp.moving && <Badge tone="warning">Moving</Badge>}
+                {answered.get(i) === 'person' && <Badge tone="alert" solid>Person marked</Badge>}
+                {answered.get(i) === 'nobody' && <Badge tone="neutral">Nobody there</Badge>}
+                <Button size="sm" variant={at?.spot === i ? 'primary' : 'secondary'} onClick={() => go(sp.t, i, false)}>Show</Button>
+                <Button size="sm" variant="ghost" onClick={() => go(sp.t - 3, i, true)}>Play slowly from here</Button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {look && spots.length === 0 && <p className="muted">Nothing uncertain in this look.</p>}
+      </div>
     </Card>
   );
 }

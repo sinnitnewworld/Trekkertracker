@@ -86,6 +86,16 @@ class Settings(BaseSettings):
     second_look_every_min: float = 3.0
     second_look_detector: str = ""
     second_look_hazard_every_s: float = 5.0
+    # Searching recorded footage in full detail (D81): the second look reads the recording at up to this width (never
+    # below the live size) and cuts it into tiles about `second_look_tile_px` wide, so a small person seen from high up
+    # fills more of what the model sees. Slower: about (tiles ÷ 6) times the live cost per frame. 0 turns it off.
+    second_look_search_width: int = 1920
+    second_look_tile_px: int = 480
+    # The same for uploaded drone recordings (often 4K; no live deadline at all).
+    upload_search_width: int = 2560
+    upload_tile_px: int = 480
+    # At most this many "look here" spots per look or upload: weak, unconfirmed sightings for a person to check.
+    look_here_max: int = 20
     # Sync (T-SYNC). node_id names this node in outbox rows and HLC stamps ("cloud" in the cloud). A field station
     # sets cloud_url and the field_station token it was enrolled with.
     node_id: str = "local"

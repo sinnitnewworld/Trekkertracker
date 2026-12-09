@@ -23,6 +23,7 @@ from .detector import Detector, get_detector
 from .frames import file_frames
 from .georef import Pose, place
 from .pipeline import Pipeline, zone_at
+from .search import LookHere, detail, native_size, search_size
 
 UPLOAD_FPS = 2.0
 
@@ -149,13 +150,19 @@ def _analyse_video(db: Session, up: Upload, patrol: Patrol, tz: str, detector: D
     pipe = Pipeline(db, vs.id, det, pose_at=lambda f: pose_of(srt.at_offset(points, f.t - start.timestamp())),
                     live=False)
     n = 0
-    for _, frame in file_frames(up.path, 1.0 if up.kind == "image" else UPLOAD_FPS, start.timestamp()):
-        pipe.process([frame])
-        n += 1
+    # Full detail (D81): a drone's own recording is often 4K; there is no live deadline here.
+    live_size = (s.analysis_width, s.analysis_height)
+    w, h = search_size(native_size(up.path), s.upload_search_width, live_size)
+    spots = LookHere(limit=s.look_here_max)
+    with detail(det, s.upload_tile_px if (w, h) != live_size else 0):
+        for _, frame in file_frames(up.path, 1.0 if up.kind == "image" else UPLOAD_FPS, start.timestamp(), w=w, h=h):
+            spots.add(frame, pipe.process([frame])[0]["boxes"])
+            n += 1
     end = start + timedelta(seconds=max(n - 1, 0) / UPLOAD_FPS)
     return {"frames": n, "observations": pipe.stats["observations"], "telemetry": bool(points),
             "missing_fields": srt.missing_fields(points) if points else ["all (no .SRT uploaded)"],
-            "zone_checks_updated": _recount(db, patrol.id, start, end), "drone": drone.label}
+            "zone_checks_updated": _recount(db, patrol.id, start, end), "drone": drone.label,
+            "size": f"{w}×{h}", "look_here": spots.finish()}
 
 
 def process_queued(db: Session, limit: int = 1) -> int:

@@ -6,7 +6,8 @@
 import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -613,6 +614,61 @@ try {
       await g(d, 'op-17-second-look-verdicts', d.getByText('Go there', { exact: true }).first());
       await d.unroute(looks);
     }
+  });
+
+  await check('dashboard: search replay plays a look-here spot slowly, marks it, and "Person here" is sent (D81)', async () => {
+    // No second-look worker or recording runs in this test, so the look, its spots and a 20 s piece of video are
+    // stand-ins served to the page; marking itself is tested against the server in test_search.py.
+    // WebM: the test browser (open-source Chromium) can't play H.264; real recordings are MP4 for Chrome and Safari.
+    const clip = `${tmpdir()}/tt-e2e-replay.webm`;
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i',
+      'color=c=0x3d6b35:s=640x360:r=10,drawbox=x=300:y=150:w=12:h=24:color=0x2a2a2a:t=fill', '-t', '20',
+      '-c:v', 'libvpx', '-b:v', '200k', '-pix_fmt', 'yuv420p', clip]);
+    const from = Date.now() - 5 * 60000;
+    const at = (s) => new Date(from + s * 1000).toISOString();
+    const spot = (s, kind, conf, moving) => ({ t: from / 1000 + s, at: at(s), box: [0.469, 0.417, 0.488, 0.483], kind, conf,
+      moving, movement: moving ? 4.2 : 1.1, score: conf + (moving ? 0.3 : 0), track_id: 7 });
+    let marked = null;
+    const look = () => ({ id: 'look-1', patrol_id: 'x', instruction_id: null, reason: 'scan', status: 'done', from: at(0), to: at(20),
+      created_at: at(20), finished_at: at(25), error: null, verdict: { kind: 'clear', text: 'Zone 2: 6 of 6 expected seen, nothing needing a look. The drone can move on.' },
+      people: 6, people_live: 6, expected: 6, points: [], frames: 40, model: 'dfine-s', seconds_taken: 31, size: '1920×1080',
+      look_here: [spot(6, 'person', 0.36, true), spot(14, 'lying', 0.31, false)],
+      marks: marked ? [{ ...marked, at: at(6), alert_id: 'a1' }] : [] });
+    const looks = (u) => u.pathname.endsWith('/second-looks');
+    const pieces = (u) => u.pathname.endsWith('/recordings');
+    const file = (u) => u.pathname.includes('/recordings/piece/');
+    const marks = (u) => u.pathname.endsWith('/second-looks/look-1/marks');
+    await d.route(looks, (r) => r.fulfill({ json: [look()] }));
+    await d.route(pieces, (r) => r.fulfill({ json: [{ name: 'piece/clip.mp4', from: at(0), to: at(20), bytes: 1000 }] }));
+    const bytes = readFileSync(clip);
+    await d.route(file, (r) => { // byte ranges, like the station's server (seeking needs them)
+      const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range ?? '');
+      if (!m) return r.fulfill({ body: bytes, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' } });
+      const a = Number(m[1]); const z = m[2] ? Math.min(Number(m[2]), bytes.length - 1) : bytes.length - 1;
+      return r.fulfill({ status: 206, body: bytes.subarray(a, z + 1), contentType: 'video/webm',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${bytes.length}` } });
+    });
+    await d.route(marks, (r) => { marked = r.request().postDataJSON(); r.fulfill({ status: 201, json: look() }); });
+    await d.goto('/#/review');
+    await d.getByText('2 places to look at').waitFor({ timeout: 20000 });
+    await d.getByRole('button', { name: 'Replay and look' }).click();
+    const card = d.locator('.tt-card', { hasText: 'Look for people' });
+    await card.getByText('Maybe someone lying down').waitFor();
+    await card.getByText('Moving', { exact: true }).waitFor();
+    await card.getByRole('button', { name: 'Show' }).first().click();
+    await d.waitForFunction(() => { const v = document.querySelector('video[aria-label^="Recorded video"]');
+      return v && v.readyState >= 2 && Math.abs(v.currentTime - 6) < 0.5 && v.paused && v.playbackRate === 0.5; }, null, { timeout: 15000 });
+    await card.getByTestId('look-here-box').waitFor();
+    await card.scrollIntoViewIfNeeded();
+    await snap(d, `${shots}/dashboard-review-replay.png`);
+    await g(d, 'op-17b-search-replay', card.getByRole('button', { name: 'Person here' }));
+    await card.getByRole('button', { name: 'Person here' }).click();
+    await card.getByText(/an alert is raised/).waitFor();
+    if (!marked || marked.answer !== 'person' || marked.spot !== 0 || Math.abs(marked.t - (from / 1000 + 6)) > 0.01) {
+      throw new Error(`mark not sent as expected: ${JSON.stringify(marked)}`);
+    }
+    await card.getByText('Person marked').waitFor({ timeout: 20000 });
+    for (const u of [looks, pieces, file, marks]) await d.unroute(u);
   });
 
   await check('dashboard: the detailed map (sample terrain pack) shows the trail, zones and drone sightings', async () => {

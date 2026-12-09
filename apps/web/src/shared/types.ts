@@ -55,6 +55,7 @@ export const RULE_LABEL: Record<string, string> = {
   A11: 'Crowding on the trail',
   turn_back_health: 'Turning back: unwell or injured',
   turn_back_no_escort: 'Turning back without an escort',
+  person_marked: 'Person seen on a replay',
 };
 
 export interface AttentionItem { alert_id: string; severity: string; title: string; stage: 'sound' | 'banner' | 'paged'; unacknowledged_s: number; page_after_s: number }
@@ -160,6 +161,13 @@ export interface SecondLookDto {
   people: number | null; people_live: number | null; expected: number | null;
   points: { lat: number | null; lon: number | null; confidence: number; evidence_id: string | null }[];
   frames: number | null; model: string | null; seconds_taken: number | null;
+  /** Weak, unconfirmed sightings for a person to check on the replay (D81), in time order. */
+  look_here: LookHereSpot[]; size: string | null;
+  marks: { answer: 'person' | 'nobody'; spot: number | null; t: number; at: string; box: number[] | null; alert_id: string | null }[];
+}
+export interface LookHereSpot {
+  t: number; at: string; box: [number, number, number, number]; kind: 'person' | 'lying'; conf: number;
+  moving: boolean; movement: number | null; score: number; track_id: number | null;
 }
 export interface ReviewItem {
   observation_id: string; class: string; confidence: number; at: string; patrol_id: string;

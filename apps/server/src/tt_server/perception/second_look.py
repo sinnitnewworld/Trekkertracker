@@ -34,6 +34,7 @@ from .detector import Detector, get_detector
 from .frames import file_frames
 from .hazards import FALL
 from .pipeline import Pipeline
+from .search import LookHere, detail, native_size, search_size
 
 log = logging.getLogger("tt.second_look")
 KIND = "second_look"
@@ -134,20 +135,30 @@ def run(db: Session, look: SecondLook, detector: Detector | None = None) -> None
     det = detector or _model()
     pipe = Pipeline(db, vs.id, det, live=False, relay=True)
     fps, frames = s.second_look_fps, 0
+    spots = LookHere(limit=s.look_here_max)
+    live_size = (s.analysis_width, s.analysis_height)
+    sizes = set()
     for piece in pieces:
         start = max(piece.start, look.window_start)
         end = min(piece.end, look.window_end)
         if end <= start:
             continue
         seek = (start - piece.start).total_seconds()
-        for _o, f in file_frames(str(piece.path), fps, start.timestamp(), seek_s=seek,
-                                 duration_s=(end - start).total_seconds()):
-            pipe.process([f])
-            frames += 1
+        # Full detail (D81): the recording's own pixels, not the live view's shrunk copy. Scans and looks someone
+        # asked for only: timed looks must keep up with the flight, so they stay at the live size.
+        w, h = live_size if look.reason == "timed" else search_size(native_size(str(piece.path)),
+                                                                     s.second_look_search_width, live_size)
+        sizes.add(f"{w}×{h}")
+        with detail(det, s.second_look_tile_px if (w, h) != live_size else 0):
+            for _o, f in file_frames(str(piece.path), fps, start.timestamp(), w=w, h=h, seek_s=seek,
+                                     duration_s=(end - start).total_seconds()):
+                spots.add(f, pipe.process([f])[0]["boxes"])
+                frames += 1
     ins = db.get(PlannerInstruction, look.instruction_id) if look.instruction_id else None
     if ins is not None and ins.status == "done":
         zone_check_for_instruction(db, ins)  # its count now comes from this look (checks.best_observations)
     look.result = summarise(db, look, patrol, vs, live, frames, det, round(time.time() - began, 1), pipe)
+    look.result.update({"look_here": spots.finish(), "size": ", ".join(sorted(sizes))})
     look.status, look.finished_at = "done", datetime.now(UTC)
     db.commit()
 
@@ -213,4 +224,5 @@ def as_dict(look: SecondLook) -> dict:
             "finished_at": look.finished_at, "error": look.error, "verdict": r.get("verdict"),
             "people": r.get("people"), "people_live": r.get("people_live"), "expected": r.get("expected"),
             "points": r.get("points", []), "frames": r.get("frames"), "model": r.get("model"),
-            "seconds_taken": r.get("seconds_taken")}
+            "seconds_taken": r.get("seconds_taken"), "look_here": r.get("look_here", []), "size": r.get("size"),
+            "marks": [{k: m[k] for k in ("answer", "spot", "t", "at", "box", "alert_id")} for m in r.get("marks", [])]}

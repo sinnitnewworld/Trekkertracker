@@ -94,6 +94,14 @@ crossing".
 
     ![Second look verdicts (example)](../img/op-17-second-look-verdicts.jpg)
     Press **Look again at the last 3 min** whenever you want another look.
+
+    **Places to look at:** when the AI saw something like a person but wasn't sure, the look says
+    "N places to look at". Press **Replay and look**, then **Show** on each place: the video jumps there at half
+    speed with an orange box. Look at the box **and the rest of the picture**; people under trees are easy for a
+    person to miss and easier for the AI to miss. If you see someone, press **Person here**: it raises an alert for
+    the control room. If not, press **Nobody there**. "Moving" means the shape moved against the ground around it.
+
+    ![Look for people on the replay](../img/op-17b-search-replay.jpg)
 16. On **Alerts**, drone alerts ask **"Was the drone detection right?"**. Answer **Right** or **Wrong**; it teaches
     the next model.
     ![Was the detection right?](../img/op-19-was-detection-right.jpg)

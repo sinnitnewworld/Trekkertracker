@@ -1,4 +1,4 @@
-# Second look, recordings and the Review page (D80)
+# Second look, recordings, the Review page and searching (D80, D81)
 
 The live view on the pilot's phone is a **first guess**, made at about one frame a second while the drone flies.
 D80 adds a calmer, second opinion and a person who checks, so the count the control room trusts is not
@@ -104,6 +104,11 @@ Limits, honestly:
 | `TT_SECOND_LOOK_EVERY_MIN` | 3 | Minutes of flight between timed looks |
 | `TT_SECOND_LOOK_DETECTOR` | (same as live) | A different model for the second look, e.g. `dfine-m` |
 | `TT_SECOND_LOOK_HAZARD_EVERY_S` | 5 | Seconds between fall looks in the second look |
+| `TT_SECOND_LOOK_SEARCH_WIDTH` | 1920 | (D81) Widest the recording is read for scan and asked looks; 0 = the live size |
+| `TT_SECOND_LOOK_TILE_PX` | 480 | (D81) About how wide each tile is when searching |
+| `TT_UPLOAD_SEARCH_WIDTH` | 2560 | (D81) The same for uploaded drone recordings |
+| `TT_UPLOAD_TILE_PX` | 480 | (D81) Tile width for uploads |
+| `TT_LOOK_HERE_MAX` | 20 | (D81) Most look-here places per look or upload |
 
 It runs as its own service (`second-look`) so it never slows the live view.
 
@@ -120,3 +125,47 @@ accessibility check.
   `TT_SECOND_LOOK_FPS=1`.
 - Real drone footage through the whole loop (record → second look → verdict) at a site.
 - Whether operators find the close-ups clear enough to answer quickly.
+
+## 7. Searching for people the AI can't see (D81)
+
+The models find clear shapes but miss people a person watching spots at once: someone dark among trees, someone
+small and far away. The live view can't fix that: it must keep up.
+So the station now **points**, and **people look**.
+
+1. **Full detail.** A scan's second look (or one you ask for) reads the recording at its own size, up to
+   1920 pixels wide, and an uploaded drone recording up to 2560, instead of the live view's 960×540. It cuts each
+   frame into tiles about 480 pixels wide, so a small person fills more of what the model sees. Each look shows the
+   size it used. It costs time: 1920×1080 is 15 tiles a frame instead of 6 (about 2.5 times slower); a 2560 upload is
+   about 28. Timed looks (every few minutes) stay at the live size so they keep up.
+   *This only helps when the recording has more detail than the live view.* A 360p copy gains nothing.
+2. **Movement as a second clue.** A weak "maybe a person" box that the tracker never confirmed is compared with the
+   frames before and after it. The drone's own movement is taken out by lining up the surroundings. If what is in the
+   box still changes 2.5 times more than its surroundings, it is marked **Moving** and put first. Movement on its own is
+   never used: in forest footage the strongest moving things are sun on leaves and water. Boxes over 6 % of the frame
+   are left out too: a person seen from a drone is small, and such boxes are the model guessing at patches of trees.
+3. **Look here.** Up to 20 such places per look, one per place every 2 seconds. People the tracker confirmed are left
+   out (they are already counted).
+4. **People's eyes.** Review → a look with places → **Replay and look**. **Show** jumps to the moment at half speed
+   with an orange box; **Play slowly from here** starts 3 seconds before. Watch the whole picture, not only the box.
+   - **Person here**: raises an alert, "Person seen on a replay", for the operators to act on (send someone or fly
+     there). It works for someone outside every box too: pause where you see them and press it.
+   - **Nobody there**: kept, so the place shows as looked at.
+   Both are logged. Pilots can't mark (they fly).
+
+**How much it helps is not measured yet.** On test footage under forest it pointed at some people and not
+others, and movement often doesn't help when the drone flies fast and low over trees (leaves move more than a
+standing person). The replay and **Person here** are what make the rest findable: a person watching slowed-down video.
+
+**Not built yet, honestly:**
+- A replay screen for **uploads**: their look-here places are stored with the upload but not shown.
+- A person model trained on **aerial** views (item 5 of D81). The best candidate found: HERIDAL, about 500 4000×3000
+  photos of people in rough terrain from a drone, licensed CC BY 3.0 (commercial use allowed with credit; read from
+  the AIR project, the dataset page itself couldn't be reached from here, so check it before use). AIR, a
+  model trained on it, is Apache-2.0 code with CC BY 4.0 weights, but it is an older Keras RetinaNet and would need
+  converting and testing. VisDrone gives no licence (ask the authors); WiSARD, SARD and NOMAD: licence not
+  confirmed. Training D-FINE on HERIDAL plus our own answered close-ups needs a GPU machine (hours, not minutes) and
+  then `model compare` on our footage before anyone switches. HERIDAL is Croatian scrub, not Western Ghats forest:
+  our own labelled footage matters more.
+- Thermal cameras see people under thin canopy far better than any model on a colour picture. That is a drone choice,
+  not software (the station can analyse a thermal stream as video, untested).
+

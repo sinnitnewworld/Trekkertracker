@@ -47,6 +47,10 @@ def test_recordings_belong_to_their_patrol_and_are_replayed_and_deleted_in_time(
     assert [g["name"] for g in got] == [f"{vs}/{mine.name}"]
     r = client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/recordings/{vs}/{mine.name}")
     assert r.status_code == 200 and r.headers["content-type"] == "video/mp4" and len(r.content) > 100
+    # Seeking (the half-speed replay jumps to a moment) needs byte ranges.
+    part = client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/recordings/{vs}/{mine.name}",
+                      headers={"Range": "bytes=10-19"})
+    assert part.status_code == 206 and part.content == r.content[10:20]
     assert client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/recordings/{vs}/{old.name}").status_code == 404
     assert client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/recordings/..%2F..%2Fx/y.mp4").status_code == 404
     # Retention: raw video goes after the site's raw_video_days, recordings too.

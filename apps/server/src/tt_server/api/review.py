@@ -9,13 +9,23 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from .. import audit
 from ..aerial import recordings
 from ..auth.principal import Principal
 from ..db import get_session
-from ..models.operations import DetectionLabel, Evidence, Observation, Patrol, SecondLook, VideoSource
+from ..models.operations import (
+    DetectionLabel,
+    Evidence,
+    Observation,
+    Patrol,
+    PlannerInstruction,
+    SecondLook,
+    VideoSource,
+)
 from ..perception import second_look
+from ..rules.alerts import Candidate, upsert
 from .deps import problem, require
 
 router = APIRouter(prefix="/app/v1/sites/{site_id}", tags=["review"])
@@ -76,6 +86,48 @@ def ask_second_look(site_id: uuid.UUID, patrol_id: uuid.UUID, body: LookIn, db: 
     look = second_look.queue(db, pt, max(pt.started_at, end - timedelta(minutes=body.minutes)), end, "asked")
     audit.record(db, action="second_look.ask", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
                  entity="patrol", entity_id=str(pt.id), payload={"minutes": body.minutes})
+    db.commit()
+    return second_look.as_dict(look)
+
+
+class MarkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answer: str = Field(pattern="^(person|nobody)$", description="person = someone is there; nobody = looked, no one")
+    spot: int | None = Field(None, ge=0, description="Which look-here spot (its place in the list); none: elsewhere")
+    t: float = Field(description="Time in the recording, seconds since 1970 (UTC)")
+    box: list[float] | None = Field(None, min_length=4, max_length=4, description="Where in the frame, as fractions")
+
+
+@router.post("/second-looks/{look_id}/marks", status_code=201)
+def mark_spot(site_id: uuid.UUID, look_id: uuid.UUID, body: MarkIn, db: Session = Depends(get_session),
+              p: Principal = Depends(require("alert.handle"))):
+    """A person watched the replay (D81). "person" raises an alert: someone is in this footage that the AI could
+    not confirm on its own. "nobody" is kept so the spot is not asked about again (and for retraining)."""
+    look = db.get(SecondLook, look_id)
+    if look is None or look.site_id != site_id:
+        raise problem(404, "not_found", "Second look not found")
+    if not look.window_start.timestamp() - 1 <= body.t <= look.window_end.timestamp() + 1:
+        raise problem(422, "outside_look", "That time is not in this look's footage")
+    spots = (look.result or {}).get("look_here", [])
+    if body.spot is not None and body.spot >= len(spots):
+        raise problem(422, "no_such_spot", "No such look-here spot")
+    if body.box is not None and not (0 <= body.box[0] < body.box[2] <= 1 and 0 <= body.box[1] < body.box[3] <= 1):
+        raise problem(422, "bad_box", "box must be [x1, y1, x2, y2] fractions of the frame")
+    now = datetime.now(UTC)
+    at = datetime.fromtimestamp(body.t, UTC)
+    mark = {"answer": body.answer, "spot": body.spot, "t": body.t, "at": at.isoformat(), "box": body.box,
+            "by": str(p.user_id), "marked_at": now.isoformat(), "alert_id": None}
+    if body.answer == "person":
+        ins = db.get(PlannerInstruction, look.instruction_id) if look.instruction_id else None
+        alert, _ = upsert(db, site_id, Candidate(
+            "person_marked", "warning", f"mark:{look.id}:{round(body.t)}",
+            f"Person seen on the replay at {at:%H:%M:%S} UTC (marked by the operator): send someone or fly there",
+            zone_id=ins.zone_id if ins else None, confidence=1.0), now)
+        mark["alert_id"] = str(alert.id)
+    look.result = {**(look.result or {}), "marks": [*(look.result or {}).get("marks", []), mark]}
+    flag_modified(look, "result")
+    audit.record(db, action="second_look.mark", actor_kind="user", actor_id=str(p.user_id), site_id=site_id,
+                 entity="second_look", entity_id=str(look.id), payload={k: mark[k] for k in ("answer", "spot", "at")})
     db.commit()
     return second_look.as_dict(look)
 

@@ -236,8 +236,20 @@ class DetrOnnxDetector:
         self.model_id, self.model_version, self.licence = entry.id, entry.version, entry.licence
         self.modality, self.classes = entry.modality, entry.classes
 
-    def tile_boxes(self, w: int, h: int) -> list[tuple[int, int, int, int]]:
+    # Search detail (D81): when set, tiles are about this many frame pixels wide, so a small far-away person fills
+    # more of the model's input. 0 keeps the registry's fixed grid (live view).
+    tile_px: int = 0
+
+    def grid(self, w: int, h: int) -> tuple[int, int]:
         nx, ny = self.entry.tiles
+        if self.tile_px > 0:
+            ov = self.entry.overlap
+            need = lambda size: max(1, math.ceil((size / self.tile_px - ov) / (1 - ov)))  # noqa: E731
+            nx, ny = max(nx, need(w)), max(ny, need(h))
+        return nx, ny
+
+    def tile_boxes(self, w: int, h: int) -> list[tuple[int, int, int, int]]:
+        nx, ny = self.grid(w, h)
         ov = self.entry.overlap
         tw = w if nx == 1 else min(w, math.ceil(w / (nx - (nx - 1) * ov)))
         th = h if ny == 1 else min(h, math.ceil(h / (ny - (ny - 1) * ov)))
