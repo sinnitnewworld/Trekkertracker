@@ -19,3 +19,4 @@
 - 2026-12-08 owner approved release: 3 Karnataka posts + hub merged to seo-engine, dist deployed to Hostinger, live pages verified styled (no CSP errors), IndexNow pinged
 - 2026-12-08 writer+qa: 3 posts (netravathi, uttarakhand state hub, trekker-unreachable) + Karnataka hub update on branch post/2026-12-08b; qa_check, build, crawl_check pass; awaiting owner approval
 - 2026-12-08 owner approved batch 2026-12-08b: merged to seo-engine, deployed to Hostinger, 4 live URLs verified (200, styled, no CSP errors), IndexNow pinged
+- 2026-12-09 scout+planner+writer+qa: no calendar items dated Dec 9, so pulled the three Dec 10 items forward (himachal hub, tadiandamol, drones) and dated them today; Karnataka hub updated; 6 new backlog candidates added but NOT SERP-checked (serp_checked:false, planner must check before use); qa_check, build, crawl_check pass; Kerala Kaumudi source dropped (URL names a person); awaiting owner approval on branch post/2026-12-09

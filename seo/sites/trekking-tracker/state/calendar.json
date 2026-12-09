@@ -58,23 +58,26 @@
  {
   "slug": "himachal-trekking-rules-registration",
   "topic": "Himachal trekking rules and the Trekking Management System",
-  "date": "2026-12-10",
+  "date": "2026-12-09",
   "brief": "briefs/himachal-trekking-rules-registration.md",
-  "role": "state hub, hub india"
+  "role": "state hub, hub india",
+  "status": "drafted-awaiting-approval"
  },
  {
   "slug": "tadiandamol-trek-rules-booking",
   "topic": "Tadiandamol trek rules and booking 2026",
-  "date": "2026-12-10",
+  "date": "2026-12-09",
   "brief": "briefs/tadiandamol-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "status": "drafted-awaiting-approval"
  },
  {
   "slug": "drones-search-and-rescue-india",
   "topic": "How drones are used in search and rescue in India",
-  "date": "2026-12-10",
+  "date": "2026-12-09",
   "brief": "briefs/drones-search-and-rescue-india.md",
-  "role": "explainer"
+  "role": "explainer",
+  "status": "drafted-awaiting-approval"
  },
  {
   "slug": "trekking-rules-india",
