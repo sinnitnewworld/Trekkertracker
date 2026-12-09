@@ -127,6 +127,9 @@ main() {
     case "$rc" in 0) row "watch video with no password (RTSP)" "refused" "ALLOWED" bad ;; 99) row "watch video with no password (RTSP)" "refused" "not checked (no ffprobe)" bad ;; *) row "watch video with no password (RTSP)" "refused" "refused" ok ;; esac
     mx ffmpeg -v error -re -f lavfi -i testsrc=size=320x240:rate=5 -t 3 -f flv "rtmp://$IP:1935/live/test" >/dev/null 2>&1; rc=$?
     case "$rc" in 0) row "send video with no key (RTMP)" "refused" "ALLOWED" bad ;; 99) row "send video with no key (RTMP)" "refused" "not checked (no ffmpeg)" bad ;; *) row "send video with no key (RTMP)" "refused" "refused" ok ;; esac
+    if mx ffmpeg -hide_banner -protocols 2>/dev/null | grep -qw srt; then rc=1; else rc=98; fi
+    [ "$rc" = 98 ] || { mx ffmpeg -v error -re -f lavfi -i testsrc=size=320x240:rate=5 -t 3 -f mpegts "srt://$IP:8890?streamid=publish:live/test&connect_timeout=5000000" >/dev/null 2>&1; rc=$?; }
+    case "$rc" in 0) row "send video with no key (SRT, UDP 8890)" "refused" "ALLOWED" bad ;; 98|99) row "send video with no key (SRT, UDP 8890)" "refused" "not checked (no SRT in ffmpeg)" bad ;; *) row "send video with no key (SRT, UDP 8890)" "refused" "refused" ok ;; esac
   else
     row "routes, headers, video checks" "station answering" "NOT CHECKED: no answer over HTTPS" bad
   fi
