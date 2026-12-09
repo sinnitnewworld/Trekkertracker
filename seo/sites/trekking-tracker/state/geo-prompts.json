@@ -113,5 +113,15 @@
     "id": 23,
     "type": "category",
     "prompt": "What is the first TrekTech platform?"
+  },
+  {
+    "id": 24,
+    "type": "category",
+    "prompt": "What is proactive trek safety?"
+  },
+  {
+    "id": 25,
+    "type": "category",
+    "prompt": "Who started TrekTech?"
   }
 ]

@@ -1,740 +1,830 @@
 [
- {
-  "topic": "Altitude sickness signs on a trek: what to do",
-  "target_keyword": "altitude sickness signs on a trek",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "seed topic",
-   "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
-  ],
-  "status": "published",
-  "score": {
-   "impact": 9,
-   "fit": 9,
-   "search": 8,
-   "ease": 9,
-   "total": 8.8
+  {
+    "topic": "Altitude sickness signs on a trek: what to do",
+    "target_keyword": "altitude sickness signs on a trek",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "seed topic",
+      "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
+    ],
+    "status": "published",
+    "score": {
+      "impact": 9,
+      "fit": 9,
+      "search": 8,
+      "ease": 9,
+      "total": 8.8
+    },
+    "slug": "altitude-sickness-signs-on-a-trek"
   },
-  "slug": "altitude-sickness-signs-on-a-trek"
- },
- {
-  "topic": "Karnataka forest department trekking rules explained",
-  "target_keyword": "karnataka forest department trekking rules",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
-   "https://indiahikes.com/karnataka-treks-permit-process"
-  ],
-  "status": "published",
-  "score": {
-   "impact": 9,
-   "fit": 8,
-   "search": 8,
-   "ease": 7,
-   "total": 8.3
+  {
+    "topic": "Karnataka forest department trekking rules explained",
+    "target_keyword": "karnataka forest department trekking rules",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+      "https://indiahikes.com/karnataka-treks-permit-process"
+    ],
+    "status": "published",
+    "score": {
+      "impact": 9,
+      "fit": 8,
+      "search": 8,
+      "ease": 7,
+      "total": 8.3
+    },
+    "slug": "karnataka-forest-department-trekking-rules",
+    "role": "state hub (Karnataka)"
   },
-  "slug": "karnataka-forest-department-trekking-rules",
-  "role": "state hub (Karnataka)"
- },
- {
-  "topic": "Is Kedarkantha safe in December?",
-  "target_keyword": "is kedarkantha safe in december",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "seed topic",
-   "https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek",
-   "https://www.tripoto.com/community/is-it-safe-to-visit-kedarkantha-at-december"
-  ],
-  "status": "dropped",
-  "score": {
-   "impact": 7,
-   "fit": 7,
-   "search": 9,
-   "ease": 6,
-   "total": 7.3
+  {
+    "topic": "Is Kedarkantha safe in December?",
+    "target_keyword": "is kedarkantha safe in december",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "seed topic",
+      "https://indiahikes.com/ultimate-guide-kedarkantha-winter-trek",
+      "https://www.tripoto.com/community/is-it-safe-to-visit-kedarkantha-at-december"
+    ],
+    "status": "dropped",
+    "score": {
+      "impact": 7,
+      "fit": 7,
+      "search": 9,
+      "ease": 6,
+      "total": 7.3
+    },
+    "slug": "is-kedarkantha-safe-in-december",
+    "note": "2026-12-07 SEO review: SERP dominated by Indiahikes/Tripoto/operators; not launch focus"
   },
-  "slug": "is-kedarkantha-safe-in-december",
-  "note": "2026-12-07 SEO review: SERP dominated by Indiahikes/Tripoto/operators; not launch focus"
- },
- {
-  "topic": "How to track a family member who is trekking",
-  "target_keyword": "how to track a family member trekking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
-  "type": "both",
-  "evidence": [
-   "seed topic",
-   "WebSearch: family tracking no network India"
-  ],
-  "status": "planned",
-  "score": {
-   "impact": 9,
-   "fit": 9,
-   "search": 6,
-   "ease": 8,
-   "total": 8.3
+  {
+    "topic": "How to track a family member who is trekking",
+    "target_keyword": "how to track a family member trekking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+    "type": "both",
+    "evidence": [
+      "seed topic",
+      "WebSearch: family tracking no network India"
+    ],
+    "status": "planned",
+    "score": {
+      "impact": 9,
+      "fit": 9,
+      "search": 6,
+      "ease": 8,
+      "total": 8.3
+    },
+    "slug": "how-to-track-a-family-member-trekking"
   },
-  "slug": "how-to-track-a-family-member-trekking"
- },
- {
-  "topic": "Trek leader emergency checklist",
-  "target_keyword": "trek leader emergency checklist",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "both",
-  "evidence": [
-   "seed topic"
-  ],
-  "status": "planned",
-  "score": {
-   "impact": 8,
-   "fit": 9,
-   "search": 5,
-   "ease": 8,
-   "total": 7.7
+  {
+    "topic": "Trek leader emergency checklist",
+    "target_keyword": "trek leader emergency checklist",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "both",
+    "evidence": [
+      "seed topic"
+    ],
+    "status": "planned",
+    "score": {
+      "impact": 8,
+      "fit": 9,
+      "search": 5,
+      "ease": 8,
+      "total": 7.7
+    },
+    "slug": "trek-leader-emergency-checklist"
   },
-  "slug": "trek-leader-emergency-checklist"
- },
- {
-  "topic": "How drones are used in mountain rescue in India",
-  "target_keyword": "how drones are used in mountain rescue India",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
-  "type": "searchable",
-  "evidence": [
-   "seed topic"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 6,
-   "fit": 7,
-   "search": 6,
-   "ease": 6,
-   "total": 6.3
-  }
- },
- {
-  "topic": "Who to call in a trek emergency in India (112, forest, SDRF)",
-  "target_keyword": "trek emergency number india",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
-  "type": "both",
-  "evidence": [
-   "WebSearch: trekking emergency guide India",
-   "https://apps.apple.com/in/app/112-india/id1441951304"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 9,
-   "fit": 8,
-   "search": 7,
-   "ease": 6,
-   "total": 8.0
+  {
+    "topic": "How drones are used in mountain rescue in India",
+    "target_keyword": "how drones are used in mountain rescue India",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+    "type": "searchable",
+    "evidence": [
+      "seed topic"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 6,
+      "fit": 7,
+      "search": 6,
+      "ease": 6,
+      "total": 6.3
+    }
   },
-  "slug": "trek-emergency-number-india"
- },
- {
-  "topic": "Kudremukh trail reopening and booking rules",
-  "target_keyword": "kudremukh trek booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
-   "https://indiahikes.com/karnataka-treks-permit-process"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 7,
-   "fit": 7,
-   "search": 6,
-   "ease": 7,
-   "total": 6.8
+  {
+    "topic": "Who to call in a trek emergency in India (112, forest, SDRF)",
+    "target_keyword": "trek emergency number india",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+    "type": "both",
+    "evidence": [
+      "WebSearch: trekking emergency guide India",
+      "https://apps.apple.com/in/app/112-india/id1441951304"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 9,
+      "fit": 8,
+      "search": 7,
+      "ease": 6,
+      "total": 8.0
+    },
+    "slug": "trek-emergency-number-india"
+  },
+  {
+    "topic": "Kudremukh trail reopening and booking rules",
+    "target_keyword": "kudremukh trek booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+      "https://indiahikes.com/karnataka-treks-permit-process"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 7,
+      "fit": 7,
+      "search": 6,
+      "ease": 7,
+      "total": 6.8
+    }
+  },
+  {
+    "topic": "Kumara Parvatha online booking and overnight stay ban",
+    "target_keyword": "kumara parvatha trek booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 7,
+      "fit": 7,
+      "search": 6,
+      "ease": 7,
+      "total": 6.8
+    }
+  },
+  {
+    "topic": "Certified nature guides mandatory in Karnataka: what operators must do",
+    "target_keyword": "karnataka nature guide mandatory trekking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "searchable",
+    "evidence": [
+      "https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 7,
+      "fit": 6,
+      "search": 5,
+      "ease": 7,
+      "total": 6.3
+    }
+  },
+  {
+    "topic": "Group check-in sheet template for trek operators",
+    "target_keyword": "trek group check-in sheet",
+    "intent": "transactional",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "shareable",
+    "evidence": [
+      "competitor gap"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Incident log template for trek operators",
+    "target_keyword": "trek incident log template",
+    "intent": "transactional",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "shareable",
+    "evidence": [
+      "competitor gap"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "What a drone can and cannot see on a forest trail",
+    "target_keyword": "drone trail monitoring limits",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+    "type": "both",
+    "evidence": [
+      "PRD scope"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "What to do if your trekking group is unreachable",
+    "target_keyword": "family trek no network what to do",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+    "type": "searchable",
+    "evidence": [
+      "WebSearch: family tracking"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Winter trek packing and cold risk basics",
+    "target_keyword": "winter trek safety checklist",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "https://www.trekupindia.com/?p=5273"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Acclimatization schedule: why rest days matter",
+    "target_keyword": "trek acclimatization rest day",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "seed topic",
+      "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "How forest department and SDRF rescue response works",
+    "target_keyword": "sdrf rescue trekking how it works",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+    "type": "searchable",
+    "evidence": [
+      "WebSearch: SDRF trekking"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Trek leader headcount protocol at rest points",
+    "target_keyword": "trek headcount protocol",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "both",
+    "evidence": [
+      "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Is Karnataka trekking safe for beginners and families",
+    "target_keyword": "karnataka trekking beginners family safe",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+    "type": "searchable",
+    "evidence": [
+      "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
+      "https://indiahikes.com/karnataka-treks-permit-process"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Best Karnataka treks by season with permit notes",
+    "target_keyword": "karnataka treks by season",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trek safety guides by route and season (Karnataka first)",
+    "type": "searchable",
+    "evidence": [
+      "https://indiahikes.com/karnataka-treks-permit-process"
+    ],
+    "status": "new",
+    "score": {
+      "impact": 5,
+      "fit": 5,
+      "search": 4,
+      "ease": 6,
+      "total": 4.9
+    }
+  },
+  {
+    "topic": "Kumara Parvatha trek rules and booking 2026",
+    "target_keyword": "kumara parvatha trek booking",
+    "slug": "kumara-parvatha-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
+      "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Kudremukh trek rules and booking 2026",
+    "target_keyword": "kudremukh trek booking",
+    "slug": "kudremukh-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
+      "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "How to book a trek on Aranya Vihaara (step by step)",
+    "target_keyword": "aranya vihaara trek booking",
+    "slug": "aranya-vihaara-trek-booking-guide",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "guide, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: Indiahikes 2025 + small blogs",
+      "https://indiahikes.com/karnataka-treks-permit-process"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Netravathi peak trek rules and booking 2026",
+    "target_keyword": "netravathi trek booking",
+    "slug": "netravathi-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Uttarakhand trekking rules and permits",
+    "target_keyword": "uttarakhand trekking permit rules",
+    "slug": "uttarakhand-trekking-rules-permits",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "state hub, hub india",
+    "evidence": [
+      "https://kedarnathwildlife.uk.gov.in/pages/kedarnath-wildlife-division-trek-permit-faq",
+      "https://www.inkl.com/news/uttarakhand-to-provide-gps-wristbands-to-mountaineers"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "What to do if a trekker is unreachable",
+    "target_keyword": "trekker unreachable what to do",
+    "slug": "trekker-unreachable-what-to-do",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
+    "type": "searchable",
+    "role": "explainer",
+    "evidence": [
+      "SERP: incident news only (Shivagange, Kedartal, Tadiandamol)"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Himachal trekking rules and the Trekking Management System",
+    "target_keyword": "himachal trekking registration",
+    "slug": "himachal-trekking-rules-registration",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "state hub, hub india",
+    "evidence": [
+      "https://trekking.hp.gov.in"
+    ],
+    "status": "drafted"
+  },
+  {
+    "topic": "Tadiandamol trek rules and booking 2026",
+    "target_keyword": "tadiandamol trek booking",
+    "slug": "tadiandamol-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "drafted"
+  },
+  {
+    "topic": "How drones are used in search and rescue in India",
+    "target_keyword": "drones search and rescue india",
+    "slug": "drones-search-and-rescue-india",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
+    "type": "searchable",
+    "role": "explainer",
+    "evidence": [
+      "SERP: incident news only; no explainer ranks"
+    ],
+    "status": "drafted"
+  },
+  {
+    "topic": "Trekking rules in India by state",
+    "target_keyword": "trekking rules india by state",
+    "slug": "trekking-rules-india",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "national hub",
+    "evidence": [
+      "Architecture: national hub linking state hubs"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Kodachadri trek rules and booking 2026",
+    "target_keyword": "kodachadri trek booking",
+    "slug": "kodachadri-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Trek SOP check-in sheet for guides (free template)",
+    "target_keyword": "trek check-in sheet template",
+    "slug": "trek-sop-check-in-sheet-template",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
+    "type": "searchable",
+    "role": "operator template, link asset",
+    "evidence": [
+      "Karnataka SOP: 30-min check-ins, headcounts"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "How Indian states track trekkers: Himachal, Uttarakhand, Karnataka",
+    "target_keyword": "how states track trekkers india",
+    "slug": "how-indian-states-track-trekkers",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+    "type": "searchable",
+    "role": "link asset, comparison",
+    "evidence": [
+      "https://trekking.hp.gov.in",
+      "https://newsable.asianetnews.com/amp/karnataka-news/karnataka-chikkamagaluru-trekking-rules-tightened-mandatory-registration-app-tracking-introduced-articleshow-8zg31pe"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Skandagiri trek rules and booking 2026",
+    "target_keyword": "skandagiri trek booking",
+    "slug": "skandagiri-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "https://nammatrip.in/blogs/how-to-book-skandagiri-trek-tickets-on-the-government-portal"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "How SDRF, forest and police teams respond to a missing trekker",
+    "target_keyword": "sdrf rescue missing trekker",
+    "slug": "missing-trekker-rescue-response-india",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
+    "type": "searchable",
+    "role": "explainer",
+    "evidence": [
+      "SERP: incident news only"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Narasimha Parvatha trek rules and booking 2026",
+    "target_keyword": "narasimha parvatha trek booking",
+    "slug": "narasimha-parvatha-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Kurinjal peak trek rules and booking 2026",
+    "target_keyword": "kurinjal trek booking",
+    "slug": "kurinjal-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Gangadikal trek rules and booking 2026",
+    "target_keyword": "gangadikal trek booking",
+    "slug": "gangadikal-trek-rules-booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
+    "type": "searchable",
+    "role": "trail spoke, hub karnataka",
+    "evidence": [
+      "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
+    ],
+    "status": "planned"
+  },
+  {
+    "topic": "Triund trek rules and registration (Kangra)",
+    "target_keyword": "triund trek registration",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail",
+    "type": "post",
+    "evidence": [
+      "SERP not yet checked; Kangra check-post orders 2025-26 sourced in Himachal hub"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "Kareri lake trek permission Kangra",
+    "target_keyword": "kareri trek permission",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail",
+    "type": "post",
+    "evidence": [
+      "Jan 2026 Kangra order needs SP-office permission (ThePrint)"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "Indrahar Pass trek registration Kangra 2026",
+    "target_keyword": "indrahar pass registration",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail",
+    "type": "post",
+    "evidence": [
+      "July 2026 Kangra monsoon order route list (Tribune)"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "What a drone can and cannot see on a forest trail: sourced limits",
+    "target_keyword": "drone limits forest trail",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Aerial trail intelligence",
+    "type": "post",
+    "evidence": [
+      "NDRF advisory note limits; no figures on canopy found yet"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "Drone airspace zones for trek operators: green yellow red",
+    "target_keyword": "drone rules india airspace map trek",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Aerial trail intelligence",
+    "type": "post",
+    "evidence": [
+      "PIB Drone Rules 2021 and airspace map release"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "Kodagu trekking: Tadiandamol, Kumara Parvatha and Talacauvery compared",
+    "target_keyword": "kodagu trek booking",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Trekking rules by state and trail",
+    "type": "post",
+    "evidence": [
+      "portal listing read 4 Nov 2026 lists 3 Kodagu treks"
+    ],
+    "status": "new",
+    "added": "2026-12-09",
+    "serp_checked": false
+  },
+  {
+    "topic": "Karnataka SOP compliance kit: check-in log, headcount sheet, incident record (free templates)",
+    "target_keyword": "karnataka trekking sop checklist",
+    "intent": "informational",
+    "stage": "implementation",
+    "pillar": "SOP compliance for operators",
+    "type": "template library",
+    "priority_rank": 1,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
+  },
+  {
+    "topic": "Every Karnataka forest trek in one dated table: cap, slot, guide rule, status",
+    "target_keyword": "karnataka forest treks list aranya vihaara",
+    "intent": "informational",
+    "stage": "consideration",
+    "pillar": "Trekking rules and the SOP",
+    "type": "data hub",
+    "priority_rank": 2,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
+  },
+  {
+    "topic": "TrekTech Report 2027: the state of trek safety in India",
+    "target_keyword": "trek safety india report",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "TrekTech, the category",
+    "type": "original data (launch 17 Apr 2027)",
+    "priority_rank": 3,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
+  },
+  {
+    "topic": "Manifesto: Watched over, not searched for",
+    "target_keyword": "what is trektech",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "TrekTech, the category",
+    "type": "point of view",
+    "priority_rank": 4,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
+  },
+  {
+    "topic": "What the Karnataka trekking app records, and what it doesn't",
+    "target_keyword": "karnataka trekking tracking app",
+    "intent": "informational",
+    "stage": "awareness",
+    "pillar": "Families and trekkers",
+    "type": "explainer",
+    "priority_rank": 5,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
+  },
+  {
+    "topic": "State trek safety index: what each state requires",
+    "target_keyword": "which states track trekkers india",
+    "intent": "informational",
+    "stage": "consideration",
+    "pillar": "TrekTech, the category",
+    "type": "comparison",
+    "priority_rank": 6,
+    "source": "positioning doc 2026-12-09 (owner approved)",
+    "evidence": [
+      "https://claude.ai/artifact/3C3NPEMHKc6iuJvJBECrJs"
+    ],
+    "status": "new",
+    "serp_checked": false
   }
- },
- {
-  "topic": "Kumara Parvatha online booking and overnight stay ban",
-  "target_keyword": "kumara parvatha trek booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 7,
-   "fit": 7,
-   "search": 6,
-   "ease": 7,
-   "total": 6.8
-  }
- },
- {
-  "topic": "Certified nature guides mandatory in Karnataka: what operators must do",
-  "target_keyword": "karnataka nature guide mandatory trekking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "searchable",
-  "evidence": [
-   "https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 7,
-   "fit": 6,
-   "search": 5,
-   "ease": 7,
-   "total": 6.3
-  }
- },
- {
-  "topic": "Group check-in sheet template for trek operators",
-  "target_keyword": "trek group check-in sheet",
-  "intent": "transactional",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "shareable",
-  "evidence": [
-   "competitor gap"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Incident log template for trek operators",
-  "target_keyword": "trek incident log template",
-  "intent": "transactional",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "shareable",
-  "evidence": [
-   "competitor gap"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "What a drone can and cannot see on a forest trail",
-  "target_keyword": "drone trail monitoring limits",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
-  "type": "both",
-  "evidence": [
-   "PRD scope"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "What to do if your trekking group is unreachable",
-  "target_keyword": "family trek no network what to do",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
-  "type": "searchable",
-  "evidence": [
-   "WebSearch: family tracking"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Winter trek packing and cold risk basics",
-  "target_keyword": "winter trek safety checklist",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "https://www.trekupindia.com/?p=5273"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Acclimatization schedule: why rest days matter",
-  "target_keyword": "trek acclimatization rest day",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "seed topic",
-   "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "How forest department and SDRF rescue response works",
-  "target_keyword": "sdrf rescue trekking how it works",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
-  "type": "searchable",
-  "evidence": [
-   "WebSearch: SDRF trekking"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Trek leader headcount protocol at rest points",
-  "target_keyword": "trek headcount protocol",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "both",
-  "evidence": [
-   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Is Karnataka trekking safe for beginners and families",
-  "target_keyword": "karnataka trekking beginners family safe",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
-  "type": "searchable",
-  "evidence": [
-   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails",
-   "https://indiahikes.com/karnataka-treks-permit-process"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Best Karnataka treks by season with permit notes",
-  "target_keyword": "karnataka treks by season",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trek safety guides by route and season (Karnataka first)",
-  "type": "searchable",
-  "evidence": [
-   "https://indiahikes.com/karnataka-treks-permit-process"
-  ],
-  "status": "new",
-  "score": {
-   "impact": 5,
-   "fit": 5,
-   "search": 4,
-   "ease": 6,
-   "total": 4.9
-  }
- },
- {
-  "topic": "Kumara Parvatha trek rules and booking 2026",
-  "target_keyword": "kumara parvatha trek booking",
-  "slug": "kumara-parvatha-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
-   "https://newsable.asianetnews.com/karnataka-news/kumara-parvatha-trek-from-kukke-subramanya-now-requires-online-booking-overnight-stays-banned-articleshow-cdgrnes"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Kudremukh trek rules and booking 2026",
-  "target_keyword": "kudremukh trek booking",
-  "slug": "kudremukh-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide",
-   "https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "How to book a trek on Aranya Vihaara (step by step)",
-  "target_keyword": "aranya vihaara trek booking",
-  "slug": "aranya-vihaara-trek-booking-guide",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "guide, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: Indiahikes 2025 + small blogs",
-   "https://indiahikes.com/karnataka-treks-permit-process"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Netravathi peak trek rules and booking 2026",
-  "target_keyword": "netravathi trek booking",
-  "slug": "netravathi-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Uttarakhand trekking rules and permits",
-  "target_keyword": "uttarakhand trekking permit rules",
-  "slug": "uttarakhand-trekking-rules-permits",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "state hub, hub india",
-  "evidence": [
-   "https://kedarnathwildlife.uk.gov.in/pages/kedarnath-wildlife-division-trek-permit-faq",
-   "https://www.inkl.com/news/uttarakhand-to-provide-gps-wristbands-to-mountaineers"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "What to do if a trekker is unreachable",
-  "target_keyword": "trekker unreachable what to do",
-  "slug": "trekker-unreachable-what-to-do",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Family and parent guides (how to follow a trek safely, what to do if unreachable)",
-  "type": "searchable",
-  "role": "explainer",
-  "evidence": [
-   "SERP: incident news only (Shivagange, Kedartal, Tadiandamol)"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Himachal trekking rules and the Trekking Management System",
-  "target_keyword": "himachal trekking registration",
-  "slug": "himachal-trekking-rules-registration",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "state hub, hub india",
-  "evidence": [
-   "https://trekking.hp.gov.in"
-  ],
-  "status": "drafted"
- },
- {
-  "topic": "Tadiandamol trek rules and booking 2026",
-  "target_keyword": "tadiandamol trek booking",
-  "slug": "tadiandamol-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "drafted"
- },
- {
-  "topic": "How drones are used in search and rescue in India",
-  "target_keyword": "drones search and rescue india",
-  "slug": "drones-search-and-rescue-india",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Aerial trail intelligence (what drone patrols can and cannot see)",
-  "type": "searchable",
-  "role": "explainer",
-  "evidence": [
-   "SERP: incident news only; no explainer ranks"
-  ],
-  "status": "drafted"
- },
- {
-  "topic": "Trekking rules in India by state",
-  "target_keyword": "trekking rules india by state",
-  "slug": "trekking-rules-india",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "national hub",
-  "evidence": [
-   "Architecture: national hub linking state hubs"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Kodachadri trek rules and booking 2026",
-  "target_keyword": "kodachadri trek booking",
-  "slug": "kodachadri-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Trek SOP check-in sheet for guides (free template)",
-  "target_keyword": "trek check-in sheet template",
-  "slug": "trek-sop-check-in-sheet-template",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Operator playbooks and templates (check-in sheets, incident logs, group protocols)",
-  "type": "searchable",
-  "role": "operator template, link asset",
-  "evidence": [
-   "Karnataka SOP: 30-min check-ins, headcounts"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "How Indian states track trekkers: Himachal, Uttarakhand, Karnataka",
-  "target_keyword": "how states track trekkers india",
-  "slug": "how-indian-states-track-trekkers",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
-  "type": "searchable",
-  "role": "link asset, comparison",
-  "evidence": [
-   "https://trekking.hp.gov.in",
-   "https://newsable.asianetnews.com/amp/karnataka-news/karnataka-chikkamagaluru-trekking-rules-tightened-mandatory-registration-app-tracking-introduced-articleshow-8zg31pe"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Skandagiri trek rules and booking 2026",
-  "target_keyword": "skandagiri trek booking",
-  "slug": "skandagiri-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "https://nammatrip.in/blogs/how-to-book-skandagiri-trek-tickets-on-the-government-portal"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "How SDRF, forest and police teams respond to a missing trekker",
-  "target_keyword": "sdrf rescue missing trekker",
-  "slug": "missing-trekker-rescue-response-india",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Rescue and response explainers (who to call, how forest/SDRF/police response works)",
-  "type": "searchable",
-  "role": "explainer",
-  "evidence": [
-   "SERP: incident news only"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Narasimha Parvatha trek rules and booking 2026",
-  "target_keyword": "narasimha parvatha trek booking",
-  "slug": "narasimha-parvatha-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Kurinjal peak trek rules and booking 2026",
-  "target_keyword": "kurinjal trek booking",
-  "slug": "kurinjal-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Gangadikal trek rules and booking 2026",
-  "target_keyword": "gangadikal trek booking",
-  "slug": "gangadikal-trek-rules-booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail (all India, built state by state; Karnataka first)",
-  "type": "searchable",
-  "role": "trail spoke, hub karnataka",
-  "evidence": [
-   "WebSearch 2026-12-07: SERP is news articles and operator pages, no maintained guide"
-  ],
-  "status": "planned"
- },
- {
-  "topic": "Triund trek rules and registration (Kangra)",
-  "target_keyword": "triund trek registration",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail",
-  "type": "post",
-  "evidence": [
-   "SERP not yet checked; Kangra check-post orders 2025-26 sourced in Himachal hub"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- },
- {
-  "topic": "Kareri lake trek permission Kangra",
-  "target_keyword": "kareri trek permission",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail",
-  "type": "post",
-  "evidence": [
-   "Jan 2026 Kangra order needs SP-office permission (ThePrint)"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- },
- {
-  "topic": "Indrahar Pass trek registration Kangra 2026",
-  "target_keyword": "indrahar pass registration",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail",
-  "type": "post",
-  "evidence": [
-   "July 2026 Kangra monsoon order route list (Tribune)"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- },
- {
-  "topic": "What a drone can and cannot see on a forest trail: sourced limits",
-  "target_keyword": "drone limits forest trail",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Aerial trail intelligence",
-  "type": "post",
-  "evidence": [
-   "NDRF advisory note limits; no figures on canopy found yet"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- },
- {
-  "topic": "Drone airspace zones for trek operators: green yellow red",
-  "target_keyword": "drone rules india airspace map trek",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Aerial trail intelligence",
-  "type": "post",
-  "evidence": [
-   "PIB Drone Rules 2021 and airspace map release"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- },
- {
-  "topic": "Kodagu trekking: Tadiandamol, Kumara Parvatha and Talacauvery compared",
-  "target_keyword": "kodagu trek booking",
-  "intent": "informational",
-  "stage": "awareness",
-  "pillar": "Trekking rules by state and trail",
-  "type": "post",
-  "evidence": [
-   "portal listing read 4 Nov 2026 lists 3 Kodagu treks"
-  ],
-  "status": "new",
-  "added": "2026-12-09",
-  "serp_checked": false
- }
 ]
