@@ -19,3 +19,4 @@
 - 2026-12-08 owner approved release: 3 Karnataka posts + hub merged to seo-engine, dist deployed to Hostinger, live pages verified styled (no CSP errors), IndexNow pinged
 - 2026-12-08 writer+qa: 3 posts (netravathi, uttarakhand state hub, trekker-unreachable) + Karnataka hub update on branch post/2026-12-08b; qa_check, build, crawl_check pass; awaiting owner approval
 - 2026-12-08 owner approved batch 2026-12-08b: merged to seo-engine, deployed to Hostinger, 4 live URLs verified (200, styled, no CSP errors), IndexNow pinged
+- 2026-12-09 indexer: no new merges since 12-08b; sitemap live with 11 posts+about/editorial; site: search shows 0 blog pages indexed (day 1-2, expected); index-status.csv populated; no IndexNow re-ping needed
