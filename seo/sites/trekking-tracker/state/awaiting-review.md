@@ -1,7 +1,7 @@
 # Awaiting owner review
 
 ## Post batches awaiting approval
-### Batch 2026-12-10 - awaiting owner approval
+### Batch 2026-12-10 - APPROVED and published 2026-12-10 (merged, deployed, verified)
 Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-10
 1. trekking-rules-india - national hub (pillar). Keyword: trekking rules india by state
 2. kodachadri-trek-rules-booking - Karnataka trail spoke. Keyword: kodachadri trek booking
