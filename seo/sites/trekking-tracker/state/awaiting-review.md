@@ -1,6 +1,13 @@
 # Awaiting owner review
 
 ## Post batches awaiting approval
+### Batch 2026-12-10 - awaiting owner approval
+Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-10
+1. trekking-rules-india - national hub (pillar). Keyword: trekking rules india by state
+2. kodachadri-trek-rules-booking - Karnataka trail spoke. Keyword: kodachadri trek booking
+3. trek-sop-check-in-sheet-template - operator template. Keyword: trek check-in sheet template
+Hubs edited: karnataka (links to Kodachadri + sheet), uttarakhand and himachal (hub: trekking-rules-india), all reviewed bumped
+Note: Dec 11 items pulled forward and dated 2026-12-10.
 ### Batch 2026-12-09 - APPROVED and published 2026-12-09 (merged, deployed, verified)
 Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-09
 1. himachal-trekking-rules-registration - Himachal state hub (pillar). Keyword: himachal trekking registration

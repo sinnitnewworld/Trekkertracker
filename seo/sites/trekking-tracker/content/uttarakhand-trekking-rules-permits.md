@@ -5,9 +5,10 @@ date: 2026-12-08
 draft: false
 author: nitin
 pillar: true
+hub: trekking-rules-india
 short_title: "Uttarakhand"
 spokes_title: "Uttarakhand trail guides"
-reviewed: 2026-12-08
+reviewed: 2026-12-10
 image: tungnath
 image_alt: "A group of trekkers on a narrow mountain path above a misty green valley"
 tags: [uttarakhand, regulation, permits, state-rules]

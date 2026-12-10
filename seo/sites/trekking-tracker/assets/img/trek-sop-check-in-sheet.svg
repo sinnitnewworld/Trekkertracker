@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Trek day check-in sheet: what to log and when</title>
+<desc id="d">A guide's day in four logging points. Before the start: briefing and headcount at base camp. On the trail: radio base camp every 30 minutes. At each rest point: headcount. If base camp hears nothing for an hour, it contacts the guide. These timings come from Karnataka's April 2026 trekking SOP as reported.</desc>
+<rect width="600" height="520" rx="24" fill="#111815"/>
+<text x="300" y="46" text-anchor="middle" font-size="22" font-weight="700" fill="#f3f1ea">What the sheet logs, and when</text>
+<rect x="24" y="72" width="552" height="82" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="104" font-size="20" font-weight="700" fill="#6ef2b5">1. Base camp, before the start</text>
+<text x="44" y="132" font-size="17" fill="#f3f1ea">Safety briefing given. Headcount.</text>
+<rect x="24" y="168" width="552" height="82" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="200" font-size="20" font-weight="700" fill="#6ef2b5">2. On the trail, every 30 minutes</text>
+<text x="44" y="228" font-size="17" fill="#f3f1ea">Guide radios base camp. Log the time.</text>
+<rect x="24" y="264" width="552" height="82" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="296" font-size="20" font-weight="700" fill="#6ef2b5">3. At each rest point</text>
+<text x="44" y="324" font-size="17" fill="#f3f1ea">Headcount. Log the number and time.</text>
+<rect x="24" y="360" width="552" height="82" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="392" font-size="20" font-weight="700" fill="#6ef2b5">4. Back at base camp</text>
+<text x="44" y="420" font-size="17" fill="#f3f1ea">Final headcount. Close the sheet.</text>
+<rect x="20" y="456" width="560" height="48" rx="14" fill="#201b12" stroke="#ffb547" stroke-opacity=".55"/>
+<text x="300" y="486" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">No contact for an hour: base camp calls the guide.</text>
+</svg>

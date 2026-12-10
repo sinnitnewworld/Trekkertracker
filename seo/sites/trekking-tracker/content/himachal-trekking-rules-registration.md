@@ -5,9 +5,10 @@ date: 2026-12-09
 draft: false
 author: nitin
 pillar: true
+hub: trekking-rules-india
 short_title: "Himachal Pradesh"
 spokes_title: "Himachal trail guides"
-reviewed: 2026-12-09
+reviewed: 2026-12-10
 image: hampta
 image_alt: "A line of trekkers in bright jackets climbing a snow slope"
 tags: [himachal, regulation, registration, state-rules]
