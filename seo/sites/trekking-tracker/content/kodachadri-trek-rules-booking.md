@@ -10,6 +10,7 @@ image: mist
 image_alt: "Green forested hills with low cloud"
 tags: [karnataka, kodachadri, shivamogga, regulation, booking]
 glance:
+  - Portal status: "Both Kodachadri routes showed Closed, with no slots published, in a third-party read of the Aranya Vihaara portal on 4 November 2026 (Elneeru)"
   - Booking: "Online on the Aranya Vihaara portal, district Shivamogga; listed as two options, via Hidlumane and via Valur (Indiahikes permit guide, April 2025)"
   - Guide: "Certified nature guide required on Forest Department-approved routes under the April 2026 SOP; 1 guide per 10 trekkers. Indiahikes' undated Kodachadri page says a guide is not strictly required, so confirm at booking"
   - Routes: "Full traverse from Nittur or Marakutuka, about 11 km one way; shorter jeep-stand route from Kollur, about 1.3 km one way (Indiahikes)"
@@ -17,6 +18,7 @@ glance:
   - Season: "October to February recommended; July to September is monsoon with dangerous falls and leeches (Indiahikes)"
   - Camping: "Banned since 2015, per Indiahikes"
 sources:
+  - https://elneeru.in/tools/trek-availability/
   - https://indiahikes.com/documented-trek/kodachadri-trek
   - https://indiahikes.com/karnataka-treks-permit-process
   - https://www.thenewsminute.com/karnataka/karnataka-introduces-trekking-sop-in-kudremukh-enforces-new-rules-on-four-trails
@@ -37,6 +39,9 @@ faq:
 Kodachadri, in Shivamogga district, is a Karnataka forest trek bookable on the Aranya Vihaara portal. Under the April 2026 SOP, approved routes need online registration and a certified nature guide. The portal lists two routes, via Hidlumane and via Valur, so confirm yours when you book.
 
 Some details differ between sources, including whether a guide is needed. This page marks what is reported and what we could not confirm.
+
+
+Status check: [Elneeru's availability page](https://elneeru.in/tools/trek-availability/) says it read the portal on 4 November 2026 and listed both "Kodachadri Trek via Hidlumane" and "via Valur" as Closed, with "no slots published on the portal right now". We could not read the portal ourselves and status changes, so check your dates there before planning.
 
 ## Is Kodachadri open for trekking in 2026?
 
