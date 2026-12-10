@@ -1,0 +1,1 @@
+- 2026-12-10 browser-ops Mode A: browser not reachable (Claude in Chrome tools not available in this cloud session; no desktop bridge). Indexing requests not submitted. Fix: open the task in the Claude desktop app on the computer with Chrome and turn on 'Require this computer'.
