@@ -23,3 +23,4 @@
 - 2026-12-09 owner approved batch: merged post/2026-12-09 to seo-engine, deployed to Hostinger, 4 live URLs verified (200, styled rgb(11,15,13), no CSP errors), IndexNow pinged (4 URLs)
 - 2026-12-09 GEO baseline: Google AI Mode, 10 prompts, cited 1/10 (brand only); TrekTech owned by others in AI answers; ChatGPT/Perplexity not checked (sign-in). Report state/reports/geo-2026-12-09.md
 - 2026-12-09 owner approved positioning: 'world's first TrekTech platform' replaced everywhere by 'proactive trek safety' + 'started TrekTech (trek safety technology)'; TrekTech page origin + disambiguation; QA bans superlatives; writer/strategy rules updated
+- 2026-12-10 indexer: nothing new merged since 12-09 (IndexNow already pinged); live sitemap lists all 15 posts + About/Editorial; site: search shows 0 indexed (domain is 2 days old); index-status.csv populated for 15 posts; nothing past 14 days yet
