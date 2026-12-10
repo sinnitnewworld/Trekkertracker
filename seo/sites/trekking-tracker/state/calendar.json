@@ -82,23 +82,26 @@
  {
   "slug": "trekking-rules-india",
   "topic": "Trekking rules in India by state",
-  "date": "2026-12-11",
+  "date": "2026-12-10",
   "brief": "briefs/trekking-rules-india.md",
-  "role": "national hub"
+  "role": "national hub",
+  "status": "published"
  },
  {
   "slug": "kodachadri-trek-rules-booking",
   "topic": "Kodachadri trek rules and booking 2026",
-  "date": "2026-12-11",
+  "date": "2026-12-10",
   "brief": "briefs/kodachadri-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "status": "published"
  },
  {
   "slug": "trek-sop-check-in-sheet-template",
   "topic": "Trek SOP check-in sheet for guides (free template)",
-  "date": "2026-12-11",
+  "date": "2026-12-10",
   "brief": "briefs/trek-sop-check-in-sheet-template.md",
-  "role": "operator template, link asset"
+  "role": "operator template, link asset",
+  "status": "published"
  },
  {
   "slug": "how-indian-states-track-trekkers",
