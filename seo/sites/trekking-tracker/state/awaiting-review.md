@@ -1,6 +1,13 @@
 # Awaiting owner review
 
 ## Post batches awaiting approval
+### Batch 2026-12-11 - awaiting owner approval
+Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-11
+1. year-in-trekking-2026 - year review (owner request). Keyword: trekking 2026 year in review
+2. skandagiri-trek-rules-booking - Karnataka trail spoke. Keyword: skandagiri trek booking
+3. missing-trekker-rescue-response-india - explainer. Keyword: sdrf rescue missing trekker
+Hubs edited: karnataka + trekking-rules-india (Skandagiri link; national hub links rescue explainer and year review), reviewed bumped
+Dropped: how-indian-states-track-trekkers (duplicates trekking-technology-indian-states). Held: narasimha-parvatha (status unclear).
 ### Batch 2026-12-10 - APPROVED and published 2026-12-10 (merged, deployed, verified)
 Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-10
 1. trekking-rules-india - national hub (pillar). Keyword: trekking rules india by state
