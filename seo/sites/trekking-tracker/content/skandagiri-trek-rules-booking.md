@@ -62,7 +62,7 @@ Karnataka Tourism's undated page gives Rs 250 per person and a separate parking 
 
 ## What are the guide and group rules?
 
-Officials told TV9 Kannada there is one guide for every 10 trekkers, and that guides keep the contact details of everyone in their group. That matches Karnataka's April 2026 SOP, explained in our [Karnataka rules hub](/karnataka-forest-department-trekking-rules/). Officials also listed first-aid arrangements, identified mobile coverage points and a control room.
+Officials told TV9 Kannada there is one guide for every 10 trekkers, and that guides keep the contact details of everyone in their group. That matches Karnataka's April 2026 SOP, explained in our [Karnataka rules hub](/karnataka-forest-department-trekking-rules/).
 
 Older pages, such as [Namma Trip's booking guide](https://nammatrip.in/blogs/how-to-book-skandagiri-trek-tickets-on-the-government-portal) from March 2026, say a guide is not mandatory. They predate the reopening, so follow the current rule.
 
