@@ -155,6 +155,7 @@ def _footage(up: Upload) -> dict:
             "created_at": up.created_at, "from": start,
             "to": start + timedelta(seconds=r.get("duration_s") or 0) if start else None,
             "size": r.get("size"), "frames": r.get("frames"), "look_here": r.get("look_here", []),
+            "people_tracked": r.get("people_tracked"), "people_together": r.get("people_together"),
             "second_opinion_s": r.get("second_opinion_s"),
             "marks": [{k: m.get(k) for k in ("answer", "spot", "t", "at", "box", "alert_id", "evidence_id")}
                       for m in r.get("marks", [])]}

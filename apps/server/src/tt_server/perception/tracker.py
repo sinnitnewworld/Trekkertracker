@@ -12,10 +12,17 @@ Why it is built this way (D79, docs/qa/detection-check-3.md):
 - One frame is never enough. A track is *tentative* until it is seen in two frames close together; only
   confirmed people go into counts, onto the map and into alerts. A box the model saw once (a post, a shadow, a
   rock) never becomes a person.
+- One person, one box. The model sometimes draws a second, weaker box on part of a person (their rucksack, their
+  legs, the person plus their shadow). A person box lying mostly inside a surer person box is dropped before
+  tracking, so it can't become a second "person".
+- One person, one id, even after a gap. When someone is lost for a few seconds (the camera turned, a tree hid
+  them, the model missed them) and found again near where they were heading, the new track takes their old id
+  (`rejoin`). Counting different ids then counts different people, not the number of times each was found
+  (D82, measured on 8 trek videos: docs/qa/detection-check-4.md).
 """
 from dataclasses import dataclass, field
 
-from .detector import Detection, iou_of
+from .detector import Detection, iou_of, share_inside
 
 CONFIRM_HITS = 2  # frames a person must be seen in to count
 CONFIRM_WITHIN = 3  # ... within this many frames of first being seen
@@ -24,6 +31,16 @@ CONFIRM_WITHIN = 3  # ... within this many frames of first being seen
 # real hiker in the clips still reached it. In a dense crowd it confirms about a quarter fewer (the least clear).
 MIN_CONFIRM_CONF = 0.55
 MAX_MISSES = 5  # frames a confirmed person may go unseen (hidden, missed) before the track ends
+DUPLICATE_INSIDE = 0.7  # a person box this much inside a surer person box is the same person
+# A small, roughly square "person" (a few pixels; not tall like someone standing seen from the side) must be surer
+# before it counts: on the trek videos these were stones beside a trail (D82). Distant people seen from the side
+# are tall and thin and keep the normal bar; people seen from straight above are bigger than this.
+SMALL_SHARE = 0.03  # box height under this share of the frame height ...
+SMALL_UPRIGHT = 1.8  # ... and less than this many times taller than wide ...
+SMALL_CONFIRM_CONF = 0.65  # ... needs this to be confirmed
+REJOIN_S = 10.0  # a confirmed person lost for up to this long can be found again under their old id ...
+REJOIN_NEAR = 4.0  # ... when found within this many of their own box sizes of where they were heading ...
+REJOIN_RATIO = 2.0  # ... at a similar size (at most this factor taller or shorter)
 
 
 @dataclass
@@ -37,6 +54,19 @@ class _Track:
     best_conf: float = 0.0
     confirmed: bool = False
     velocity: tuple = (0.0, 0.0)  # pixels a frame, after taking away the camera's movement
+    first_t: float = 0.0  # time first seen (seconds), for rejoining
+
+
+@dataclass
+class _Lost:
+    """A confirmed person whose track ended: where they were last, in first-frame coordinates (camera movement
+    taken away), and how they were moving, so someone found again nearby a little later can take this id."""
+    id: int
+    cls: str
+    world: tuple
+    velocity: tuple
+    t: float
+    frame_no: int
 
 
 GIANT_SHARE = 0.4  # a "person" taller than this share of the frame ...
@@ -61,6 +91,31 @@ def _shifted(b, dx, dy):
     return (b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy)
 
 
+def drop_duplicates(dets: list[Detection]) -> list[Detection]:
+    """Person boxes lying mostly inside a surer person box (a rucksack, legs, a shadow beside the same person)."""
+    people = sorted((d for d in dets if d.cls == "person"), key=lambda d: -d.confidence)
+    keep: list[Detection] = []
+    for d in people:
+        if not any(share_inside(d.bbox, k.bbox) >= DUPLICATE_INSIDE for k in keep):
+            keep.append(d)
+    kept = {id(d) for d in keep}
+    return [d for d in dets if d.cls != "person" or id(d) in kept]
+
+
+def rejoin_cost(lost: "_Lost", world, gap_frames: int) -> float | None:
+    """How well a newly confirmed person (box in first-frame coordinates) fits a lost one; None if they can't be
+    the same. Their predicted place is where they were heading when lost."""
+    lx, ly = _centre(lost.world)
+    px, py = lx + lost.velocity[0] * gap_frames, ly + lost.velocity[1] * gap_frames
+    nx, ny = _centre(world)
+    s = max(_size(lost.world), _size(world))
+    hl, hn = max(lost.world[3] - lost.world[1], 1.0), max(world[3] - world[1], 1.0)
+    if not 1 / REJOIN_RATIO <= hl / hn <= REJOIN_RATIO:
+        return None
+    d = ((nx - px) ** 2 + (ny - py) ** 2) ** 0.5 / s
+    return d if d <= REJOIN_NEAR else None
+
+
 def match_cost(pred, det) -> float | None:
     """How well a detection fits a track's predicted box: lower is better; None if it can't be the same person.
     Overlap for big boxes; for small ones, centre distance in box sizes and a similar size."""
@@ -83,11 +138,16 @@ class IouTracker:
     frame_no: int = 0
     _prev_gray: object = None
     offset: tuple = (0.0, 0.0)  # the camera's total movement since the first frame, in pixels
+    lost: list[_Lost] = field(default_factory=list)  # confirmed people whose tracks ended recently
+    t: float = 0.0  # time of the current frame (seconds), or the frame number when frames carry no time
+    rejoined: int = 0  # how many times someone lost was found again under their old id
 
     def update(self, dets: list[Detection], frame=None) -> list[Detection]:
         """Matches this frame's detections to tracks. `frame` (a Frame) lets the camera's movement be measured;
         without it the camera is taken as still. Sets `track_id` and `confirmed` on each detection."""
         self.frame_no += 1
+        self.t = float(frame.t) if frame is not None and getattr(frame, "t", None) else float(self.frame_no)
+        dets = drop_duplicates(dets)
         dx, dy = self._camera(frame)
         preds = [_shifted(t.bbox, dx + t.velocity[0], dy + t.velocity[1]) for t in self.tracks]
         pairs = sorted((c, ti, di) for ti, t in enumerate(self.tracks) for di, d in enumerate(dets)
@@ -106,13 +166,14 @@ class IouTracker:
             vy = max(-cap, min(cap, 0.5 * t.velocity[1] + 0.5 * (ny - oy)))
             t.bbox, t.misses, t.hits, t.velocity = d.bbox, 0, t.hits + 1, (vx, vy)
             t.best_conf = max(t.best_conf, d.confidence)
-            if not t.confirmed and t.hits >= CONFIRM_HITS and t.best_conf >= MIN_CONFIRM_CONF \
+            if not t.confirmed and t.hits >= CONFIRM_HITS and t.best_conf >= self._bar(d, frame) \
                     and self.frame_no - t.first_frame < CONFIRM_WITHIN:
                 t.confirmed = True
+                self._rejoin(t)
             d.track_id = t.id
         for di, d in enumerate(dets):
             if di not in used_d:
-                t = _Track(self.next_id, d.cls, d.bbox, self.frame_no, best_conf=d.confidence)
+                t = _Track(self.next_id, d.cls, d.bbox, self.frame_no, best_conf=d.confidence, first_t=self.t)
                 self.next_id += 1
                 self.tracks.append(t)
                 d.track_id = t.id
@@ -120,13 +181,47 @@ class IouTracker:
             if ti not in used_t and t.first_frame != self.frame_no:
                 t.misses += 1
                 t.bbox = preds[ti]  # keep following where they should be
-        # A tentative track that wasn't confirmed in time is dropped: it was most likely nothing.
-        self.tracks = [t for t in self.tracks if t.misses <= (self.max_misses if t.confirmed else 1)
-                       and (t.confirmed or self.frame_no - t.first_frame < CONFIRM_WITHIN)]
+        # A tentative track that wasn't confirmed in time is dropped: it was most likely nothing. A confirmed one
+        # that ends is remembered for a while, so the same person found again keeps their id.
+        keep = []
+        for t in self.tracks:
+            if t.misses <= (self.max_misses if t.confirmed else 1) and (
+                    t.confirmed or self.frame_no - t.first_frame < CONFIRM_WITHIN):
+                keep.append(t)
+            elif t.confirmed:
+                ox, oy = self.offset
+                self.lost.append(_Lost(t.id, t.cls, _shifted(t.bbox, -ox, -oy), t.velocity,
+                                       self.t, self.frame_no - t.misses))
+        self.tracks = keep
+        self.lost = [lt for lt in self.lost if self.t - lt.t <= REJOIN_S]
         confirmed = {t.id for t in self.tracks if t.confirmed}
         for d in dets:
             d.confirmed = d.track_id in confirmed
         return dets
+
+    @staticmethod
+    def _bar(d: Detection, frame) -> float:
+        """How sure the model must have been for this person to be confirmed."""
+        h, w = d.bbox[3] - d.bbox[1], max(d.bbox[2] - d.bbox[0], 1e-6)
+        if frame is not None and getattr(frame, "height", 0) and h < SMALL_SHARE * frame.height \
+                and h / w < SMALL_UPRIGHT:
+            return SMALL_CONFIRM_CONF
+        return MIN_CONFIRM_CONF
+
+    def _rejoin(self, t: _Track) -> None:
+        """A newly confirmed person who fits someone lost a little earlier takes that person's id."""
+        ox, oy = self.offset
+        world = _shifted(t.bbox, -ox, -oy)
+        best = None
+        for i, lt in enumerate(self.lost):
+            if lt.cls != t.cls or lt.t >= t.first_t:  # lost before this person was first seen, not while
+                continue
+            c = rejoin_cost(lt, world, max(t.first_frame - lt.frame_no, 1))
+            if c is not None and (best is None or c < best[0]):
+                best = (c, i)
+        if best is not None:
+            t.id = self.lost.pop(best[1]).id
+            self.rejoined += 1
 
     def _camera(self, frame) -> tuple[float, float]:
         if frame is None:

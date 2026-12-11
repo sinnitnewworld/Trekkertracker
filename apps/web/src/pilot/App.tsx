@@ -628,6 +628,13 @@ function BatteryUpdate({ siteId, patrolId, onDone }: { siteId: string; patrolId:
   );
 }
 
+/** D82: people, not sightings. "About" because joining one person's sightings across a video is an estimate. */
+function peopleLine(tracked: number, together: number): string {
+  if (tracked === 0) return t('no one tracked');
+  const first = tracked === 1 ? t('about 1 person tracked') : t('about {n} different people tracked', { n: tracked });
+  return together > 1 ? `${first} · ${t('at least {n} seen together', { n: together })}` : first;
+}
+
 function Uploads({ siteId, patrolId }: { siteId: string; patrolId: string }) {
   const list = usePoll<UploadDto[]>(siteUrl(siteId, `/uploads?patrol_id=${patrolId}`), 5000);
   const [progress, setProgress] = useState<Record<string, number>>({});
@@ -660,7 +667,7 @@ function Uploads({ siteId, patrolId }: { siteId: string; patrolId: string }) {
               <li key={u.id} className="row-between">
                 <span className="text-small">{u.filename}</span>
                 <span className="text-small">{STATUS[u.status] ? t(STATUS[u.status]) : u.status}{u.status === 'done' && typeof u.result.replaced === 'number' ? `: ${t('{n} sightings re-placed', { n: u.result.replaced })}` : ''}
-                  {u.status === 'done' && typeof u.result.observations === 'number' ? `: ${t('{n} sightings', { n: u.result.observations })}` : ''}{u.error ? `: ${u.error}` : ''}</span>
+                  {u.status === 'done' && typeof u.result.people_tracked === 'number' ? `: ${peopleLine(Number(u.result.people_tracked), Number(u.result.people_together ?? 0))}` : ''}{u.error ? `: ${u.error}` : ''}</span>
               </li>
             ))}
           </ul>

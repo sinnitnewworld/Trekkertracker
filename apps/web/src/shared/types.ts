@@ -159,6 +159,8 @@ export interface SecondLookDto {
   status: 'queued' | 'running' | 'done' | 'failed' | 'no_footage'; from: string; to: string; created_at: string;
   finished_at: string | null; error: string | null; verdict: { kind: 'go_to' | 'recheck' | 'clear' | 'no_footage'; text: string } | null;
   people: number | null; people_live: number | null; expected: number | null;
+  /** About how many different people the look tracked (D82); `people` (most seen together) drives the verdict. */
+  people_tracked?: number | null;
   points: { lat: number | null; lon: number | null; confidence: number; evidence_id: string | null }[];
   frames: number | null; model: string | null; seconds_taken: number | null;
   /** Weak, unconfirmed sightings for a person to check on the replay (D81), in time order. */
@@ -171,6 +173,8 @@ export interface UploadedFootage {
   id: string; patrol_id: string; filename: string; status: 'uploading' | 'queued' | 'analysing' | 'done' | 'failed';
   created_at: string; from: string | null; to: string | null; size: string | null; frames: number | null;
   look_here: LookHereSpot[]; second_opinion_s: number | null; marks: SecondLookDto['marks'];
+  /** D82: about how many different people the recording showed, and the most seen together. */
+  people_tracked?: number | null; people_together?: number | null;
 }
 export interface LookHereSpot {
   t: number; at: string; box: [number, number, number, number]; kind: 'person' | 'lying'; conf: number;

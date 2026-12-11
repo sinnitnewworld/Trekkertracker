@@ -1,4 +1,4 @@
-# Second look, recordings, the Review page and searching (D80, D81)
+# Second look, recordings, the Review page and searching (D80, D81, D82)
 
 The live view on the pilot's phone is a **first guess**, made at about one frame a second while the drone flies.
 D80 adds a calmer, second opinion and a person who checks, so the count the control room trusts is not
@@ -45,6 +45,9 @@ mountain. The live view must be quick; the second look can be careful; a person 
   e.g. `dfine-m`).
 - Looks for a person lying down every 5 seconds (if the fall model is installed).
 - For a scan, its count **replaces** the live count for that zone check (an uploaded file, if any, still wins).
+- It says **about how many different people** it tracked and **at least how many were seen together** (D82,
+  docs/qa/detection-check-4.md). The count, the verdict and the zone check use "seen together": the safer number. Uploaded
+  drone videos say the same two numbers instead of a count of sightings.
 
 **The verdict** (one per look, in this order):
 

@@ -106,6 +106,15 @@ function Looks({ siteId, patrol, onReplay }: { siteId: string; patrol: PatrolDto
   );
 }
 
+/** D82: people, not sightings. "About": joining one person's sightings across a video is an estimate; the most
+ *  seen together is the safe number, the one headcounts use. */
+export function peopleSummary(tracked: number | null | undefined, together: number): string {
+  if (tracked == null) return `${together} ${together === 1 ? 'person' : 'people'} seen together`;
+  if (tracked === 0) return 'No one tracked';
+  const first = tracked === 1 ? 'About 1 person tracked' : `About ${tracked} different people tracked`;
+  return together > 1 ? `${first}, at least ${together} seen together` : first;
+}
+
 function LookRow({ look, onReplay }: { look: SecondLookDto; onReplay: (id: string) => void }) {
   const v = look.verdict ? VERDICT[look.verdict.kind] : null;
   const spots = look.look_here?.length ?? 0;
@@ -122,7 +131,7 @@ function LookRow({ look, onReplay }: { look: SecondLookDto; onReplay: (id: strin
       {look.status === 'failed' && <div className="text-small">{look.error ?? 'The second look failed. Rely on the live view.'}</div>}
       {look.status === 'done' && (
         <div className="text-small muted">
-          {look.people ?? 0} people (live view {look.people_live ?? 0}){look.expected != null ? `, ${look.expected} expected` : ''}.
+          {peopleSummary(look.people_tracked, look.people ?? 0)} (live view {look.people_live ?? 0}){look.expected != null ? `, ${look.expected} expected` : ''}.
           {' '}{look.frames ?? 0} frames in {look.seconds_taken ?? '?'} s{look.size ? ` at ${look.size}` : ''}
         </div>
       )}
@@ -159,6 +168,9 @@ function Uploaded({ siteId, patrolId, onReplay }: { siteId: string; patrolId: st
                     {u.from ? `${hhmm(u.from)}–${hhmm(u.to)}` : hhmm(u.created_at)}{u.size ? `, searched at ${u.size}` : ''}
                   </span>
                 </div>
+                {u.status === 'done' && u.people_tracked != null && (
+                  <div className="text-small">{peopleSummary(u.people_tracked, u.people_together ?? 0)}.</div>
+                )}
                 {u.status === 'done' ? (
                   <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
                     <span className="text-small">

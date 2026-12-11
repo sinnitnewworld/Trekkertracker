@@ -5,10 +5,11 @@ import random
 import uuid
 from types import SimpleNamespace
 
-from tt_server.perception.checks import count_people, sure_tracks
+from tt_server.perception.checks import count_people, count_tracked, sure_tracks
 from tt_server.perception.detector import Detection, Frame
 from tt_server.perception.pipeline import supported_by_person
-from tt_server.perception.tracker import IouTracker, camera_shift, implausible, small_gray
+from tt_server.perception.tracker import (SMALL_CONFIRM_CONF, IouTracker, camera_shift, drop_duplicates, implausible,
+                                         small_gray)
 
 W, H = 960, 540
 
@@ -93,3 +94,71 @@ def test_a_person_counts_by_their_best_sighting_not_each_frame():
     kept = sure_tracks(obs, 0.4)
     assert {o.track_id for o in kept} == {1, 2}  # track 3 was never sure
     assert count_people(kept) == 2  # the faint box of track 2 in frame 2 still counts
+
+
+# D82: count different people, not sightings (docs/qa/detection-check-4.md)
+
+def test_a_second_box_on_part_of_a_person_is_dropped():
+    person = Detection("person", 0.9, (100, 100, 140, 200))
+    rucksack = Detection("person", 0.6, (105, 110, 135, 150))  # inside the surer box
+    walker = Detection("person", 0.7, (300, 100, 340, 200))  # someone else
+    car = Detection("vehicle", 0.5, (110, 120, 130, 140))  # other classes are left alone
+    assert drop_duplicates([rucksack, person, walker, car]) == [person, walker, car]
+
+
+def test_a_person_lost_for_a_few_seconds_keeps_their_id():
+    tr = IouTracker()
+    for i in range(3):
+        [d] = tr.update([Detection("person", 0.9, (100 + 4 * i, 100, 120 + 4 * i, 140))])
+    first = d.track_id
+    assert d.confirmed
+    for _ in range(7):  # hidden behind a tree: the track ends
+        tr.update([])
+    assert tr.tracks == []
+    for i in range(2):  # found again, a little further along the way they were walking
+        [d] = tr.update([Detection("person", 0.9, (150 + 4 * i, 100, 170 + 4 * i, 140))])
+    assert d.confirmed and d.track_id == first and tr.rejoined == 1
+
+
+def test_someone_found_far_away_or_much_later_is_a_different_person():
+    for gap, x in ((7, 600), (20, 130)):
+        tr = IouTracker()
+        for i in range(3):
+            [d] = tr.update([Detection("person", 0.9, (100, 100, 120, 140))])
+        first = d.track_id
+        for _ in range(gap):
+            tr.update([])
+        for _ in range(2):
+            [d] = tr.update([Detection("person", 0.9, (x, 100, x + 20, 140))])
+        assert d.confirmed and d.track_id != first
+
+
+def test_two_people_at_once_never_share_an_id():
+    tr = IouTracker()
+    for i in range(3):
+        a, b = tr.update([Detection("person", 0.9, (100, 100, 120, 140)), Detection("person", 0.9, (130, 100, 150, 140))])
+    assert a.confirmed and b.confirmed and a.track_id != b.track_id
+
+
+def test_a_small_round_person_needs_to_be_surer():
+    """Stones beside a trail: small and about as wide as tall. Small but tall-and-thin people keep the usual bar."""
+    frame = SimpleNamespace(height=1000)
+    stone = Detection("person", 0.6, (100, 100, 115, 115))
+    far_hiker = Detection("person", 0.6, (100, 100, 108, 125))
+    near = Detection("person", 0.6, (100, 100, 140, 200))
+    assert IouTracker._bar(stone, frame) == SMALL_CONFIRM_CONF > 0.6
+    assert IouTracker._bar(far_hiker, frame) < 0.6
+    assert IouTracker._bar(near, frame) < 0.6
+
+
+def test_count_tracked_counts_different_people_and_never_less_than_together():
+    # track 1 in frames 1-5, track 2 in frames 1-3 (the same person found again would have kept id 1),
+    # track 3 in two frames only (too brief to count)
+    obs = [_obs(t, 1, 0.9) for t in range(1, 6)] + [_obs(t, 2, 0.9) for t in range(1, 4)] + \
+          [_obs(t, 3, 0.9) for t in (4, 5)] + [_obs(t, 4, 0.9) for t in range(6, 10)]
+    assert count_tracked(obs) == 3
+    assert count_people(obs) == 2
+    # two cameras over the same people: the larger, not the sum
+    both = obs + [_obs(t, 1, 0.9, vs="w") for t in range(1, 6)]
+    assert count_tracked(both) == 3
+    assert count_tracked([]) == 0

@@ -91,6 +91,7 @@ def test_second_look_recounts_the_scan_and_says_what_to_do(client, make, db, mon
     got = client.get(f"/app/v1/sites/{site.id}/second-looks", params={"patrol_id": str(pt.id)}).json()[0]
     assert got["verdict"]["kind"] == "recheck" and "saw 1 of 3 expected" in got["verdict"]["text"]
     assert got["people"] == 1 and got["people_live"] == 0 and got["frames"] >= 2  # 2 a second, live 1
+    assert got["people_tracked"] == 1  # D82: one person, however many frames they were in
 
 
 def test_second_look_says_clear_or_no_footage(client, make, db):

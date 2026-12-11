@@ -89,6 +89,29 @@ def count_people(obs: list[Observation]) -> int:
     return best
 
 
+TRACKED_MIN_FRAMES = 3  # stored frames (about one a second) a person must be in to count as a different person
+
+
+def count_tracked(obs: list[Observation]) -> int:
+    """About how many different people a video showed (D82): the people (track ids) seen for about three seconds
+    or more. The tracker gives someone lost and found again their old id (tracker.rejoin), so this is people, not
+    sightings. Never less than `count_people`, the most seen together.
+
+    An estimate for people to read ("about 32 different people tracked"). Headcount checks and alerts keep
+    `count_people`: a count that is too high could hide a missing trekker, and joining tracks can't be certain
+    in a crowd. Measured on 8 trek videos (docs/qa/detection-check-4.md): within the real count or a little
+    over it for small groups; about 30% over in a dense camp crowd."""
+    frames: dict = {}
+    for o in obs:
+        frames.setdefault((o.video_source_id, o.track_id if o.track_id is not None else o.id), set()).add(o.frame_t)
+    per_source: dict = {}
+    for (src, _), ts in frames.items():
+        if len(ts) >= TRACKED_MIN_FRAMES:
+            per_source[src] = per_source.get(src, 0) + 1
+    # Several sources over the same place show the same people: the largest, not the sum (as count_people).
+    return max(max(per_source.values(), default=0), count_people(obs) if obs else 0)
+
+
 
 def zone_check_for_instruction(db: Session, ins: PlannerInstruction, now: datetime | None = None) -> ZoneCheck | None:
     """Writes (or rewrites, after an upload) the zone check for a finished scan. None if the pilot was elsewhere."""

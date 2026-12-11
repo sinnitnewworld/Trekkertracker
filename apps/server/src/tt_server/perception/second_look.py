@@ -30,7 +30,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from ..aerial import recordings
 from ..config import get_settings
 from ..models.operations import Observation, Patrol, PlannerInstruction, SecondLook, VideoSource
-from .checks import a1_conf, count_people, not_rejected, sure_tracks, zone_check_for_instruction
+from .checks import a1_conf, count_people, count_tracked, not_rejected, sure_tracks, zone_check_for_instruction
 from .detector import Detector, get_detector
 from .frames import file_frames
 from .hazards import FALL
@@ -180,18 +180,25 @@ def run(db: Session, look: SecondLook, detector: Detector | None = None) -> None
         db.commit()
 
 
-def _people(db: Session, site_id, source_ids: list, start: datetime, end: datetime) -> int:
+def _sure(db: Session, site_id, source_ids: list, start: datetime, end: datetime) -> list:
     if not source_ids:
-        return 0
+        return []
     obs = db.scalars(select(Observation).where(Observation.video_source_id.in_(source_ids),
                                                Observation.cls == "person", Observation.frame_t >= start,
                                                Observation.frame_t <= end)).all()
-    return count_people(sure_tracks(not_rejected(db, list(obs)), a1_conf(db, site_id)))
+    return sure_tracks(not_rejected(db, list(obs)), a1_conf(db, site_id))
+
+
+def _people(db: Session, site_id, source_ids: list, start: datetime, end: datetime) -> int:
+    obs = _sure(db, site_id, source_ids, start, end)
+    return count_people(obs) if obs else 0
 
 
 def summarise(db: Session, look: SecondLook, patrol: Patrol, vs: VideoSource, live: VideoSource | None,
               frames: int, det: Detector, seconds: float, pipe: Pipeline) -> dict:
-    deep = _people(db, patrol.site_id, [vs.id], look.window_start, look.window_end)
+    deep_obs = _sure(db, patrol.site_id, [vs.id], look.window_start, look.window_end)
+    deep = count_people(deep_obs) if deep_obs else 0
+    tracked = count_tracked(deep_obs)  # D82: about how many different people; shown, never used for the verdict
     live_n = _people(db, patrol.site_id, [live.id] if live else [], look.window_start, look.window_end)
     # The pipeline confirms a fall only when it is seen again at the same place, with a person there (D79).
     db.flush()
@@ -229,7 +236,8 @@ def summarise(db: Session, look: SecondLook, patrol: Patrol, vs: VideoSource, li
                 f"{deep} seen, nobody expected here now" if expected == 0 else f"{deep} people seen")
         verdict = {"kind": "clear", "text": f"{where}{seen}, nothing needing a look. The drone can move on."}
     return {"frames": frames, "fps": get_settings().second_look_fps, "model": det.model_id,
-            "seconds_taken": seconds, "people": deep, "people_live": live_n, "expected": expected,
+            "seconds_taken": seconds, "people": deep, "people_tracked": tracked, "people_live": live_n,
+            "expected": expected,
             "zone": zone_label, "falls_confirmed": len(confirmed), "falls_once": len(once), "points": points,
             "verdict": verdict}
 
@@ -239,7 +247,8 @@ def as_dict(look: SecondLook) -> dict:
     return {"id": look.id, "patrol_id": look.patrol_id, "instruction_id": look.instruction_id, "reason": look.reason,
             "status": look.status, "from": look.window_start, "to": look.window_end, "created_at": look.created_at,
             "finished_at": look.finished_at, "error": look.error, "verdict": r.get("verdict"),
-            "people": r.get("people"), "people_live": r.get("people_live"), "expected": r.get("expected"),
+            "people": r.get("people"), "people_tracked": r.get("people_tracked"), "people_live": r.get("people_live"),
+            "expected": r.get("expected"),
             "points": r.get("points", []), "frames": r.get("frames"), "model": r.get("model"),
             "seconds_taken": r.get("seconds_taken"), "look_here": r.get("look_here", []), "size": r.get("size"),
             "marks": [{k: m.get(k) for k in ("answer", "spot", "t", "at", "box", "alert_id", "evidence_id")}

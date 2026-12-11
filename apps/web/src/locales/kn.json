@@ -372,7 +372,6 @@
  "{n} people are now group {code}.": "{n} ಜನರು ಈಗ ಗುಂಪು {code}.",
  "{n} s left": "{n} ಸೆಕೆಂಡ್ ಬಾಕಿ",
  "{n} saved on this phone": "{n} ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ",
- "{n} sightings": "{n} ಕಂಡವರು",
  "{n} sightings re-placed": "{n} ಕಂಡವರ ಸ್ಥಳ ಮರುಹೊಂದಿಸಲಾಗಿದೆ",
  "{n} waiting to send": "{n} ಕಳುಹಿಸಲು ಬಾಕಿ",
  "{n} waiting to sync": "{n} ಸಿಂಕ್ ಆಗಲು ಬಾಕಿ",
@@ -432,5 +431,9 @@
  "Ground team has taken over": "ನೆಲದ ತಂಡ ಹೊಣೆ ವಹಿಸಿಕೊಂಡಿದೆ",
  "the drone is already here": "ಡ್ರೋನ್ ಈಗಾಗಲೇ ಇಲ್ಲಿದೆ",
  "Seen in two looks, with a person there. The control room has been alerted.": "ಎರಡು ಬಾರಿ ಕಂಡಿದೆ, ಅಲ್ಲಿ ಒಬ್ಬ ವ್ಯಕ್ತಿಯೂ ಕಂಡಿದ್ದಾರೆ. ನಿಯಂತ್ರಣ ಕೊಠಡಿಗೆ ತಿಳಿಸಲಾಗಿದೆ.",
- "Seen once, not confirmed. Have a look.": "ಒಮ್ಮೆ ಮಾತ್ರ ಕಂಡಿದೆ, ಇನ್ನೂ ಖಚಿತವಾಗಿಲ್ಲ. ಒಮ್ಮೆ ನೋಡಿ."
+ "Seen once, not confirmed. Have a look.": "ಒಮ್ಮೆ ಮಾತ್ರ ಕಂಡಿದೆ, ಇನ್ನೂ ಖಚಿತವಾಗಿಲ್ಲ. ಒಮ್ಮೆ ನೋಡಿ.",
+ "no one tracked": "ಯಾರನ್ನೂ ಗುರುತಿಸಿಲ್ಲ",
+ "about 1 person tracked": "ಸುಮಾರು 1 ವ್ಯಕ್ತಿಯನ್ನು ಗುರುತಿಸಲಾಗಿದೆ",
+ "about {n} different people tracked": "ಸುಮಾರು {n} ಬೇರೆ ಬೇರೆ ಜನರನ್ನು ಗುರುತಿಸಲಾಗಿದೆ",
+ "at least {n} seen together": "ಕನಿಷ್ಠ {n} ಜನರು ಒಟ್ಟಿಗೆ ಕಂಡರು"
 }

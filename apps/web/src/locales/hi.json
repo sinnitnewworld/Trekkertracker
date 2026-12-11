@@ -372,7 +372,6 @@
  "{n} people are now group {code}.": "{n} लोग अब समूह {code} हैं।",
  "{n} s left": "{n} सेकंड बाकी",
  "{n} saved on this phone": "{n} इस फ़ोन पर सेव",
- "{n} sightings": "{n} दृश्य",
  "{n} sightings re-placed": "{n} दृश्यों की जगह फिर से तय हुई",
  "{n} waiting to send": "{n} भेजने बाकी",
  "{n} waiting to sync": "{n} सिंक होने बाकी",
@@ -432,5 +431,9 @@
  "Ground team has taken over": "ज़मीनी टीम ने संभाल लिया है",
  "the drone is already here": "ड्रोन पहले से यहीं है",
  "Seen in two looks, with a person there. The control room has been alerted.": "दो बार देखा गया, वहाँ एक व्यक्ति भी दिखा। कंट्रोल रूम को सूचना दी गई है।",
- "Seen once, not confirmed. Have a look.": "सिर्फ़ एक बार दिखा, अभी पक्का नहीं। एक बार देख लें।"
+ "Seen once, not confirmed. Have a look.": "सिर्फ़ एक बार दिखा, अभी पक्का नहीं। एक बार देख लें।",
+ "no one tracked": "कोई नहीं दिखा",
+ "about 1 person tracked": "लगभग 1 व्यक्ति ट्रैक हुआ",
+ "about {n} different people tracked": "लगभग {n} अलग-अलग लोग ट्रैक हुए",
+ "at least {n} seen together": "कम से कम {n} एक साथ दिखे"
 }

@@ -248,6 +248,8 @@ def test_uploaded_recordings_can_be_replayed_and_marked(client, make, db, tmp_pa
     login_as(client, make, "operator", site)
     got = client.get(f"/app/v1/sites/{site.id}/patrols/{pt.id}/uploaded-footage").json()
     assert len(got) == 1 and got[0]["filename"] == "DJI_0002.MP4" and got[0]["from"] and got[0]["to"]
+    # D82: people, not sightings; the most seen together is never more than the different people tracked
+    assert got[0]["people_together"] <= got[0]["people_tracked"] == up.result["people_tracked"]
     spots = got[0]["look_here"]
     assert len(spots) == 1 and "opinions" in spots[0]  # seen once: not confirmed, so a place to look at
     url = f"/app/v1/sites/{site.id}/uploads/{uid}"

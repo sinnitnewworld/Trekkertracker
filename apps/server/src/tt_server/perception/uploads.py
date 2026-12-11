@@ -19,7 +19,7 @@ from ..config import get_settings
 from ..models.operations import Drone, Observation, Patrol, PlannerInstruction, Upload, VideoSource
 from ..models.platform import Site
 from . import srt
-from .checks import zone_check_for_instruction
+from .checks import a1_conf, count_people, count_tracked, not_rejected, sure_tracks, zone_check_for_instruction
 from .detector import Detector, get_detector
 from .frames import file_frames
 from .georef import Pose, place
@@ -165,7 +165,13 @@ def _analyse_video(db: Session, up: Upload, patrol: Patrol, tz: str, detector: D
             spots.add(frame, pipe.process([frame])[0]["boxes"])
             n += 1
     end = start + timedelta(seconds=max(n - 1, 0) / UPLOAD_FPS)
+    db.flush()
+    people = sure_tracks(not_rejected(db, list(db.scalars(select(Observation).where(
+        Observation.video_source_id == vs.id, Observation.cls == "person")).all())), a1_conf(db, patrol.site_id))
+    # D82: people, not sightings. "observations" is every stored box over every frame (one person seen for a minute
+    # is about 60), so it is kept for the record but never shown as a count of people.
     return {"frames": n, "observations": pipe.stats["observations"], "telemetry": bool(points),
+            "people_tracked": count_tracked(people), "people_together": count_people(people) if people else 0,
             "missing_fields": srt.missing_fields(points) if points else ["all (no .SRT uploaded)"],
             "zone_checks_updated": _recount(db, patrol.id, start, end), "drone": drone.label,
             "size": f"{w}×{h}", "frame_size": [w, h], "start": start.isoformat(),
