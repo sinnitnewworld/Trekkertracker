@@ -1,7 +1,7 @@
 # Awaiting owner review
 
 ## Post batches awaiting approval
-### Batch 2026-12-11 - awaiting owner approval
+### Batch 2026-12-11 - APPROVED 2026-12-11, merged to seo-engine; DEPLOY BLOCKED (Hostinger connector needs reconnect), not yet live
 Compare: https://github.com/sinnitnewworld/trekkertracker/compare/seo-engine...post/2026-12-11
 1. year-in-trekking-2026 - year review (owner request). Keyword: trekking 2026 year in review
 2. skandagiri-trek-rules-booking - Karnataka trail spoke. Keyword: skandagiri trek booking
