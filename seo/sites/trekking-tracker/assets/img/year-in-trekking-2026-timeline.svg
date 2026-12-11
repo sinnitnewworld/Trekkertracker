@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 860" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Trekking in 2026, month by month</title>
+<desc id="d">January: Kangra bans trekking above 3,000 m. March: Nepal opens restricted-area permits to solo trekkers with a licensed guide; Kumara Parvatha booking from the Kukke side capped at 150 a day. April: Karnataka trekking SOP. May: Karnataka suspends wildlife-area trails; Supreme Court orders immediate FIRs for missing persons; record 492 Everest permits. June: Kudremukh trails reopen. July: Manimahesh e-pass announced; record Annapurna figures. August: Karnataka eco-trail SOP for about 39 routes. September: 179 stranded in Uttarakhand. October: Skandagiri reopens; Sikkim's Green Lake reopens after four years.</desc>
+<rect width="600" height="860" rx="24" fill="#111815"/>
+<text x="300" y="48" text-anchor="middle" font-size="24" font-weight="700" fill="#f3f1ea">2026, month by month</text>
+<line x1="70" y1="80" x2="70" y2="830" stroke="#6ef2b5" stroke-opacity=".4" stroke-width="3"/>
+<g font-size="16" fill="#f3f1ea">
+<circle cx="70" cy="96" r="8" fill="#6ef2b5"/><text x="96" y="92" font-weight="700" fill="#6ef2b5">JAN</text><text x="96" y="114">Kangra bans trekking above 3,000 m</text>
+<circle cx="70" cy="166" r="8" fill="#6ef2b5"/><text x="96" y="162" font-weight="700" fill="#6ef2b5">MAR</text><text x="96" y="184">Nepal: solo restricted-area permits, with guide</text><text x="96" y="206">Kumara Parvatha (Kukke side): 150 a day</text>
+<circle cx="70" cy="256" r="8" fill="#6ef2b5"/><text x="96" y="252" font-weight="700" fill="#6ef2b5">APR</text><text x="96" y="274">Karnataka trekking SOP: guides, app, check-ins</text>
+<circle cx="70" cy="324" r="8" fill="#ffb547"/><text x="96" y="320" font-weight="700" fill="#ffb547">MAY</text><text x="96" y="342">Karnataka suspends wildlife-area trails</text><text x="96" y="364">Supreme Court: immediate FIR for missing persons</text><text x="96" y="386">Everest: record 492 spring permits</text>
+<circle cx="70" cy="436" r="8" fill="#6ef2b5"/><text x="96" y="432" font-weight="700" fill="#6ef2b5">JUN</text><text x="96" y="454">Kudremukh division trails reopen</text>
+<circle cx="70" cy="504" r="8" fill="#6ef2b5"/><text x="96" y="500" font-weight="700" fill="#6ef2b5">JUL</text><text x="96" y="522">Manimahesh: first e-pass, about 5,000 a day</text><text x="96" y="544">Annapurna: record 508,476 foreign visitors</text>
+<circle cx="70" cy="594" r="8" fill="#6ef2b5"/><text x="96" y="590" font-weight="700" fill="#6ef2b5">AUG</text><text x="96" y="612">Karnataka eco-trail SOP, about 39 routes</text>
+<circle cx="70" cy="662" r="8" fill="#ffb547"/><text x="96" y="658" font-weight="700" fill="#ffb547">SEP</text><text x="96" y="680">179 stranded in Uttarakhand; airlift ordered</text>
+<circle cx="70" cy="730" r="8" fill="#6ef2b5"/><text x="96" y="726" font-weight="700" fill="#6ef2b5">OCT</text><text x="96" y="748">Skandagiri reopens after about six months</text><text x="96" y="770">Sikkim's Green Lake reopens after four years</text>
+</g>
+<text x="300" y="830" text-anchor="middle" font-size="15" fill="#f3f1ea" fill-opacity=".75">Dates as reported. Sources in the article.</text>
+</svg>

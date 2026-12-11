@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 640" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Who does what when a trekker is missing in India</title>
+<desc id="d">112 routes emergency calls to police, health, fire and disaster services. Police register an FIR immediately for any missing person, per the Supreme Court's May 2026 direction. The forest department holds permits, ID numbers and check post records. The district disaster management authority, chaired by the collector or district magistrate, coordinates search and rescue. SDRF is the state's first responder for Level I and II events; NDRF is the central force for Level III.</desc>
+<rect width="600" height="640" rx="24" fill="#111815"/>
+<text x="300" y="46" text-anchor="middle" font-size="22" font-weight="700" fill="#f3f1ea">Missing trekker: who does what</text>
+<rect x="24" y="72" width="552" height="88" rx="16" fill="#201b12" stroke="#ffb547" stroke-opacity=".55"/>
+<text x="44" y="104" font-size="20" font-weight="700" fill="#ffb547">112</text>
+<text x="44" y="134" font-size="17" fill="#f3f1ea">Routes the call to police, health, fire, disaster</text>
+<rect x="24" y="172" width="552" height="88" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="204" font-size="20" font-weight="700" fill="#6ef2b5">Police</text>
+<text x="44" y="234" font-size="17" fill="#f3f1ea">Register an FIR at once (Supreme Court, 2026)</text>
+<rect x="24" y="272" width="552" height="88" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="304" font-size="20" font-weight="700" fill="#6ef2b5">Forest department</text>
+<text x="44" y="334" font-size="17" fill="#f3f1ea">Permits, ID numbers, check posts, rangers</text>
+<rect x="24" y="372" width="552" height="88" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="404" font-size="20" font-weight="700" fill="#6ef2b5">District authority (DDMA)</text>
+<text x="44" y="434" font-size="17" fill="#f3f1ea">Chaired by the collector; can run search and rescue</text>
+<rect x="24" y="472" width="552" height="88" rx="16" fill="#18211d" stroke="#6ef2b5" stroke-opacity=".5"/>
+<text x="44" y="504" font-size="20" font-weight="700" fill="#6ef2b5">SDRF, then NDRF</text>
+<text x="44" y="534" font-size="17" fill="#f3f1ea">State first responder; central force for Level III</text>
+<text x="300" y="602" text-anchor="middle" font-size="15" fill="#f3f1ea" fill-opacity=".75">Roles from official sources. The order varies by case.</text>
+</svg>

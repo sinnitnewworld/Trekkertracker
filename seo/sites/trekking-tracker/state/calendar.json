@@ -108,28 +108,33 @@
   "topic": "How Indian states track trekkers: Himachal, Uttarakhand, Karnataka",
   "date": "2026-12-12",
   "brief": "briefs/how-indian-states-track-trekkers.md",
-  "role": "link asset, comparison"
+  "role": "link asset, comparison",
+  "status": "dropped",
+  "note": "2026-12-11: would cannibalize trekking-technology-indian-states (same query); fold any new facts into that page instead"
  },
  {
   "slug": "skandagiri-trek-rules-booking",
   "topic": "Skandagiri trek rules and booking 2026",
-  "date": "2026-12-12",
+  "date": "2026-12-11",
   "brief": "briefs/skandagiri-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "status": "published"
  },
  {
   "slug": "missing-trekker-rescue-response-india",
   "topic": "How SDRF, forest and police teams respond to a missing trekker",
-  "date": "2026-12-12",
+  "date": "2026-12-11",
   "brief": "briefs/missing-trekker-rescue-response-india.md",
-  "role": "explainer"
+  "role": "explainer",
+  "status": "published"
  },
  {
   "slug": "narasimha-parvatha-trek-rules-booking",
   "topic": "Narasimha Parvatha trek rules and booking 2026",
   "date": "2026-12-13",
   "brief": "briefs/narasimha-parvatha-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "note": "2026-12-11: held. Reopened Jul 2026 (TNM) but Sep-Nov aggregators show closed/off portal, no official source; recheck before writing"
  },
  {
   "slug": "kurinjal-trek-rules-booking",
@@ -158,5 +163,13 @@
   "date": "2026-12-14",
   "brief": "briefs/how-to-track-a-family-member-trekking.md",
   "role": ""
+ },
+ {
+  "date": "2026-12-11",
+  "slug": "year-in-trekking-2026",
+  "role": "year review, link asset",
+  "topic": "The year in trekking 2026",
+  "status": "published",
+  "note": "owner requested 2026-12-11"
  }
 ]

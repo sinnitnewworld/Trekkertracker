@@ -25,3 +25,4 @@
 - 2026-12-09 owner approved positioning: 'world's first TrekTech platform' replaced everywhere by 'proactive trek safety' + 'started TrekTech (trek safety technology)'; TrekTech page origin + disambiguation; QA bans superlatives; writer/strategy rules updated
 - 2026-12-10 writer: pulled Dec 11 items forward; 3 posts (trekking-rules-india national hub, kodachadri, trek-sop-check-in-sheet) + 3 hub updates on branch post/2026-12-10; qa_check, build, crawl_check run; awaiting owner approval
 - 2026-12-10 owner approved batch: merged post/2026-12-10 to seo-engine, deployed to Hostinger, live URLs verified, IndexNow pinged
+- 2026-12-11 writer (owner live): year-in-trekking-2026 (owner request) + skandagiri + missing-trekker-rescue-response-india; hubs updated; how-indian-states-track-trekkers dropped (cannibalization), narasimha-parvatha held (status unclear); qa, build, crawl_check pass; branch post/2026-12-11; awaiting owner approval

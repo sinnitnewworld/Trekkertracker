@@ -7,7 +7,7 @@ author: nitin
 pillar: true
 short_title: "India"
 spokes_title: "State guides"
-reviewed: 2026-12-10
+reviewed: 2026-12-11
 image: hero
 image_alt: "Trekkers walking along a narrow green mountain ridge under a cloudy sky"
 tags: [india, regulation, permits, state-rules]
@@ -59,7 +59,7 @@ We add a state only when we can source its rules. States marked "coming" have no
 
 ## What do the covered states require?
 
-**Karnataka.** [Outlook Traveller](https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes) reported on 19 April 2026 that certified nature guides are mandatory on all Forest Department-approved routes, at 1 guide per 10 trekkers and up to 150 trekkers per batch, with online registration. [Indiahikes' permit guide](https://indiahikes.com/karnataka-treks-permit-process) describes booking on the Aranya Vihaara portal. Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/), [Kudremukh](/kudremukh-trek-rules-booking/), [Netravathi](/netravathi-trek-rules-booking/), [Tadiandamol](/tadiandamol-trek-rules-booking/) and [Kodachadri](/kodachadri-trek-rules-booking/).
+**Karnataka.** [Outlook Traveller](https://www.outlooktraveller.com/News/karnataka-makes-certified-nature-guides-mandatory-for-all-official-trekking-routes) reported on 19 April 2026 that certified nature guides are mandatory on all Forest Department-approved routes, at 1 guide per 10 trekkers and up to 150 trekkers per batch, with online registration. [Indiahikes' permit guide](https://indiahikes.com/karnataka-treks-permit-process) describes booking on the Aranya Vihaara portal. Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/), [Kudremukh](/kudremukh-trek-rules-booking/), [Netravathi](/netravathi-trek-rules-booking/), [Tadiandamol](/tadiandamol-trek-rules-booking/), [Kodachadri](/kodachadri-trek-rules-booking/) and [Skandagiri](/skandagiri-trek-rules-booking/).
 
 **Uttarakhand.** The [Kedarnath Wildlife Division's FAQ](https://kedarnathwildlife.uk.gov.in/pages/kedarnath-wildlife-division-trek-permit-faq), last updated 21 April 2025, says permits are booked online and each participant carries the original ID entered at booking. It lists a fine of Rs 1,00,000, up to 3 years' imprisonment, or both, for waste violations under the Wildlife Protection Act, 1972. Other divisions have their own pages.
 
@@ -72,6 +72,6 @@ We add a state only when we can source its rules. States marked "coming" have no
 3. If sources disagree, trust the portal and ask at booking.
 4. Share your route and check-in time with someone at home. See [what to do if a trekker is unreachable](/trekker-unreachable-what-to-do/).
 
-How states use technology on trails is covered in our explainer on [trekking technology in Indian states](/trekking-technology-indian-states/). For GPS and satellite devices, see the [device guide](/trekking-gps-satellite-devices-india/).
+How states use technology on trails is covered in our explainer on [trekking technology in Indian states](/trekking-technology-indian-states/). For GPS and satellite devices, see the [device guide](/trekking-gps-satellite-devices-india/). For who responds when someone goes missing, read [how SDRF, forest and police teams respond](/missing-trekker-rescue-response-india/), and for what changed this year, see [the year in trekking 2026](/year-in-trekking-2026/).
 
 Trekker Tracker is a trekking safety platform in development and is pre-launch, with no customers or results to report. The approach is to hold registrations, GPS and checkpoint data on one live picture per trek, so a missed check-in is easy to spot. A human approves every escalation.
