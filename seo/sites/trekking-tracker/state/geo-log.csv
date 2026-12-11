@@ -29,3 +29,43 @@ date,engine,prompt,mentioned,cited,top_sources
 2026-12-09,google_ai_mode,What is TrekTech?,no,no,"trektech.co.uk; Tracxn (Trek Tech Corp IT Services, Ahmedabad); trektechadventures.co.uk; Star Trek (YouTube)"
 2026-12-09,chatgpt,What is TrekTech?,not_checked,not_checked,sign-in required in owner's Chrome
 2026-12-09,perplexity,What is TrekTech?,not_checked,not_checked,sign-in required in owner's Chrome
+2026-12-11,websearch_proxy,What is Trekker Tracker?,no,no,Apple App Store trekker apps; serchen.com (Treker); gubbins-app-dev trek-trkr; truckertools (name clash)
+2026-12-11,websearch_proxy,What is TrekTech?,no,no,trendhunter Trek Track; Trek Bicycle CarBack pages; bikehugger; road.cc
+2026-12-11,websearch_proxy,What are the trekking rules in Karnataka in 2026?,no,no,Curly Tales; ETV Bharat; Outlook Traveller; Deccan Chronicle; Deccan Herald; The News Minute; Asianet Newsable; Star of Mysore; Tripbae
+2026-12-11,websearch_proxy,Do I need a guide to trek in Karnataka forests?,no,no,Deccan Chronicle; Star of Mysore; Outlook Traveller; Curly Tales; Indiahikes; Deccan Herald
+2026-12-11,websearch_proxy,What should I do if my family member is unreachable on a trek in India?,no,no,missingtrekker.com; trekupindia; Curly Tales; greathimalayatrail; himalayanhikers; Outlook Traveller
+2026-12-11,websearch_proxy,How are drones used in search and rescue for missing trekkers in India?,no,no,FlytBase; Scientific American; DJI Enterprise; ThePrint; Kathmandu Post; The Better India; WEF
+2026-12-11,websearch_proxy,Is there a system to track trekkers in Karnataka?,no,no,Deccan Herald; Asianet Newsable; The News Minute; ETV Bharat; ThePrint; Outlook Traveller; Inshorts
+2026-12-11,websearch_proxy,What are the trekking permit rules in Uttarakhand?,no,no,uttarakhandtourism.gov.in; Kedarnath Wildlife Division FAQ; tourmyindia; Curly Tales; himalayanhikers; Indiahikes
+2026-12-11,websearch_proxy,How does trekker registration work in Himachal Pradesh?,no,no,himachaltourism.gov.in; Tribune India; tourmyindia; trekking.hp.gov.in; Daily Excelsior
+2026-12-11,websearch_proxy,How do I book the Kumara Parvatha trek?,no,no,explurger; Thrillophilia; nammatrip; Indiahikes; Tripoto; karnatakatourism.org
+2026-12-11,google_ai_mode,What is Trekker Tracker?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,What is Trekker Tracker?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,What is Trekker Tracker?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,What is TrekTech?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,What is TrekTech?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,What is TrekTech?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,What are the trekking rules in Karnataka in 2026?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,What are the trekking rules in Karnataka in 2026?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,What are the trekking rules in Karnataka in 2026?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,Do I need a guide to trek in Karnataka forests?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,Do I need a guide to trek in Karnataka forests?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,Do I need a guide to trek in Karnataka forests?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,What should I do if my family member is unreachable on a trek in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,What should I do if my family member is unreachable on a trek in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,What should I do if my family member is unreachable on a trek in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,How are drones used in search and rescue for missing trekkers in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,How are drones used in search and rescue for missing trekkers in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,How are drones used in search and rescue for missing trekkers in India?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,Is there a system to track trekkers in Karnataka?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,Is there a system to track trekkers in Karnataka?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,Is there a system to track trekkers in Karnataka?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,What are the trekking permit rules in Uttarakhand?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,What are the trekking permit rules in Uttarakhand?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,What are the trekking permit rules in Uttarakhand?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,How does trekker registration work in Himachal Pradesh?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,How does trekker registration work in Himachal Pradesh?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,How does trekker registration work in Himachal Pradesh?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,google_ai_mode,How do I book the Kumara Parvatha trek?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,chatgpt,How do I book the Kumara Parvatha trek?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
+2026-12-11,perplexity,How do I book the Kumara Parvatha trek?,not_checked,not_checked,no logged-in browser reachable in scheduled cloud run
