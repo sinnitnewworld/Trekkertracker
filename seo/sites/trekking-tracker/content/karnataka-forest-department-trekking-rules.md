@@ -50,7 +50,7 @@ Karnataka Forest Minister Eshwar Khandre released a Standard Operating Procedure
 
 ## Trail guides and booking help
 
-Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/), [Kudremukh](/kudremukh-trek-rules-booking/), [Netravathi](/netravathi-trek-rules-booking/), [Tadiandamol](/tadiandamol-trek-rules-booking/), [Kodachadri](/kodachadri-trek-rules-booking/) and [Skandagiri](/skandagiri-trek-rules-booking/). Operators can use our [trek check-in sheet](/trek-sop-check-in-sheet-template/) and [trek leader emergency checklist](/trek-leader-emergency-checklist/) for the SOP's 30-minute check-ins and headcounts. If a trekker in your group goes quiet, read [what to do if a trekker is unreachable](/trekker-unreachable-what-to-do/). For the portal screens, see [how to book on Aranya Vihaara](/aranya-vihaara-trek-booking-guide/).
+Trail pages: [Kumara Parvatha](/kumara-parvatha-trek-rules-booking/), [Kudremukh](/kudremukh-trek-rules-booking/), [Netravathi](/netravathi-trek-rules-booking/), [Tadiandamol](/tadiandamol-trek-rules-booking/), [Kodachadri](/kodachadri-trek-rules-booking/), [Skandagiri](/skandagiri-trek-rules-booking/) and [Kurinjal](/kurinjal-trek-rules-booking/). Operators can use our [trek check-in sheet](/trek-sop-check-in-sheet-template/) and [trek leader emergency checklist](/trek-leader-emergency-checklist/) for the SOP's 30-minute check-ins and headcounts. If a trekker in your group goes quiet, read [what to do if a trekker is unreachable](/trekker-unreachable-what-to-do/). For the portal screens, see [how to book on Aranya Vihaara](/aranya-vihaara-trek-booking-guide/).
 
 ## How to book
 
