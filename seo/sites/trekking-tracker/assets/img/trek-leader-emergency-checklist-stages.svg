@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Trek leader emergency checklist in three stages</title>
+<desc id="d">Before: risk assessment, written Emergency Action Plan, emergency contacts, first aid kit. On the trail: daily briefing, headcounts, check-ins with base camp. When something goes wrong: make it safe, count, first aid, call 112, tell base camp, write it down. A suggested checklist, not an official procedure.</desc>
+<rect width="600" height="600" rx="24" fill="#111815"/>
+<text x="32" y="52" font-size="22" font-weight="700" fill="#6ef2b5">1. Before the trek</text>
+<text x="32" y="82" font-size="17" fill="#f3f1ea">Risk assessment, written</text>
+<text x="32" y="106" font-size="17" fill="#f3f1ea">Emergency Action Plan shared</text>
+<text x="32" y="130" font-size="17" fill="#f3f1ea">Contacts and road head known</text>
+<text x="32" y="154" font-size="17" fill="#f3f1ea">First aid kit checked</text>
+<text x="32" y="212" font-size="22" font-weight="700" fill="#6ef2b5">2. On the trail</text>
+<text x="32" y="242" font-size="17" fill="#f3f1ea">Daily safety briefing</text>
+<text x="32" y="266" font-size="17" fill="#f3f1ea">Headcounts at rest points</text>
+<text x="32" y="290" font-size="17" fill="#f3f1ea">Check in with base camp</text>
+<text x="32" y="314" font-size="17" fill="#f3f1ea">Set a turnaround time</text>
+<text x="32" y="372" font-size="22" font-weight="700" fill="#ffb547">3. When something goes wrong</text>
+<text x="32" y="402" font-size="17" fill="#f3f1ea">Make it safe, then count heads</text>
+<text x="32" y="426" font-size="17" fill="#f3f1ea">First aid you are trained for</text>
+<text x="32" y="450" font-size="17" fill="#f3f1ea">Call 112, or satellite device</text>
+<text x="32" y="474" font-size="17" fill="#f3f1ea">Tell base camp, write it down</text>
+<rect x="20" y="504" width="560" height="44" rx="14" fill="#201b12" stroke="#ffb547" stroke-opacity=".55"/>
+<text x="300" y="532" text-anchor="middle" font-size="16" font-weight="650" fill="#ffb547">Stay put unless in immediate danger</text>
+<text x="300" y="578" text-anchor="middle" font-size="15" fill="#9aa69e">A suggested checklist, not an official procedure.</text>
+</svg>

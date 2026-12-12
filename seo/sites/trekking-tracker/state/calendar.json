@@ -139,23 +139,26 @@
  {
   "slug": "kurinjal-trek-rules-booking",
   "topic": "Kurinjal peak trek rules and booking 2026",
-  "date": "2026-12-13",
+  "date": "2026-12-12",
   "brief": "briefs/kurinjal-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "status": "published"
  },
  {
   "slug": "trek-leader-emergency-checklist",
   "topic": "Trek leader emergency checklist",
-  "date": "2026-12-13",
+  "date": "2026-12-12",
   "brief": "briefs/trek-leader-emergency-checklist.md",
-  "role": ""
+  "role": "",
+  "status": "published"
  },
  {
   "slug": "gangadikal-trek-rules-booking",
   "topic": "Gangadikal trek rules and booking 2026",
   "date": "2026-12-14",
   "brief": "briefs/gangadikal-trek-rules-booking.md",
-  "role": "trail spoke, hub karnataka"
+  "role": "trail spoke, hub karnataka",
+  "note": "2026-12-12: held. Only source is the 1 June 2026 reopening line; no fee, slot, guide or route facts in 2026 sources. Recheck for an official or dated source before writing"
  },
  {
   "slug": "how-to-track-a-family-member-trekking",
